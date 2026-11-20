@@ -34,10 +34,12 @@ import {
   LocationState,
   UserProfileState
 } from 'src/app/shared/store';
-import { UtilsString } from 'src/app/shared/utils';
+import { UtilsString, MediaUtil } from 'src/app/shared/utils';
 import { UnitDetailsViewService } from '../../services/unit-details-view.service';
 import { UnitDetailsService } from '../../services/unit-details.service';
 import { GaleryComponent } from '../../../room/components/galery/galery.component';
+import { ImageModalComponent } from 'src/app/fundraising/image-modal/image-modal.component';
+import { FileUploadContentType, UploadFilesAction, ContentUploadRoomType } from 'src/app/shared/store/files-upload';
 import { GeneratePaymentLinkModalComponent } from '../generate-payment-link-modal/generate-payment-link-modal.component';
 import { ExportService, ExportColumn } from '../../services/export.service';
 import { PropertyAccessService } from 'src/app/shared/services/property-access.service';
@@ -977,7 +979,11 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
       this.onViewContract(action.room);
       break;
     case 'view_image':
-      // TODO: Implémenter le visualiseur d'image
+    case 'view_media':
+      this.openUnitMediaViewer(action.room, action.data?.url);
+      break;
+    case 'delete_media':
+      this.deleteUnitMedia(action.room, action.data?.url);
       break;
     case 'edit_gallery':
       this.onEditGaleryUnit(action.room);
@@ -993,6 +999,39 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
       this.openGeneratePaymentLinkModal(action.room, action.data);
       break;
     }
+  }
+
+  /** Visionneuse plein écran des photos de l'unité (navigation entre images). */
+  private openUnitMediaViewer(room: RoomModel, mediaUrl?: string): void {
+    const images = (room.medias || [])
+      .filter(url => MediaUtil.classifyUrlSync(url) === 'image');
+    const urls = mediaUrl && !images.includes(mediaUrl) ? [mediaUrl, ...images] : images;
+    if (urls.length === 0) return;
+    const currentIndex = Math.max(0, mediaUrl ? urls.indexOf(mediaUrl) : 0);
+    this.dialog.open(ImageModalComponent, {
+      width: '95vw',
+      maxWidth: '1200px',
+      maxHeight: '95vh',
+      panelClass: 'image-viewer-dialog',
+      data: {
+        images: urls.map(url => ({ src: url, title: room.code || '', description: '' })),
+        currentIndex,
+      },
+    });
+  }
+
+  /** Supprime un média de l'unité (GCS + référence dans la chambre). */
+  private deleteUnitMedia(room: RoomModel, mediaUrl?: string): void {
+    if (!mediaUrl) return;
+    const message = this.translateService.instant('PROPERTY_DETAILS.UNIT_DETAILS.CONFIRM_DELETE_MEDIA')
+      || 'Supprimer définitivement ce média ?';
+    if (!window.confirm(message)) return;
+    this.store.dispatch(new UploadFilesAction.RemoveUploadedFile({
+      contentType: FileUploadContentType.FOR_ROOM_FILE,
+      contentID: room._id,
+      fileUrl: mediaUrl,
+      contentRoomType: ContentUploadRoomType.FOR_ROOM,
+    }));
   }
 
   // Méthodes pour le panneau simplifié

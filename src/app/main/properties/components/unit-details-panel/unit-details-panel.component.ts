@@ -254,6 +254,45 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
     return this.unitData?.tenant?.fullName || this.unitData?.tenant?.name || this.translate.instant('UNIT_DETAILS_PANEL.UNKNOWN_TENANT');
   }
 
+  /** Identifiant d'une référence, peuplée ({ _id }) ou non. */
+  refOf(value: any): string {
+    return value == null ? '' : String(value?._id ?? value);
+  }
+
+  /** Bail auquel appartient un paiement (une unité peut avoir plusieurs baux). */
+  getHistoryForPayment(payment: any): any {
+    if (!payment || !this.unitData?.roomHistories) return null;
+    const paymentId = this.refOf(payment);
+    return this.unitData.roomHistories.find(h =>
+      h.transactions?.some(t => t === payment || (paymentId && this.refOf(t) === paymentId))
+    ) || null;
+  }
+
+  /** Baux terminés de l'unité : le locataire reste visible après résiliation. */
+  getPastTenantHistories(): any[] {
+    return (this.unitData?.roomHistories || [])
+      .filter(h => !h.location?.isRunning)
+      .sort((a, b) => new Date(b.location?.startedAt ?? 0).getTime() - new Date(a.location?.startedAt ?? 0).getTime());
+  }
+
+  getHistoryTenantName(history: any): string {
+    const tenant = history?.locataire;
+    if (tenant) return tenant.fullName || tenant.name || this.translate.instant('UNIT_DETAILS_PANEL.UNKNOWN_TENANT');
+    return this.getTenantNameById(this.refOf(history?.location?.locataire));
+  }
+
+  getHistoryPeriod(history: any): string {
+    const start = history?.location?.startedAt ? this.formatDate(history.location.startedAt) : 'N/A';
+    const end = history?.location?.endedAt
+      ? this.formatDate(history.location.endedAt)
+      : this.translate.instant('UNIT_DETAILS_PANEL.ACTIVE');
+    return `${start} - ${end}`;
+  }
+
+  getHistoryReason(history: any): string | null {
+    return history?.location?.removeReason || history?.location?.description || null;
+  }
+
   formatPrice(price: number): string {
     return new Intl.NumberFormat('fr-CM', {
       style: 'currency',
@@ -406,19 +445,23 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
    */
   private buildPaymentModalData(payment: any): {transaction: any, history: any} {
 
-    // Récupérer le locataire depuis les données de l'unité ou depuis le paiement
-    const tenant = this.unitData?.tenant || payment.locataire || null;
+    // Le bail du paiement est prioritaire : l'unité peut avoir changé de
+    // locataire, ou être libre après une résiliation.
+    const existingHistory = this.getHistoryForPayment(payment);
+    const tenant = existingHistory?.locataire
+      || this.unitData?.tenant
+      || (typeof payment.locataire === 'object' ? payment.locataire : null);
 
     if (!tenant) {
       throw new Error('Aucun locataire trouvé pour ce paiement');
     }
 
     // Construire l'objet history avec les données nécessaires
-    const history = {
-      _id: `history_${tenant._id || 'unknown'}`,
+    const history = existingHistory || {
       locataire: tenant,
       room: this.room,
       property: { _id: this.propertyId },
+      location: this.unitData?.location || null,
       transactions: [payment]
     };
 
@@ -434,12 +477,17 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
   onViewReceipt(payment: any): void {
     if (!payment || !this.dialog) return;
     const transaction = payment.transaction || payment;
-    const tenant = this.unitData?.tenant || null;
+    const history = this.getHistoryForPayment(transaction);
+    const tenant = history?.locataire || this.unitData?.tenant || null;
     const owner = this.store.selectSnapshot((state: any) => state.userprofile?.userProfile);
-    // Passer la location et tous les paiements pour la période exacte
-    const allPayments = this.getPayments().filter((p: any) =>
-      p.room === transaction.room || p.room === this.room?._id
-    );
+    // Passer la location et tous les paiements du même bail (pas ceux de
+    // l'ancien locataire de l'unité).
+    const roomForReceipt = history?.room || this.room;
+    const allPayments = history?.transactions?.length
+      ? history.transactions
+      : this.getPayments().filter((p: any) =>
+          this.refOf(p.room) === this.refOf(roomForReceipt)
+        );
     this.dialog.open(PaymentReceiptModalComponent, {
       width: '700px',
       maxWidth: '95vw',
@@ -447,9 +495,9 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
       data: {
         payment: transaction,
         tenant: tenant ? { fullName: tenant.fullName, email: tenant.email || tenant.emailRef, phoneNumber: tenant.phoneNumber || tenant.phoneNumberRef } : null,
-        room: this.room ? { code: this.room.code, price: this.room.price, type: this.room.type } : null,
+        room: roomForReceipt ? { code: roomForReceipt.code, price: roomForReceipt.price, type: roomForReceipt.type } : null,
         owner: owner ? { name: owner.name || owner.fullName, email: owner.email, phoneNumber: owner.phoneNumber } : null,
-        location: this.unitData?.location || null,
+        location: history?.location || this.unitData?.location || null,
         allPayments
       }
     });
@@ -506,9 +554,9 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
           transaction,
           history,
           // ✅ Fournir room, tenant et location pour que le modal fonctionne correctement
-          room: this.room,
-          tenant: this.unitData?.tenant || history?.locataire || null,
-          location: this.unitData?.location || null
+          room: history?.room || this.room,
+          tenant: history?.locataire || this.unitData?.tenant || null,
+          location: history?.location || this.unitData?.location || null
         }
       });
 
@@ -658,7 +706,7 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
 
     // Grouper les paiements par locataire
     const grouped = payments.reduce((groups: any, payment: any) => {
-      const tenantId = payment.locataire || 'unknown';
+      const tenantId = this.refOf(payment.locataire) || 'unknown';
       if (!groups[tenantId]) {
         groups[tenantId] = {
           tenantId,
@@ -698,11 +746,22 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   getTenantNameById(tenantId: string): string {
-    if (tenantId === 'unknown') return this.translate.instant('UNIT_DETAILS_PANEL.UNKNOWN_TENANT');
-    // Chercher le locataire dans les données
+    const id = this.refOf(tenantId);
+    if (!id || id === 'unknown') return this.translate.instant('UNIT_DETAILS_PANEL.UNKNOWN_TENANT');
+    // Locataire actuel
     const tenant = this.unitData?.tenant;
-    if (tenant && tenant._id === tenantId) {
+    if (tenant && this.refOf(tenant) === id) {
       return tenant.fullName || tenant.name || this.translate.instant('UNIT_DETAILS_PANEL.TENANT');
+    }
+    // Ancien locataire de l'unité : son bail est dans l'historique.
+    const history = (this.unitData?.roomHistories || []).find(h => this.refOf(h.locataire) === id);
+    if (history?.locataire) {
+      return history.locataire.fullName || history.locataire.name || this.translate.instant('UNIT_DETAILS_PANEL.TENANT');
+    }
+    // Paiement peuplé avec l'objet locataire
+    const payment = this.getPayments().find((p: any) => this.refOf(p.locataire) === id && typeof p.locataire === 'object');
+    if (payment?.locataire) {
+      return payment.locataire.fullName || payment.locataire.name || this.translate.instant('UNIT_DETAILS_PANEL.TENANT');
     }
     return this.translate.instant('UNIT_DETAILS_PANEL.TENANT_NOT_FOUND');
   }

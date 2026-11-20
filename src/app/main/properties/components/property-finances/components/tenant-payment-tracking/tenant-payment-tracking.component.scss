@@ -333,12 +333,23 @@
     .table-container {
       background: white;
       border-radius: 16px;
-      overflow: hidden;
+      // Trop de colonnes pour un écran étroit : défilement horizontal au lieu
+      // de tronquer les informations, et glisser-déposer à la souris.
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      cursor: grab;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
       border: 1px solid var(--gray-200);
 
+      &.dragging {
+        cursor: grabbing;
+        user-select: none;
+      }
+
       table {
         width: 100%;
+        min-width: 1100px;
         border-collapse: collapse;
 
         thead {

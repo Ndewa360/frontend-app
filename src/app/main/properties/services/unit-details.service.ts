@@ -20,6 +20,8 @@ export interface UnitDetailsData {
   tenant: LocataireModel | null;
   payments: LocationPaymentModel[];
   paymentHistory: HistoryLocationPaymentModel | null;
+  /** Tous les baux de l'unité, terminés compris (historique des locataires). */
+  roomHistories: HistoryLocationPaymentModel[];
   location: LocationModel | null;
   // ✅ Dates de paiement calculées
   lastPaymentDate: Date | null;
@@ -50,6 +52,7 @@ export class UnitDetailsService {
           tenant: null,
           payments: [],
           paymentHistory: null,
+          roomHistories: [],
           location: null,
           lastPaymentDate: null,
           nextPaymentDate: null
@@ -68,9 +71,10 @@ export class UnitDetailsService {
           const hRoomId = typeof h.room === 'object' ? h.room?._id?.toString() : h.room;
           return hRoomId === roomId;
         });
+        unitData.roomHistories = allRoomHistories;
         // Prendre la location active en priorite, sinon la plus recente
         unitData.paymentHistory = allRoomHistories.find(h =>
-          allRoomHistories.length === 1 || (h.location as any)?.isRunning === true
+          (h.location as any)?.isRunning === true
         ) || allRoomHistories[allRoomHistories.length - 1] || null;
         // Fusionner les transactions de toutes les locations
         unitData.payments = allRoomHistories.flatMap(h => h.transactions || []);
@@ -180,9 +184,18 @@ export class UnitDetailsService {
       date_paiement: this.formatPaymentDateLong(transaction.datePayment),
       price: this.formatPrice(transaction.locationPaymentPrice || 0),
       date: new Date(transaction.datePayment),
-      history: unitData.paymentHistory,
+      history: this.findHistoryForPayment(unitData, transaction) || unitData.paymentHistory,
       transaction: transaction
     })).sort((a, b) => b.date.getTime() - a.date.getTime());
+  }
+
+  /** Bail auquel appartient un paiement (une unité peut avoir plusieurs baux). */
+  findHistoryForPayment(unitData: UnitDetailsData, payment: LocationPaymentModel): HistoryLocationPaymentModel | null {
+    if (!payment) return null;
+    const paymentId = (payment as any)._id?.toString();
+    return unitData.roomHistories.find(h =>
+      h.transactions?.some(t => t === payment || (paymentId && (t as any)._id?.toString() === paymentId))
+    ) || null;
   }
 
   private getRoomString(room: RoomModel): string {

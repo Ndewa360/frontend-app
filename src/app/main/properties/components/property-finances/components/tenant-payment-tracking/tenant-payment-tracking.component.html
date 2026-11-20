@@ -108,7 +108,14 @@
   <div class="content-section">
 
     <!-- Tableau des locataires -->
-    <div *ngIf="!isLoading && getPaginatedTenants().length > 0" class="table-container">
+    <div *ngIf="!isLoading && getPaginatedTenants().length > 0"
+         class="table-container"
+         [class.dragging]="isDraggingTable"
+         (pointerdown)="onTablePointerDown($event)"
+         (pointermove)="onTablePointerMove($event)"
+         (pointerup)="onTablePointerUp($event)"
+         (pointercancel)="onTablePointerUp($event)"
+         (pointerleave)="onTablePointerUp($event)">
       <table>
           <thead>
           <tr>

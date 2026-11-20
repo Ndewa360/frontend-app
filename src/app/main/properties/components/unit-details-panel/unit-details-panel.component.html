@@ -677,6 +677,33 @@
           </div>
         </div>
 
+        <!-- Historique des locataires : conservé après résiliation -->
+        <div *ngIf="getPastTenantHistories().length > 0" class="mt-6 bg-carbon-layer-02 rounded-lg border border-carbon-subtle overflow-hidden">
+          <div class="px-6 py-4 border-b border-carbon-subtle flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <svg class="w-5 h-5 text-carbon-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              <h3 class="text-base font-semibold text-carbon-primary">Historique des locataires</h3>
+            </div>
+            <span class="text-sm text-carbon-secondary">{{ getPastTenantHistories().length }} ancien(s)</span>
+          </div>
+          <div class="divide-y divide-carbon-subtle">
+            <div *ngFor="let history of getPastTenantHistories()" class="px-6 py-4 flex items-start justify-between gap-4">
+              <div class="min-w-0">
+                <p class="font-medium text-carbon-primary truncate">{{ getHistoryTenantName(history) }}</p>
+                <p class="text-sm text-carbon-secondary">{{ getHistoryPeriod(history) }}</p>
+                <p *ngIf="getHistoryReason(history)" class="text-xs text-carbon-tertiary mt-1">{{ getHistoryReason(history) }}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">Terminé</span>
+                <button *ngIf="propertyAccessService.canManagePayments(propertyId)" (click)="setActiveTab(2)"
+                        class="text-xs font-medium text-custom-primary hover:underline">Paiements</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
 

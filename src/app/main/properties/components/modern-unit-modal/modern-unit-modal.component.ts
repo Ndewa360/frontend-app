@@ -197,11 +197,10 @@ export class ModernUnitModalComponent implements OnInit, OnDestroy {
         isFree: unit.isFree ?? true
       });
 
-      // Désactiver le champ prix si l'unité est occupée
-      if (this.isUnitOccupied()) {
-        this.formGroup.get('price')?.disable();
-      }
-      
+      // Le prix reste modifiable même si l'unité est occupée : la hausse ne
+      // s'applique qu'aux paiements futurs, les paiements passés gardent le
+      // loyer figé sur leur bail.
+
       // Le code est toujours désactivé (généré automatiquement)
       this.formGroup.get('code')?.disable();
 
@@ -216,10 +215,18 @@ export class ModernUnitModalComponent implements OnInit, OnDestroy {
    * Vérifier si l'unité est occupée
    */
   isUnitOccupied(): boolean {
-    if (!this.data.unit) return false;
+    const unit: any = this.data.unit;
+    if (!unit) return false;
 
-    // Une unité est considérée comme occupée si elle a un locataire actif
-    return this.data.unit.locataire && this.data.unit.locataire.length > 0;
+    // `locataire` peut être un id (string), un objet peuplé ou un tableau
+    // selon le endpoint : l'ancien `.length > 0` donnait 24 pour un id.
+    if (unit.isFree === true) return false;
+    const tenant = unit.locataire;
+    if (Array.isArray(tenant)) return tenant.length > 0;
+    if (tenant && typeof tenant === 'object') {
+      return !!(tenant._id || tenant.fullName || tenant.name);
+    }
+    return !!tenant;
   }
 
   private setupActionListeners(): void {

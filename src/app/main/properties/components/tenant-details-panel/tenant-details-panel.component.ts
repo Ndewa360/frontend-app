@@ -85,6 +85,8 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
   currentRoom: RoomModel | null = null;
   currentLocation: LocationModel | null = null;
   tenantPayments: LocationPaymentModel[] = [];
+  /** Tous les baux du locataire, terminés compris (une unité peut changer de locataire). */
+  tenantHistories: any[] = [];
 
   // Subject pour la gestion des observables
   private destroy$ = new Subject<void>();
@@ -159,22 +161,52 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
 
     // Charger la chambre actuelle
     this.loadCurrentRoom();
-    
-    // Charger la location actuelle
+
+    // Charger tous les baux (historique des chambres) puis la location actuelle
+    this.loadTenantHistories();
     this.loadCurrentLocation();
-    
+
     // Charger l'historique des paiements
     this.loadTenantPayments();
   }
 
+  /** Identifiant d'une référence, peuplée ({ _id }) ou non. */
+  private refOf(value: any): string {
+    return value == null ? '' : String(value?._id ?? value);
+  }
+
+  private loadTenantHistories(): void {
+    if (!this.tenant?._id || !this.propertyId) {
+      this.tenantHistories = [];
+      return;
+    }
+    const tenantId = this.tenant._id.toString();
+    this.store.select(HistoryLocationPaymentState.selectStateHistoryLocationPaymentByPropertyId(this.propertyId))
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((histories: any[]) => {
+        this.tenantHistories = (histories || [])
+          .filter(h =>
+            this.refOf(h.locataire) === tenantId ||
+            this.refOf(h.location?.locataire) === tenantId
+          )
+          .sort((a, b) =>
+            new Date(b.location?.startedAt ?? 0).getTime() - new Date(a.location?.startedAt ?? 0).getTime()
+          );
+        // La chambre et la location actuelles peuvent dépendre de ces baux.
+        this.loadCurrentLocation();
+        this.loadCurrentRoom();
+      });
+  }
+
   private loadCurrentRoom(): void {
-    if (!this.tenant?.room) {
+    const roomRef = this.tenant?.room ?? this.currentLocation?.room;
+    if (!roomRef) {
       this.currentRoom = null;
       return;
     }
-    const tenantRoomId = typeof this.tenant.room === 'object'
-      ? (this.tenant.room as any)?._id?.toString()
-      : this.tenant.room?.toString();
+    const tenantRoomId = typeof roomRef === 'object'
+      ? (roomRef as any)?._id?.toString()
+      : roomRef?.toString();
     const rooms = this.store.selectSnapshot(RoomState.selectStateRoomByPropertyId(this.propertyId));
     this.currentRoom = rooms?.find((room: RoomModel) => room._id?.toString() === tenantRoomId) || null;
   }
@@ -182,6 +214,14 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
   private loadCurrentLocation(): void {
     if (!this.tenant?._id) {
       this.currentLocation = null;
+      return;
+    }
+    // Le bail en cours vient de l'historique complet (les baux terminés n'y
+    // sont plus confondus avec l'occupation actuelle).
+    const running = this.tenantHistories.find(h => h.location?.isRunning)
+      ?? this.tenantHistories.find(h => !h.location?.endedAt);
+    if (running?.location) {
+      this.currentLocation = running.location;
       return;
     }
     const tenantId = this.tenant._id.toString();
@@ -243,10 +283,31 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
   }
 
   getTenantStatus(): 'active' | 'inactive' | 'pending' {
-    if (this.tenant?.room && this.currentLocation?.isRunning) {
+    if (this.currentLocation?.isRunning) {
       return 'active';
     }
     return 'inactive';
+  }
+
+  // === HISTORIQUE DES CHAMBRES (baux terminés) ===
+
+  getPastLeaseHistories(): any[] {
+    return this.tenantHistories.filter(h => h.location && !h.location.isRunning);
+  }
+
+  getLeaseRoomName(history: any): string {
+    const room = history?.room || this.store.selectSnapshot(RoomState.selectStateRoom(this.refOf(history?.location?.room)));
+    return room ? (room.code || this.translate.instant('TENANT_DETAILS.DEFAULTS.UNKNOWN_ROOM')) : this.translate.instant('TENANT_DETAILS.DEFAULTS.UNKNOWN_ROOM');
+  }
+
+  getLeasePeriod(history: any): string {
+    const start = history?.location?.startedAt ? this.formatDate(history.location.startedAt) : this.translate.instant('TENANT_DETAILS.DEFAULTS.DATE_NA');
+    const end = history?.location?.endedAt ? this.formatDate(history.location.endedAt) : this.translate.instant('TENANT_DETAILS.STATUS_LABELS.ACTIVE');
+    return `${start} - ${end}`;
+  }
+
+  getLeaseReason(history: any): string | null {
+    return history?.location?.removeReason || history?.location?.description || null;
   }
 
   getTenantStatusLabel(): string {
@@ -396,7 +457,7 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
     const groupedPayments: { [roomId: string]: TenantPaymentGroup } = {};
 
     this.tenantPayments.forEach(payment => {
-      const roomId = payment.room || 'unknown';
+      const roomId = this.refOf(payment.room) || 'unknown';
       
       if (!groupedPayments[roomId]) {
         const room = this.store.selectSnapshot(RoomState.selectStateRoom(roomId));
@@ -489,16 +550,34 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
   /**
    * Construit les données de paiement nécessaires pour les modals
    */
+  /** Bail auquel appartient un paiement (l'unité peut avoir plusieurs baux). */
+  getHistoryForPayment(payment: LocationPaymentModel): any {
+    if (!payment) return null;
+    const paymentId = this.refOf(payment);
+    const locationId = this.refOf((payment as any).location);
+    return this.tenantHistories.find(h =>
+      (paymentId && h.transactions?.some((t: any) => this.refOf(t) === paymentId)) ||
+      (locationId && this.refOf(h.location) === locationId)
+    ) || null;
+  }
+
+  getLocationForPayment(payment: LocationPaymentModel): LocationModel | null {
+    return this.getHistoryForPayment(payment)?.location ?? this.currentLocation;
+  }
+
   private buildPaymentModalData(payment: LocationPaymentModel): {transaction: any, history: any} {
-    // Récupérer l'unité du locataire
-    const room = this.store.selectSnapshot(RoomState.selectStateRoom(payment.room));
+    // Le bail du paiement est prioritaire : le locataire a pu changer de
+    // chambre, ou le bail a été résilié (l'unité peut être libre aujourd'hui).
+    const existingHistory = this.getHistoryForPayment(payment);
+    const room = existingHistory?.room
+      ?? this.store.selectSnapshot(RoomState.selectStateRoom(this.refOf(payment.room)));
 
     // Construire l'objet history avec les données nécessaires
-    const history = {
-      _id: `history_${this.tenant?._id || 'unknown'}`,
+    const history = existingHistory || {
       locataire: this.tenant,
       room,
       property: { _id: this.propertyId },
+      location: this.currentLocation || null,
       transactions: [payment]
     };
 
@@ -513,12 +592,14 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
    */
   onViewReceipt(payment: LocationPaymentModel): void {
     if (!payment || !this.dialog) return;
-    const room = this.store.selectSnapshot(RoomState.selectStateRoom(payment.room));
+    const history = this.getHistoryForPayment(payment);
+    const room = history?.room
+      ?? this.store.selectSnapshot(RoomState.selectStateRoom(this.refOf(payment.room)));
     const owner = this.store.selectSnapshot((state: any) => state.userprofile?.userProfile);
-    // Passer la location et tous les paiements du locataire pour la période exacte
-    const allPayments = this.tenantPayments.filter(p =>
-      p.room === payment.room
-    );
+    // Passer la location et les paiements du même bail pour la période exacte
+    const allPayments = history?.transactions?.length
+      ? history.transactions
+      : this.tenantPayments.filter(p => this.refOf(p.room) === this.refOf(payment.room));
     this.dialog.open(PaymentReceiptModalComponent, {
       width: '700px',
       maxWidth: '95vw',
@@ -528,7 +609,7 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
         tenant: this.tenant ? { fullName: this.tenant.fullName, email: this.tenant.email || this.tenant.emailRef, phoneNumber: this.tenant.phoneNumber || this.tenant.phoneNumberRef } : null,
         room: room ? { code: room.code, price: room.price, type: room.type } : null,
         owner: owner ? { name: owner.name || owner.fullName, email: owner.email, phoneNumber: owner.phoneNumber } : null,
-        location: this.currentLocation,
+        location: history?.location ?? this.currentLocation,
         allPayments
       }
     });
@@ -542,7 +623,9 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
       this.toastr.error(this.translate.instant('NOTIFICATIONS.PAYMENT_DATA_MISSING'), this.translate.instant('COMMON.ERROR'));
       return;
     }
-    const room = this.store.selectSnapshot(RoomState.selectStateRoom(payment.room));
+    const historyForPayment = this.getHistoryForPayment(payment);
+    const room = historyForPayment?.room
+      ?? this.store.selectSnapshot(RoomState.selectStateRoom(this.refOf(payment.room)));
     try {
       const dialogRef = this.dialog.open(ModernPaymentModalComponent, {
         width: '100%',
@@ -552,8 +635,8 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
           mode: 'edit',
           transaction: payment,
           room: room || null,
-          tenant: this.tenant,
-          location: this.currentLocation || null
+          tenant: historyForPayment?.locataire || this.tenant,
+          location: historyForPayment?.location || this.currentLocation || null
         }
       });
       dialogRef.afterClosed().subscribe(result => {

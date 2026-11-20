@@ -86,10 +86,24 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   private loadLocations(): void {
-    if (this.propertyId) {
-      // Charger les locations pour cette propriété
-      this.locations = this.store.selectSnapshot(LocationState.selectStateLocationByPropertyId(this.propertyId)) || [];
+    if (!this.propertyId) return;
+    // Baux en cours + baux terminés : un locataire résilié reste dans
+    // l'historique de l'unité et doit garder son statut correct.
+    const active = this.store.selectSnapshot(LocationState.selectStateLocationByPropertyId(this.propertyId)) || [];
+    const histories = this.store.selectSnapshot(HistoryLocationPaymentState.selectStateHistoryLocationPaymentByPropertyId(this.propertyId)) || [];
+    const all: LocationModel[] = [...active];
+    for (const history of histories) {
+      const location = (history as any)?.location as LocationModel;
+      if (location && !all.some(l => this.refOf(l) === this.refOf(location))) {
+        all.push(location);
+      }
     }
+    this.locations = all;
+  }
+
+  /** Identifiant d'une référence, peuplée ({ _id }) ou non. */
+  private refOf(value: any): string {
+    return value == null ? '' : String(value?._id ?? value);
   }
 
   ngOnDestroy(): void {
@@ -197,15 +211,21 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   getTenantStatus(tenant: LocataireModel): 'active' | 'planned' | 'inactive' {
-    if (!tenant.room) return 'inactive';
-    // Chercher la location pour cette chambre
+    const tenantId = this.refOf(tenant);
+    const roomId = this.refOf(tenant.room);
+    if (!roomId) return 'inactive';
+
     const location = this.locations.find(loc =>
-      loc.locataire === tenant._id && loc.room === tenant.room && !loc.endedAt
+      this.refOf(loc.locataire) === tenantId && this.refOf(loc.room) === roomId && !loc.endedAt
     );
-    if (!location) return 'active'; // fallback : room assignée sans location trouvée
-    if (location.isRunning) return 'active';
-    // isRunning=false, endedAt=null → date d'entrée future
-    return 'planned';
+    if (location) return location.isRunning ? 'active' : 'planned';
+
+    // Chambre renseignée mais uniquement des baux terminés : le locataire
+    // n'occupe plus l'unité, il reste seulement dans l'historique.
+    const hasEndedLease = this.locations.some(loc =>
+      this.refOf(loc.locataire) === tenantId && this.refOf(loc.room) === roomId && !!loc.endedAt
+    );
+    return hasEndedLease ? 'inactive' : 'active';
   }
 
   getTenantStatusLabel(tenant: LocataireModel): string {
@@ -220,13 +240,13 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
 
   getTenantUnit(tenant: LocataireModel): string | null {
     if (!tenant.room) return null;
-    const room = this.units.find(r => r._id === tenant.room);
+    const room = this.units.find(r => this.refOf(r) === this.refOf(tenant.room));
     return room ? (room.code || `Unité ${room._id?.substring(0, 8)}`) : null;
   }
 
   getTenantRent(tenant: LocataireModel): number | null {
     if (!tenant.room) return null;
-    const room = this.units.find(r => r._id === tenant.room);
+    const room = this.units.find(r => this.refOf(r) === this.refOf(tenant.room));
     return room ? room.price : null;
   }
 
@@ -238,7 +258,7 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
   getTenantLeaseStartDate(tenant: LocataireModel): Date | null {
     if (!tenant.room) return null;
     const location = this.locations.find(loc =>
-      loc.locataire === tenant._id && loc.room === tenant.room && !loc.endedAt
+      this.refOf(loc.locataire) === this.refOf(tenant) && this.refOf(loc.room) === this.refOf(tenant.room) && !loc.endedAt
     );
     if (location?.startedAt) return new Date(location.startedAt);
     return tenant.createdAt ? new Date(tenant.createdAt) : null;
@@ -248,7 +268,7 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
   isTenantLocationFuture(tenant: LocataireModel): boolean {
     if (!tenant.room) return false;
     const location = this.locations.find(loc =>
-      loc.locataire === tenant._id && loc.room === tenant.room && !loc.endedAt
+      this.refOf(loc.locataire) === this.refOf(tenant) && this.refOf(loc.room) === this.refOf(tenant.room) && !loc.endedAt
     );
     return !!location && !location.isRunning && new Date(location.startedAt) > new Date();
   }
