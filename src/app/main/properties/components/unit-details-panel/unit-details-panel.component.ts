@@ -21,6 +21,7 @@ import { ModernPaymentModalComponent } from '../modern-payment-modal/modern-paym
 import { ModernDeletePaymentModalComponent } from '../modern-delete-payment-modal/modern-delete-payment-modal.component';
 import { PaymentReceiptModalComponent } from '../payment-receipt-modal/payment-receipt-modal.component';
 import { PropertyAccessService } from 'src/app/shared/services/property-access.service';
+import { MonthlyReportService } from 'src/app/main/user-profile/components/monthly-reports/monthly-reports.service';
 import { AddPaymentModalComponent } from './components/add-payment-modal/add-payment-modal.component';
 import { NgIf, NgFor } from '@angular/common';
 
@@ -79,6 +80,7 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
   activeTabIndex: number = 0;
   showAddPaymentModal: boolean = false;
   isContentVisible: boolean = true;
+  exportingSituation = false;
   private previousRoomId: string | null = null;
 
   tabs: any[] = [];
@@ -95,6 +97,7 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
     private dialog: MatDialog,
     private toastr: ToastrService,
     private translate: TranslateService,
+    private monthlyReportService: MonthlyReportService,
     public propertyAccessService: PropertyAccessService
   ) {}
 
@@ -209,6 +212,35 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
       this.activeTabIndex = 0; // Revenir au premier onglet
       this.isContentVisible = true;
     }, 200);
+  }
+
+  downloadSituationPdf(): void {
+    if (!this.room || !this.propertyId || this.exportingSituation) return;
+
+    this.exportingSituation = true;
+    this.monthlyReportService.getPropertySituationPdf(this.propertyId, this.room._id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const unitName = (this.room?.code || this.room?._id || 'unite')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-zA-Z0-9_-]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .toLowerCase();
+        link.href = url;
+        link.download = `etat-locataires-unite-${unitName || 'unite'}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.exportingSituation = false;
+      },
+      error: () => {
+        this.exportingSituation = false;
+        this.toastr.error('Impossible de générer l\'état PDF de cette unité.');
+      }
+    });
   }
 
   closePanel(): void {

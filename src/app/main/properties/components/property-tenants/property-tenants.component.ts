@@ -695,24 +695,69 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
   // === MÉTHODES D'EXPORT ===
 
   /**
+   * Prépare les colonnes et les lignes enrichies pour l'export des locataires.
+   */
+  private buildTenantsExport(): { columns: ExportColumn[]; data: any[]; totalRent: number } {
+    const data = this.filteredTenants.map(tenant => {
+      const start = this.getTenantLeaseStartDate(tenant);
+      const tenureMonths = start
+        ? Math.max(0, Math.floor((Date.now() - start.getTime()) / (1000 * 60 * 60 * 24 * 30.44)))
+        : null;
+
+      return {
+        fullName: tenant.fullName || '—',
+        email: this.getTenantEmail(tenant),
+        phoneNumber: this.getTenantPhone(tenant),
+        unit: this.getTenantUnit(tenant) || 'Non assignée',
+        rent: this.getTenantRent(tenant) ?? 0,
+        entryDate: start,
+        tenureMonths,
+        status: this.getTenantStatusLabel(tenant)
+      };
+    });
+
+    const columns: ExportColumn[] = [
+      { key: 'fullName', label: 'Nom complet', width: 24 },
+      { key: 'email', label: 'Email', width: 28 },
+      { key: 'phoneNumber', label: 'Téléphone', width: 18 },
+      { key: 'unit', label: 'Unité occupée', width: 16 },
+      { key: 'rent', label: 'Loyer mensuel', formatter: ExportService.formatters.currency, total: true, width: 16 },
+      { key: 'entryDate', label: 'Date d\'entrée', formatter: ExportService.formatters.date, width: 14 },
+      { key: 'tenureMonths', label: 'Ancienneté (mois)', formatter: ExportService.formatters.number, width: 16 },
+      { key: 'status', label: 'Statut', width: 12 }
+    ];
+
+    const totalRent = data.reduce((sum, row) => sum + (Number(row.rent) || 0), 0);
+    return { columns, data, totalRent };
+  }
+
+  private getTenantsExportMetadata(count: number, totalRent: number): { propertyName: string; metadata: { label: string; value: any }[] } {
+    const propertyName = this.property?.name || `Propriete_${this.propertyId}`;
+    return {
+      propertyName,
+      metadata: [
+        { label: 'Locataires exportés', value: count },
+        { label: 'Locataires actifs', value: this.getActiveTenants() },
+        { label: 'Loyer mensuel total', value: ExportService.formatters.currency(totalRent) }
+      ]
+    };
+  }
+
+  /**
    * Exporter la liste des locataires en CSV
    */
   exportTenantsToCSV(): void {
-    const columns: ExportColumn[] = [
-      { key: 'fullName', label: 'Nom complet' },
-      { key: 'email', label: 'Email' },
-      { key: 'phoneNumber', label: 'Téléphone' },
-      { key: 'room.code', label: 'Unité occupée' },
-      { key: 'room.price', label: 'Loyer', formatter: ExportService.formatters.currency },
-      { key: 'createdAt', label: 'Date d\'ajout', formatter: ExportService.formatters.date },
-      { key: 'isActive', label: 'Statut', formatter: ExportService.formatters.boolean }
-    ];
+    const { columns, data, totalRent } = this.buildTenantsExport();
+    const { propertyName, metadata } = this.getTenantsExportMetadata(data.length, totalRent);
 
     this.exportService.exportToCSV({
       filename: 'Locataires',
-      propertyName: this.property?.name || `Propriete_${this.propertyId}`,
+      propertyName,
+      title: 'Liste des locataires',
+      subtitle: `Bien : ${propertyName}`,
+      metadata,
       columns,
-      data: this.filteredTenants
+      data
     });
   }
 
@@ -720,21 +765,18 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
    * Exporter la liste des locataires en Excel
    */
   exportTenantsToExcel(): void {
-    const columns: ExportColumn[] = [
-      { key: 'fullName', label: 'Nom complet' },
-      { key: 'email', label: 'Email' },
-      { key: 'phoneNumber', label: 'Téléphone' },
-      { key: 'room.code', label: 'Unité occupée' },
-      { key: 'room.price', label: 'Loyer', formatter: ExportService.formatters.currency },
-      { key: 'createdAt', label: 'Date d\'ajout', formatter: ExportService.formatters.date },
-      { key: 'isActive', label: 'Statut', formatter: ExportService.formatters.boolean }
-    ];
+    const { columns, data, totalRent } = this.buildTenantsExport();
+    const { propertyName, metadata } = this.getTenantsExportMetadata(data.length, totalRent);
 
     this.exportService.exportToExcel({
       filename: 'Locataires',
-      propertyName: this.property?.name || `Propriete_${this.propertyId}`,
+      sheetName: 'Locataires',
+      propertyName,
+      title: 'Liste des locataires',
+      subtitle: `Bien : ${propertyName}`,
+      metadata,
       columns,
-      data: this.filteredTenants
+      data
     });
   }
 

@@ -21,6 +21,8 @@ export class MonthlyReportsComponent implements OnInit {
   reports: MonthlyReportSummary[] = [];
   loading = true;
   error = false;
+  exportingSituation = false;
+  situationError = '';
 
   constructor(
     private reportService: MonthlyReportService,
@@ -56,6 +58,38 @@ export class MonthlyReportsComponent implements OnInit {
 
   downloadPdf(report: MonthlyReportSummary): void {
     if (report.pdfUrl) window.open(report.pdfUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  /**
+   * Génère et télécharge à la demande l'état des locataires (PDF) :
+   * arriérés, mois de retard et avances, tous biens + détail par bien.
+   */
+  downloadTenantSituation(): void {
+    if (this.exportingSituation) return;
+    this.exportingSituation = true;
+    this.situationError = '';
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+
+    this.reportService.getTenantSituationPdf(year, month).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `etat-locataires-${year}-${String(month).padStart(2, '0')}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+        this.exportingSituation = false;
+      },
+      error: () => {
+        this.situationError = 'Impossible de générer le PDF. Veuillez réessayer.';
+        this.exportingSituation = false;
+      }
+    });
   }
 
   navigateToDashboard(): void {

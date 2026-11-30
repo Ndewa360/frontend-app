@@ -140,10 +140,20 @@ export class UnitPaymentsTabComponent {
       payment.transaction.reason || ''
     ]);
 
-    const csvContent = [
-      csvHeaders.join(','),
-      ...csvData.map(row => row.map(cell => `"${cell}"`).join(','))
-    ].join('\n');
+    const escape = (value: any): string => {
+      if (value === null || value === undefined) return '';
+      const text = String(value);
+      return /[",\n\r;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+
+    const csvContent = `\uFEFF${[
+      csvHeaders.map(escape).join(','),
+      ...csvData.map(row => row.map(escape).join(',')),
+      '',
+      [escape('Total encaissé'), escape(this.formatPrice(this.getTotalPayments()))].join(','),
+      [escape('Nombre de paiements'), escape(payments.length)].join(','),
+      [escape('Généré le'), escape(new Date().toLocaleString('fr-FR'))].join(',')
+    ].join('\r\n')}`;
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -154,6 +164,7 @@ export class UnitPaymentsTabComponent {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 
     this.paymentAction.emit({ type: 'export' });
   }

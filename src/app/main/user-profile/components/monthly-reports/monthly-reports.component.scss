@@ -39,6 +39,61 @@
   &:hover { background: #A07809; }
 }
 
+// Bandeau état des locataires
+.situation-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, #FDF6E3 0%, #FFF9EC 100%);
+  border: 1px solid #EBD9A8;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+}
+
+.situation-text {
+  flex: 1;
+  min-width: 220px;
+  h3 { font-size: 15px; font-weight: 700; color: #7C5E07; margin: 0 0 4px; }
+  p  { font-size: 12px; color: #8A6D1B; margin: 0; line-height: 1.5; }
+}
+
+.btn-situation {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #BB890B;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s, transform 0.1s;
+  &:hover:not(:disabled) { background: #A07809; transform: translateY(-1px); }
+  &:disabled { opacity: 0.7; cursor: wait; }
+}
+
+.mini-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255,255,255,0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.situation-error {
+  margin: -12px 0 16px;
+  color: #DC2626;
+  font-size: 12px;
+  font-weight: 500;
+}
+
 // Loading
 .reports-loading {
   text-align: center;

@@ -249,11 +249,17 @@ export class PropertyFinancesComponent implements OnInit, OnDestroy, OnChanges {
 
   private exportToExcel(exportData: ExportData): void {
     try {
-      const enrichedData = this.enrichExportData(exportData.data);
-      this.excelExportService.exportToExcel(enrichedData, exportData.filename, {
+      this.excelExportService.exportToExcel(exportData.data, exportData.filename, {
         sheetName: this.getSheetName(),
         includeMetadata: true,
-        metadata: { propertyId: this.propertyId, year: this.selectedYear, exportDate: new Date().toLocaleDateString('fr-FR'), section: this.activeSection }
+        title: `${this.getSectionLabel(this.activeSection)} — Rapport financier`,
+        subtitle: `Bien : ${this.propertyId}`,
+        metadata: {
+          'Bien / Propriété': this.propertyId,
+          'Année': this.selectedYear,
+          'Section': this.getSectionLabel(this.activeSection),
+          'Date d\'export': new Date().toLocaleDateString('fr-FR')
+        }
       });
     } catch (error) {
     }
@@ -265,15 +271,6 @@ export class PropertyFinancesComponent implements OnInit, OnDestroy, OnChanges {
       this.downloadCSV(csvContent, exportData.filename);
     } catch (error) {
     }
-  }
-
-  private enrichExportData(data: any[]): any[] {
-    return data.map(row => ({
-      ...row,
-      'Date d\'export': new Date().toLocaleDateString('fr-FR'),
-      'Propriété ID': this.propertyId,
-      'Année': this.selectedYear
-    }));
   }
 
   private getSheetName(): string {
@@ -290,33 +287,42 @@ export class PropertyFinancesComponent implements OnInit, OnDestroy, OnChanges {
     if (!data || data.length === 0) return '';
 
     const headers = Object.keys(data[0]);
-    const csvRows = [
-      headers.join(','),
-      ...data.map(row =>
-        headers.map(header => {
-          const value = row[header];
-          return typeof value === 'string' && value.includes(',')
-            ? `"${value}"`
-            : value;
-        }).join(',')
-      )
-    ];
+    const escape = (value: any): string => {
+      if (value === null || value === undefined) return '';
+      const text = String(value);
+      return /[",\n\r;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
 
-    return csvRows.join('\n');
+    const rows: string[] = [headers.map(escape).join(',')];
+    data.forEach(row => {
+      rows.push(headers.map(header => escape(row[header])).join(','));
+    });
+
+    // Synthèse en fin de fichier (le tableau reste propre et exploitable)
+    rows.push('');
+    rows.push([escape('Rapport généré le'), escape(new Date().toLocaleString('fr-FR'))].join(','));
+    rows.push([escape('Bien / Propriété'), escape(this.propertyId)].join(','));
+    rows.push([escape('Année'), escape(this.selectedYear)].join(','));
+    rows.push([escape('Section'), escape(this.getSectionLabel(this.activeSection))].join(','));
+
+    // BOM UTF-8 pour les accents dans Excel
+    return `\uFEFF${rows.join('\r\n')}`;
   }
 
   private downloadCSV(csvContent: string, filename: string): void {
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
+    const date = new Date().toISOString().slice(0, 10);
 
     link.setAttribute('href', url);
-    link.setAttribute('download', `${filename}.csv`);
+    link.setAttribute('download', `${filename}_${date}.csv`);
     link.style.visibility = 'hidden';
 
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   refreshData(): void {

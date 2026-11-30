@@ -601,19 +601,25 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
    */
   exportHistoryToCSV(): void {
     const columns: ExportColumn[] = [
-      { key: 'date', label: 'Date', formatter: ExportService.formatters.date },
-      { key: 'date', label: 'Heure', formatter: (value) => this.formatTime(value) },
-      { key: 'type', label: 'Type', formatter: (value) => this.getTypeLabel(value) },
-      { key: 'amount', label: 'Montant', formatter: ExportService.formatters.currency },
-      { key: 'reference', label: 'Référence' },
-      { key: 'tenant.name', label: 'Locataire' },
-      { key: 'room.code', label: 'Unité' },
-      { key: 'isPaid', label: 'Statut', formatter: (value) => value ? 'Payé' : 'En attente' }
+      { key: 'date', label: 'Date', formatter: ExportService.formatters.date, width: 14 },
+      { key: 'date', label: 'Heure', formatter: (value) => this.formatTime(value), width: 10 },
+      { key: 'type', label: 'Type', formatter: (value) => this.getTypeLabel(value), width: 18 },
+      { key: 'amount', label: 'Montant', formatter: ExportService.formatters.currency, total: true, width: 16 },
+      { key: 'reference', label: 'Référence', width: 20 },
+      { key: 'tenant.name', label: 'Locataire', width: 22 },
+      { key: 'room.code', label: 'Unité', width: 12 },
+      { key: 'reason', label: 'Motif', width: 24 }
     ];
 
+    const propertyName = this.property?.name || `Propriete_${this.propertyId}`;
     this.exportService.exportToCSV({
       filename: 'Historique_Paiements',
-      propertyName: this.property?.name || `Propriete_${this.propertyId}`,
+      propertyName,
+      title: 'Historique des paiements',
+      subtitle: `Bien : ${propertyName}`,
+      metadata: [
+        { label: 'Écritures exportées', value: this.filteredHistory.length }
+      ],
       columns,
       data: this.filteredHistory
     });
@@ -624,19 +630,26 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
    */
   exportHistoryToExcel(): void {
     const columns: ExportColumn[] = [
-      { key: 'date', label: 'Date', formatter: ExportService.formatters.date },
-      { key: 'date', label: 'Heure', formatter: (value) => this.formatTime(value) },
-      { key: 'type', label: 'Type', formatter: (value) => this.getTypeLabel(value) },
-      { key: 'amount', label: 'Montant', formatter: ExportService.formatters.currency },
-      { key: 'reference', label: 'Référence' },
-      { key: 'tenant.name', label: 'Locataire' },
-      { key: 'room.code', label: 'Unité' },
-      { key: 'isPaid', label: 'Statut', formatter: (value) => value ? 'Payé' : 'En attente' }
+      { key: 'date', label: 'Date', formatter: ExportService.formatters.date, width: 14 },
+      { key: 'date', label: 'Heure', formatter: (value) => this.formatTime(value), width: 10 },
+      { key: 'type', label: 'Type', formatter: (value) => this.getTypeLabel(value), width: 18 },
+      { key: 'amount', label: 'Montant', formatter: ExportService.formatters.currency, total: true, width: 16 },
+      { key: 'reference', label: 'Référence', width: 20 },
+      { key: 'tenant.name', label: 'Locataire', width: 22 },
+      { key: 'room.code', label: 'Unité', width: 12 },
+      { key: 'reason', label: 'Motif', width: 24 }
     ];
 
+    const propertyName = this.property?.name || `Propriete_${this.propertyId}`;
     this.exportService.exportToExcel({
       filename: 'Historique_Paiements',
-      propertyName: this.property?.name || `Propriete_${this.propertyId}`,
+      sheetName: 'Historique',
+      propertyName,
+      title: 'Historique des paiements',
+      subtitle: `Bien : ${propertyName}`,
+      metadata: [
+        { label: 'Écritures exportées', value: this.filteredHistory.length }
+      ],
       columns,
       data: this.filteredHistory
     });

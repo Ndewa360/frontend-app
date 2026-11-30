@@ -1213,11 +1213,25 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
   getFormattedPayments(): any[] {
     if (!this.paymentHistory) return [];
 
+    const tenant = (this.paymentHistory as any).locataire;
+    const location = (this.paymentHistory as any).location;
+    const room = this.paymentHistory.room;
+
     // Transformer les données comme dans le composant existant
     const formattedData = this.paymentHistory.transactions.map((transaction) => ({
-      chambre: this.getRoomString(this.paymentHistory.room),
+      chambre: this.getRoomString(room),
+      tenantName: tenant?.fullName || tenant?.name || 'Locataire non renseigné',
+      tenantEmail: tenant?.email || '',
+      tenantPhone: tenant?.phoneNumber || '',
+      unitCode: room?.code || '',
+      unitType: room?.type ? this.getRoomTypeLabel(room.type) : '',
+      unitRent: room?.price || 0,
+      unitStatus: this.getSelectedRoomStatus(),
+      entryDate: location?.startedAt ? new Date(location.startedAt).toLocaleDateString('fr-FR') : '',
       date_paiement: this.formatPaymentDateLong(transaction.datePayment),
+      time: this.formatPaymentTime(transaction.datePayment),
       price: this.formatPrice(transaction.locationPaymentPrice || 0),
+      rawAmount: transaction.locationPaymentPrice || 0,
       date: new Date(transaction.datePayment),
       history: this.paymentHistory,
       transaction
@@ -1310,21 +1324,46 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
     const payments = this.getFormattedPayments();
     if (payments.length === 0) return;
 
-    const csvHeaders = ['#', 'Unité', 'Date de paiement', 'Montant', 'Type', 'Référence', 'Motif'];
-    const csvData = payments.map((payment, index) => [
-      index + 1,
-      payment.chambre,
-      payment.date_paiement,
-      payment.price,
-      payment.transaction.paymentLocationType || 'LOCATION',
-      payment.transaction.billingRef || '',
-      payment.transaction.reason || ''
-    ]);
+      const csvHeaders = [
+        '#', 'Unité', 'Code unité', 'Type d\'unité', 'Statut unité', 'Locataire', 'Téléphone', 'Email',
+        'Date d\'entrée', 'Date de paiement', 'Heure', 'Montant (XAF)', 'Mode de paiement',
+        'Type', 'Référence', 'Motif', 'Loyer unité (XAF)'
+      ];
+      const csvData = payments.map((payment, index) => [
+        index + 1,
+        payment.chambre,
+        payment.unitCode,
+        payment.unitType,
+        payment.unitStatus,
+        payment.tenantName,
+        payment.tenantPhone,
+        payment.tenantEmail,
+        payment.entryDate,
+        payment.date_paiement,
+        payment.time,
+        payment.rawAmount,
+        payment.transaction.paymentMethod || '',
+        payment.transaction.paymentLocationType || 'LOCATION',
+        payment.transaction.billingRef || '',
+        payment.transaction.reason || '',
+        payment.unitRent
+      ]);
 
-    const csvContent = [
-      csvHeaders.join(','),
-      ...csvData.map(row => row.map(cell => `"${cell}"`).join(','))
-    ].join('\n');
+      const escape = (value: any): string => {
+        if (value === null || value === undefined) return '';
+        const text = String(value);
+        return /[",\n\r;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+      };
+  
+      const csvContent = `\uFEFF${[
+        csvHeaders.map(escape).join(','),
+        ...csvData.map(row => row.map(escape).join(',')),
+        '',
+        [escape('Total encaissé'), escape(this.formatPrice(this.getTotalPayments()))].join(','),
+        [escape('Nombre de paiements'), escape(payments.length)].join(','),
+        [escape('Loyer unité'), escape(this.formatPrice(payments[0]?.unitRent || 0))].join(','),
+        [escape('Généré le'), escape(new Date().toLocaleString('fr-FR'))].join(',')
+      ].join('\r\n')}`;
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -1335,6 +1374,7 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   // Méthode pour forcer le rechargement des paiements (debug)
@@ -1545,29 +1585,61 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
 
   // === MÉTHODES D'EXPORT ===
 
+  private buildUnitsExportData(): any[] {
+    return this.filteredRooms.map((room) => {
+      const currentLocation = this.locations.find((location) => {
+        const locationRoom = (location as any).room;
+        const roomId = locationRoom?._id ?? locationRoom;
+        return String(roomId) === String(room._id) && !(location as any).endedAt;
+      });
+      return {
+        ...room,
+        statusLabel: this.getRoomStatusLabel(room),
+        tenantName: this.getTenantName(room) || 'Libre',
+        entryDate: currentLocation?.startedAt || null,
+        leaseRent: currentLocation?.locationPriceUnit || room.price || 0
+      };
+    });
+  }
+
+  private getUnitsExportColumns(): ExportColumn[] {
+    return [
+      { key: 'code', label: 'Code', width: 12 },
+      { key: 'type', label: 'Type', formatter: (value) => this.getRoomTypeLabel(value), width: 18 },
+      { key: 'price', label: 'Loyer unité', formatter: ExportService.formatters.currency, total: true, width: 16 },
+      { key: 'leaseRent', label: 'Loyer du bail', formatter: ExportService.formatters.currency, width: 16 },
+      { key: 'statusLabel', label: 'Statut', width: 14 },
+      { key: 'tenantName', label: 'Locataire actuel', width: 24 },
+      { key: 'entryDate', label: 'Date d\'entrée', formatter: ExportService.formatters.date, width: 14 },
+      { key: 'description', label: 'Description', width: 28 },
+      { key: 'cautionPrice', label: 'Caution', formatter: ExportService.formatters.currency, width: 14 },
+      { key: 'specifity.numberOfBathroom', label: 'Salles de bain', width: 14 },
+      { key: 'specifity.numberOfShower', label: 'Douches', width: 12 },
+      { key: 'specifity.hasKitchen', label: 'Cuisine', formatter: ExportService.formatters.boolean, width: 10 },
+      { key: 'isActiveForSouscription', label: 'Actif pour location', formatter: ExportService.formatters.boolean, width: 16 },
+      { key: 'isShowToPublic', label: 'Visible au public', formatter: ExportService.formatters.boolean, width: 14 },
+      { key: 'createdAt', label: 'Date de création', formatter: ExportService.formatters.date, width: 14 }
+    ];
+  }
+
   /**
    * Exporter la liste des unités en CSV
    */
   exportUnitsToCSV(): void {
-    const columns: ExportColumn[] = [
-      { key: 'code', label: 'Code' },
-      { key: 'type', label: 'Type', formatter: (value) => this.getRoomTypeLabel(value) },
-      { key: 'price', label: 'Prix', formatter: ExportService.formatters.currency },
-      { key: 'status', label: 'Statut', formatter: (value) => this.getRoomStatusLabel({ locataire: value === 'occupied' ? ['test'] : [] } as any) },
-      { key: 'description', label: 'Description' },
-      { key: 'specifity.numberOfBathroom', label: 'Salles de bain' },
-      { key: 'specifity.numberOfShower', label: 'Douches' },
-      { key: 'specifity.hasKitchen', label: 'Cuisine', formatter: ExportService.formatters.boolean },
-      { key: 'isActiveForSouscription', label: 'Actif pour location', formatter: ExportService.formatters.boolean },
-      { key: 'isShowToPublic', label: 'Visible au public', formatter: ExportService.formatters.boolean },
-      { key: 'createdAt', label: 'Date de création', formatter: ExportService.formatters.date }
-    ];
-
+    const data = this.buildUnitsExportData();
+    const propertyName = this.property?.name || `Propriete_${this.propertyId}`;
     this.exportService.exportToCSV({
       filename: 'Unites',
-      propertyName: this.property?.name || `Propriete_${this.propertyId}`,
-      columns,
-      data: this.filteredRooms
+      propertyName,
+      title: 'Liste des unités',
+      subtitle: `Bien : ${propertyName}`,
+      metadata: [
+        { label: 'Unités exportées', value: data.length },
+        { label: 'Unités occupées', value: data.filter(row => row.statusLabel === 'Occupée').length },
+        { label: 'Loyer mensuel total', value: ExportService.formatters.currency(data.reduce((sum, row) => sum + (Number(row.price) || 0), 0)) }
+      ],
+      columns: this.getUnitsExportColumns(),
+      data
     });
   }
 
@@ -1575,25 +1647,21 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
    * Exporter la liste des unités en Excel
    */
   exportUnitsToExcel(): void {
-    const columns: ExportColumn[] = [
-      { key: 'code', label: 'Code' },
-      { key: 'type', label: 'Type', formatter: (value) => this.getRoomTypeLabel(value) },
-      { key: 'price', label: 'Prix', formatter: ExportService.formatters.currency },
-      { key: 'status', label: 'Statut', formatter: (value) => this.getRoomStatusLabel({ locataire: value === 'occupied' ? ['test'] : [] } as any) },
-      { key: 'description', label: 'Description' },
-      { key: 'specifity.numberOfBathroom', label: 'Salles de bain' },
-      { key: 'specifity.numberOfShower', label: 'Douches' },
-      { key: 'specifity.hasKitchen', label: 'Cuisine', formatter: ExportService.formatters.boolean },
-      { key: 'isActiveForSouscription', label: 'Actif pour location', formatter: ExportService.formatters.boolean },
-      { key: 'isShowToPublic', label: 'Visible au public', formatter: ExportService.formatters.boolean },
-      { key: 'createdAt', label: 'Date de création', formatter: ExportService.formatters.date }
-    ];
-
+    const data = this.buildUnitsExportData();
+    const propertyName = this.property?.name || `Propriete_${this.propertyId}`;
     this.exportService.exportToExcel({
       filename: 'Unites',
-      propertyName: this.property?.name || `Propriete_${this.propertyId}`,
-      columns,
-      data: this.filteredRooms
+      sheetName: 'Unités',
+      propertyName,
+      title: 'Liste des unités',
+      subtitle: `Bien : ${propertyName}`,
+      metadata: [
+        { label: 'Unités exportées', value: data.length },
+        { label: 'Unités occupées', value: data.filter(row => row.statusLabel === 'Occupée').length },
+        { label: 'Loyer mensuel total', value: ExportService.formatters.currency(data.reduce((sum, row) => sum + (Number(row.price) || 0), 0)) }
+      ],
+      columns: this.getUnitsExportColumns(),
+      data
     });
   }
 

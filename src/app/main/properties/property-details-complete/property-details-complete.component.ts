@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngxs/store';
 import { MatDialog } from '@angular/material/dialog';
+import { ToastrService } from 'ngx-toastr';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import {
@@ -41,6 +42,7 @@ import { ButtonModule } from 'carbon-components-angular/button';
 import { NgIf, NgFor, NgClass, AsyncPipe } from '@angular/common';
 import { IbmIconComponent } from '../../../../@youpez/components/ibm-icon/ibm-icon.component';
 import { DeletePropertyModalComponent } from '../components/delete-property-modal/delete-property-modal.component';
+import { MonthlyReportService } from '../../user-profile/components/monthly-reports/monthly-reports.service';
 
 interface Tab {
   id: string;
@@ -81,6 +83,7 @@ export class PropertyDetailsCompleteComponent implements OnInit, OnDestroy {
   currentUser: any = null;
   isAgent = false;
   currentProperty: PropertyModel | null = null;
+  exportingSituation = false;
 
   metrics: PropertyMetrics = {
     totalUnits: 0, occupiedUnits: 0, availableUnits: 0,
@@ -97,6 +100,8 @@ export class PropertyDetailsCompleteComponent implements OnInit, OnDestroy {
     private dialog: MatDialog,
     private assignLocationModalService: AssignLocationModalService,
     private languageUrlService: LanguageUrlService,
+    private monthlyReportService: MonthlyReportService,
+    private toastr: ToastrService,
     public propertyAccessService: PropertyAccessService
   ) {
     this.property$ = new Observable();
@@ -471,6 +476,35 @@ export class PropertyDetailsCompleteComponent implements OnInit, OnDestroy {
 
   exportData(_format: 'pdf' | 'excel' | 'csv'): void {
     // TODO: implémenter l'export de données
+  }
+
+  downloadPropertySituation(): void {
+    if (!this.propertyId || this.exportingSituation) return;
+
+    this.exportingSituation = true;
+    this.monthlyReportService.getPropertySituationPdf(this.propertyId).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const propertyName = (this.currentProperty?.name || 'propriete')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-zA-Z0-9_-]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .toLowerCase();
+        link.href = url;
+        link.download = `etat-locataires-${propertyName || 'propriete'}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.exportingSituation = false;
+      },
+      error: () => {
+        this.exportingSituation = false;
+        this.toastr.error('Impossible de générer l\'état des locataires.');
+      }
+    });
   }
 
   onOpenPropertyGallery(): void {

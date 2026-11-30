@@ -52,6 +52,19 @@
 
         <!-- Boutons d'action -->
         <div class="flex items-center space-x-2">
+          <!-- État PDF de l'unité : locataire actuel, historique, paiements et arriérés -->
+          <button (click)="downloadSituationPdf()" [disabled]="exportingSituation"
+                  class="p-2 rounded-lg hover:bg-carbon-layer-03 transition-colors duration-200 focus-carbon"
+                  title="Télécharger l'état PDF de l'unité" aria-label="Télécharger l'état PDF de l'unité">
+            <svg *ngIf="!exportingSituation" class="w-6 h-6 text-custom-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            <svg *ngIf="exportingSituation" class="w-6 h-6 text-custom-primary animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+          </button>
+
           <!-- Bouton d'édition - MANAGE_UNITS -->
           <button *ngIf="propertyAccessService.canManageUnits(propertyId)" (click)="onEditUnit()"
                   class="p-2 rounded-lg hover:bg-carbon-layer-03 transition-colors duration-200 focus-carbon"

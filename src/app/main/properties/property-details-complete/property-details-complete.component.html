@@ -36,6 +36,10 @@
               </ng-template>
             </div>
             <div class="header-actions flex items-center space-x-3">
+              <button *ngIf="propertyId" class="inline-flex items-center px-4 py-2 bg-white border-2 border-gray-200 text-gray-700 font-medium rounded-lg shadow-sm hover:bg-gray-50 hover:border-gray-300 transition-all duration-300" (click)="downloadPropertySituation()" [disabled]="exportingSituation" title="Télécharger l'état des locataires (PDF)">
+                <i class="fas mr-2" [ngClass]="exportingSituation ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
+                <span>{{ exportingSituation ? 'Génération…' : 'État PDF' }}</span>
+              </button>
               <button class="gallery-btn inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-medium rounded-lg shadow-md hover:shadow-lg transform hover:scale-105 transition-all duration-300 ease-in-out" (click)="onOpenPropertyGallery()">
                 <i class="fas fa-images mr-2 text-lg"></i>
                 <span>{{ 'PROPERTY_DETAILS.ACTIONS.MEDIA_GALLERY' | translate }}</span>
@@ -66,6 +70,9 @@
 
         <!-- Actions droite : galerie (icône) + modifier (icône) -->
         <div class="flex items-center gap-1 flex-shrink-0">
+          <button *ngIf="propertyId" class="btn-icon-compact" (click)="downloadPropertySituation()" [disabled]="exportingSituation" title="Télécharger l'état des locataires (PDF)" aria-label="Télécharger l'état des locataires">
+            <i class="fas" [ngClass]="exportingSituation ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
+          </button>
           <button class="btn-icon-compact btn-gallery-compact" (click)="onOpenPropertyGallery()" title="{{ 'PROPERTY_DETAILS.ACTIONS.MEDIA_GALLERY' | translate }}">
             <i class="fas fa-images"></i>
             <span class="btn-icon-badge" *ngIf="getTotalMediaCount() > 0">{{ getTotalMediaCount() }}</span>
