@@ -534,6 +534,17 @@ $gray-900:  #0f172a;
 
 textarea.admin-form-control { resize: vertical; min-height: 72px; }
 
+.pf-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: var(--adm-text);
+  cursor: pointer;
+
+  input { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
+}
+
 // ── Misc ──────────────────────────────────────────────────────────────────────
 .pf-actions { display: flex; gap: 4px; }
 

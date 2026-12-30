@@ -1,22 +1,26 @@
 import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { PublicConfigService } from './public-config/public-config.service';
 
 /**
- * Google Analytics 4 (gtag.js), identifiant G-MKEB3L7EXL.
+ * Google Analytics 4 (gtag.js). Identifiant réglé dans l'administration.
  *
  * Chargement et collecte soumis au consentement cookies conservé dans
  * localStorage sous la clé `ndewa_cookie_consent` (valeur `accepted`).
  * Le script n'est jamais injecté côté serveur (SSR) : tout est gardé par
  * `isPlatformBrowser`.
  */
-export const GA_ID = 'G-MKEB3L7EXL';
 export const COOKIE_CONSENT_KEY = 'ndewa_cookie_consent';
 
 @Injectable({ providedIn: 'root' })
 export class GoogleAnalyticsService {
   private initialized = false;
 
-  constructor(@Inject(PLATFORM_ID) private platformId: object) {}
+  constructor(@Inject(PLATFORM_ID) private platformId: object, private publicConfig: PublicConfigService) {}
+
+  private get measurementId(): string {
+    return this.publicConfig.value().googleAnalyticsId;
+  }
 
   /** Consentement stocké : `true` seulement si l'utilisateur a accepté. */
   get consentAccepted(): boolean {
@@ -44,7 +48,7 @@ export class GoogleAnalyticsService {
   trackPageView(path: string): void {
     if (!isPlatformBrowser(this.platformId) || !this.consentAccepted) return;
     this.ensureLoaded();
-    (window as any).gtag?.('config', GA_ID, { page_path: path });
+    (window as any).gtag?.('config', this.measurementId, { page_path: path });
   }
 
   /** L'utilisateur a accepté les cookies. */
@@ -72,9 +76,9 @@ export class GoogleAnalyticsService {
       w.gtag = gtag;
     }
     w.gtag('js', new Date());
-    w.gtag('config', GA_ID, { send_page_view: false });
+    w.gtag('config', this.measurementId, { send_page_view: false });
     if (sendInitialPageView && location.pathname) {
-      w.gtag('config', GA_ID, { page_path: location.pathname + location.search });
+      w.gtag('config', this.measurementId, { page_path: location.pathname + location.search });
     }
 
     if (document.getElementById('ga-script')) {
@@ -84,7 +88,7 @@ export class GoogleAnalyticsService {
     const script = document.createElement('script');
     script.id = 'ga-script';
     script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(this.measurementId)}`;
     document.head.appendChild(script);
     this.initialized = true;
   }

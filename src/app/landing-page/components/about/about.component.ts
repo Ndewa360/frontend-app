@@ -1,9 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { NgFor } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
-import { PRICING_CONTACT } from 'src/app/shared/pricing/pricing-grid';
+import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
 
 /**
  * Page « À propos » (Aide › À propos), aux couleurs du logo (or, noir, blanc
@@ -20,11 +20,12 @@ import { PRICING_CONTACT } from 'src/app/shared/pricing/pricing-grid';
   imports: [NgFor, RouterLink, TranslatePipe],
 })
 export class AboutComponent {
+  private readonly contact = inject(PublicConfigService).contact();
   readonly contacts = {
-    supportEmail: 'support@ndewa-360.com',
-    contactEmail: PRICING_CONTACT.email,
-    whatsapp: PRICING_CONTACT.whatsapp,
-    whatsappLink: PRICING_CONTACT.whatsappLink,
+    supportEmail: this.contact.supportEmail,
+    contactEmail: this.contact.email,
+    whatsapp: this.contact.whatsapp,
+    whatsappLink: this.contact.whatsappLink,
     website: 'ndewa-360.com',
   };
 

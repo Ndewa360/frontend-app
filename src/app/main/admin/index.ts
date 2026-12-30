@@ -24,7 +24,7 @@ export * from './services/admin-roles.service';
 export * from './services/admin-dashboard.service';
 export * from './services/admin-geography.service';
 export * from './services/admin-payments.service';
-export * from './services/admin-settings.service';
+export * from './services/admin-configuration.service';
 
 // Export Admin States
 export * from './store/users/admin-users.state';
@@ -46,10 +46,6 @@ export * from './store/geography/admin-geography.actions';
 export * from './store/payments/admin-payments.state';
 export * from './store/payments/admin-payments.actions';
 // export * from './store/payments/admin-payments.model';
-
-export * from './store/settings/admin-settings.state';
-export * from './store/settings/admin-settings.actions';
-// export * from './store/settings/admin-settings.model';
 
 // Export Admin Models
 export * from './models/index';

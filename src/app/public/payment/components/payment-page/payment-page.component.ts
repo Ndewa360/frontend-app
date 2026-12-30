@@ -19,6 +19,7 @@ import { LocationPaymentService } from 'src/app/shared/store/payment-location/lo
 import { RealtimeService } from 'src/app/core/realtime';
 import { NgIf, NgClass, NgSwitch, NgSwitchCase, NgFor, UpperCasePipe, SlicePipe, DatePipe, DecimalPipe } from '@angular/common';
 import { isAllowedRedirect } from 'src/app/shared/utils/safe-redirect';
+import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
 import { currentRouteLang } from '../../route-lang';
 
 @Component({
@@ -89,6 +90,7 @@ export class PaymentPageComponent implements OnInit, OnDestroy {
     private locationPaymentService: LocationPaymentService,
     private translate: TranslateService,
     private realtime: RealtimeService,
+    private publicConfig: PublicConfigService,
   ) {
     this.amountForm = this.fb.group({
       amount: [null, [Validators.required, Validators.min(this.MOBILE_MIN), Validators.max(this.MOBILE_MAX)]]
@@ -99,7 +101,12 @@ export class PaymentPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Moyens proposés : seuls ceux qui sont configurés et activés dans l'administration. */
+  get methods() { return this.publicConfig.value().payment.methods; }
+  get noMethod(): boolean { return !this.methods.mtn && !this.methods.orange && !this.methods.card; }
+
   ngOnInit(): void {
+    void this.publicConfig.refresh();
     this.lang = currentRouteLang(this.route);
     this.token = this.route.snapshot.paramMap.get('token') || '';
 

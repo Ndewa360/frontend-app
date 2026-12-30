@@ -178,6 +178,7 @@
 
       <!-- ── Withdrawals Tab ── -->
       <div *ngIf="selectedTab==='withdrawals'">
+        <app-owner-withdrawals></app-owner-withdrawals>
         <table class="admin-table">
           <thead>
             <tr>
@@ -273,6 +274,10 @@
       <!-- ══ ÉTAPE 1 — CHOIX DE LA MÉTHODE ══ -->
       <ng-container *ngIf="wStep === 'method'">
         <p class="pw-step-title">{{ 'ADMIN.FINANCE.SELECTIONNEZ_LA_METHODE_DE_RETRAIT' | translate }}</p>
+        <p *ngIf="!methods.length" role="status">
+          {{ 'ADMIN.FINANCE.NO_WITHDRAWAL_METHOD' | translate }}
+          <a [routerLink]="configurationRoute" [queryParams]="{ tab: 'payment' }">{{ 'ADMIN.FINANCE.OPEN_CONFIGURATION' | translate }}</a>
+        </p>
         <div class="pw-methods">
           <button *ngFor="let m of methods trackBy: trackByFn" type="button"
                   class="pw-method-btn"
@@ -571,11 +576,16 @@
           </div>
           <div class="admin-form-group pf-full-width">
             <label class="admin-form-label">{{ 'ADMIN.FINANCE.DOUBLE_VALIDATION_OBLIGATOIRE' | translate }}</label>
-            <input type="checkbox" formControlName="requireDualValidation"> {{ 'ADMIN.FINANCE.OUI' | translate }}
+            <label class="pf-check"><input type="checkbox" formControlName="requireDualValidation"> {{ 'ADMIN.FINANCE.OUI' | translate }}</label>
           </div>
           <div class="admin-form-group pf-full-width">
             <label class="admin-form-label">{{ 'ADMIN.FINANCE.NOTIFICATIONS_EMAIL' | translate }}</label>
-            <input type="checkbox" formControlName="notifyOnWithdrawal"> {{ 'ADMIN.FINANCE.ACTIVER_LES_NOTIFICATIONS' | translate }}
+            <label class="pf-check"><input type="checkbox" formControlName="notifyOnWithdrawal"> {{ 'ADMIN.FINANCE.ACTIVER_LES_NOTIFICATIONS' | translate }}</label>
+          </div>
+          <div class="admin-form-group pf-full-width" *ngIf="configForm.value.notifyOnWithdrawal">
+            <label class="admin-form-label" for="pf-notify-emails">{{ 'ADMIN.FINANCE.NOTIFY_EMAILS' | translate }}</label>
+            <input id="pf-notify-emails" type="text" class="admin-form-control" formControlName="notifyEmails" autocomplete="off">
+            <small class="pf-muted">{{ (configForm.get('notifyEmails')?.invalid ? 'ADMIN.FINANCE.NOTIFY_EMAILS_INVALID' : 'ADMIN.FINANCE.NOTIFY_EMAILS_HELP') | translate }}</small>
           </div>
         </div>
       </form>

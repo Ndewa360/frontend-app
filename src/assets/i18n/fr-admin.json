@@ -129,72 +129,6 @@
       "SUPER_ADMIN_ONLY": "Réservé au super-administrateur",
       "GENERIC_ERROR": "Une erreur est survenue. Réessayez."
     },
-    "SETTINGS": {
-      "TITLE": "Configuration",
-      "SUBTITLE": "Configuration réellement utilisée par le serveur",
-      "NOTICE_TITLE": "Lecture seule.",
-      "NOTICE": "Ces valeurs viennent de la configuration du serveur (fichier .env) ; elles se modifient sur le serveur, puis au redémarrage. Les secrets (clés, mots de passe) ne sont jamais affichés. Les frais et limites des retraits se règlent dans",
-      "NOTICE_FINANCE_LINK": "Finance de la plateforme.",
-      "LOAD_ERROR": "Impossible de charger la configuration.",
-      "TEST_EMAIL": "M'envoyer un e-mail de test",
-      "TEST_EMAIL_ERROR": "Le test d'envoi a échoué.",
-      "SECTIONS": {
-        "GENERAL": "Général",
-        "EMAIL": "E-mails",
-        "PAYMENT": "Paiements",
-        "SECURITY": "Sécurité et sessions",
-        "NOTIFICATIONS": "Notifications",
-        "INTEGRATIONS": "Services externes"
-      },
-      "SYSTEM": {
-        "VERSION": "Version",
-        "UPTIME": "Démarré depuis",
-        "MEMORY": "Mémoire utilisée",
-        "NODE": "Node.js"
-      },
-      "FIELDS": {
-        "APP_NAME": "Nom de l'application",
-        "APP_VERSION": "Version déployée",
-        "ENVIRONMENT": "Environnement",
-        "TIMEZONE": "Fuseau horaire",
-        "FRONTEND_URL": "Adresse du site",
-        "CRONS": "Tâches planifiées actives",
-        "API_DOCS": "Documentation de l'API publiée",
-        "EMAIL_PROVIDER": "Service d'envoi",
-        "EMAIL_CONFIGURED": "Envoi configuré",
-        "EMAIL_DOMAIN": "Domaine d'envoi",
-        "EMAIL_SENDER_NAME": "Nom de l'expéditeur",
-        "EMAIL_NO_REPLY": "Adresse d'envoi (sans réponse)",
-        "EMAIL_CONTACT": "Adresse de contact",
-        "EMAIL_DPO": "Délégué à la protection des données",
-        "MOBILE_MONEY_AGGREGATOR": "Agrégateur Mobile Money",
-        "PROVIDER": "Moyen de paiement",
-        "PROVIDER_CONFIGURED": "Configuré",
-        "WEBHOOK_SECURED": "Notifications signées",
-        "ACCESS_TOKEN_TTL": "Durée du jeton d'accès",
-        "REFRESH_TTL_WEB": "Durée de session (web)",
-        "REFRESH_TTL_MOBILE": "Durée de session (mobile)",
-        "WEB_INACTIVITY": "Déconnexion web après inactivité",
-        "RATE_LIMIT": "Limite de requêtes",
-        "ENCRYPTION": "Chiffrement des données personnelles",
-        "GOOGLE_SIGN_IN": "Connexion avec Google",
-        "ALLOWED_ORIGINS": "Origines autorisées",
-        "PUSH": "Notifications push (mobile)",
-        "STORAGE": "Stockage des fichiers",
-        "STORAGE_BUCKET": "Espace de stockage",
-        "REDIS": "Redis (cache et verrous)",
-        "GEONAMES": "GeoNames (import de villes)",
-        "TRACING": "Traces de performance"
-      },
-      "VALUES": {
-        "YES": "Oui",
-        "NO": "Non",
-        "NOT_SET": "Non défini",
-        "TWO_HOURS": "2 heures",
-        "RATE_LIMIT": "{{max}} requêtes / {{seconds}} s",
-        "VERIFIED_BY_OPERATOR": "Revérifié auprès de l'opérateur"
-      }
-    },
     "AGENTS": {
       "TITLE": "Validation des agents immobiliers",
       "SUBTITLE": "Examinez les demandes, consultez les décisions passées",
@@ -463,7 +397,12 @@
         "SETTINGS_UPDATED": "Modification des réglages",
         "GEOGRAPHY": "Géographie (pays, villes, devises)",
         "BREACH": "Violation de données",
-        "AGENT_DECISION": "Décision sur une demande d'agent"
+        "AGENT_DECISION": "Décision sur une demande d'agent",
+        "CONFIGURATION_UPDATED": "Modification de la configuration",
+        "CONFIGURATION_TESTED": "Test de la configuration",
+        "CONFIGURATION_RESTORED": "Retour à une version de la configuration",
+        "CONFIGURATION_IMPORTED": "Copie des réglages du serveur",
+        "WALLET_WITHDRAWAL_SETTLED": "Retrait d'un propriétaire conclu"
       }
     },
     "LAYOUT": {
@@ -1077,7 +1016,7 @@
       "VIREMENT": "Virement",
       "TRAITEMENT": "Traitement…",
       "EFFECTUER_LE_RETRAIT": "Demander le retrait",
-      "SECURED_VIA": "Transactions sécurisées via Easy-Transact",
+      "SECURED_VIA": "Transactions chiffrées et sécurisées",
       "TS": {
         "METHOD_ORANGE": "Retrait vers un compte Orange Money",
         "METHOD_MTN": "Retrait vers un compte MTN MoMo",
@@ -1097,7 +1036,12 @@
         "CAT_SUBSCRIPTIONS": "Abonnements",
         "CAT_PREMIUM": "Accès premium",
         "CAT_FEES": "Frais de retrait"
-      }
+      },
+      "NO_WITHDRAWAL_METHOD": "Aucun retrait Mobile Money n'est possible : l'agrégateur des retraits est à configurer.",
+      "OPEN_CONFIGURATION": "Ouvrir la configuration des paiements",
+      "NOTIFY_EMAILS": "Adresses à prévenir",
+      "NOTIFY_EMAILS_HELP": "Séparées par des virgules.",
+      "NOTIFY_EMAILS_INVALID": "Une des adresses est invalide."
     },
     "ROLES": {
       "RECHERCHER_UN_ROLE": "Rechercher un rôle...",
@@ -1487,6 +1431,525 @@
       "EUROPE_DESC": "Pays du continent européen",
       "OCEANIA": "Océanie",
       "OCEANIA_DESC": "Pays d'Océanie et du Pacifique"
+    },
+    "CONFIG": {
+      "TITLE": "Configuration",
+      "SUBTITLE": "E-mails, paiements, Google, notifications et sécurité. Un réglage enregistré ici s'applique tout de suite, sans redémarrage.",
+      "READ_ONLY": "Consultation seule : seul un super-administrateur peut modifier ces réglages.",
+      "LOAD_ERROR": "Impossible de charger la configuration.",
+      "TABS": {
+        "overview": "Vue d'ensemble",
+        "general": "Général",
+        "email": "E-mails",
+        "payment": "Paiements",
+        "google": "Google et fichiers",
+        "push": "Notifications",
+        "security": "Sécurité",
+        "services": "Services annexes",
+        "history": "Historique"
+      },
+      "DOMAINS": {
+        "general": "Général",
+        "email": "E-mails",
+        "payment": "Paiements",
+        "storage": "Stockage des fichiers",
+        "push": "Notifications push",
+        "google": "Connexion avec Google",
+        "security": "Sécurité",
+        "services": "Services annexes"
+      },
+      "DOMAIN_TEXTS": {
+        "general": "Adresses du site et coordonnées affichées aux visiteurs, dans les e-mails et les documents.",
+        "storage": "Photos, visites 360°, reçus et contrats, dans Google Cloud Storage.",
+        "push": "Notifications de l'application Android, envoyées par Firebase.",
+        "google": "Bouton « Continuer avec Google » du site et de l'application.",
+        "security": "Sites autorisés à utiliser l'API, durée des sessions et limite de requêtes."
+      },
+      "GROUPS": {
+        "smtp": {
+          "TITLE": "Serveur d'envoi (SMTP)",
+          "TEXT": "Identifiants fournis par votre service d'e-mail. L'enregistrement vérifie d'abord la connexion."
+        },
+        "senders": {
+          "TITLE": "Expéditeur",
+          "TEXT": "Nom et adresses visibles par les destinataires."
+        },
+        "defaults": {
+          "TITLE": "Mobile Money : agrégateur par défaut",
+          "TEXT": "Qui traite MTN Mobile Money et Orange Money. Les opérations en cours restent chez l'agrégateur qui les a commencées."
+        },
+        "EASY_TRANSACT": {
+          "TITLE": "Easy Transact",
+          "TEXT": "MTN et Orange : encaissements et retraits."
+        },
+        "FLUTTERWAVE": {
+          "TITLE": "Flutterwave",
+          "TEXT": "MTN et Orange : encaissements et retraits."
+        },
+        "STRIPE": {
+          "TITLE": "Stripe",
+          "TEXT": "Cartes bancaires : encaissements seulement."
+        },
+        "kundai": {
+          "TITLE": "KundAi (suivi d'usage)",
+          "TEXT": "Facultatif. Sans clé, aucun suivi n'est envoyé."
+        },
+        "other": {
+          "TITLE": "Autres services",
+          "TEXT": "Import de villes, statistiques, éditeur de contrats et application Android."
+        }
+      },
+      "SOURCE": {
+        "admin": "Réglé ici",
+        "server": "Valeur du serveur",
+        "default": "Par défaut",
+        "none": "Non défini",
+        "unreadable": "À ressaisir"
+      },
+      "OPTIONS": {
+        "EASY_TRANSACT": "Easy Transact",
+        "FLUTTERWAVE": "Flutterwave",
+        "STRIPE": "Stripe",
+        "starttls": "STARTTLS (port 587)",
+        "ssl": "SSL/TLS (port 465)",
+        "none": "Aucun chiffrement",
+        "SAME_AS_COLLECT": "Le même que pour les encaissements"
+      },
+      "ON": "Activé",
+      "OFF": "Désactivé",
+      "SECRET_EMPTY": "Aucune valeur enregistrée",
+      "SECRET_SET": "Enregistré. Laisser vide pour le garder",
+      "SECRET_HINT": "Enregistré : {{hint}}. Laisser vide pour garder",
+      "CHOOSE_FILE": "Choisir le fichier JSON",
+      "ONE_PER_LINE": "Un par ligne",
+      "RESET": "Revenir à la valeur du serveur",
+      "RESET_UNDO": "Garder la valeur actuelle",
+      "RESET_PENDING": "Sera effacé de l'administration à l'enregistrement.",
+      "UNSAVED": "Modifications non enregistrées",
+      "CHANGES": "{{domain}} : {{count}} réglage(s) modifié(s)",
+      "SAVE": "Enregistrer",
+      "SAVING": "Vérification…",
+      "DISCARD": "Annuler les modifications",
+      "CANCEL": "Annuler",
+      "SAVED": "Configuration enregistrée et appliquée.",
+      "RESTORED": "Version rétablie et appliquée.",
+      "SAVED_WITH_WARNINGS": "Enregistré, mais une vérification n'a pas abouti. Refaites le test un peu plus tard :",
+      "CONFIGURED": "Configuré",
+      "TO_CONFIGURE": "À configurer",
+      "DISABLED": "Désactivé",
+      "DEFINED": "Défini",
+      "MISSING": "Absent",
+      "OPTIONAL_EMPTY": "Non utilisé",
+      "MISSING_KEYS": "Il manque : {{keys}}.",
+      "PRESET": "Remplir pour",
+      "PRESET_CHOOSE": "Choisir un service…",
+      "WEBHOOK_URL": "Adresse de notification à déclarer chez l'opérateur :",
+      "WEBHOOK_NO_HOST": "renseignez d'abord « Adresse de l'API » dans Général",
+      "WEBHOOK_SECURED": "Notifications signées",
+      "WEBHOOK_UNSECURED": "Secret de notification absent",
+      "COPY": "Copier",
+      "COPIED": "Copié.",
+      "COPY_FAILED": "La copie a échoué. Sélectionnez l'adresse à la main.",
+      "TEST_TITLE": "Tester",
+      "TEST_CONNECTION": "Tester la connexion",
+      "TEST_GATEWAY": "Tester la connexion",
+      "TEST_SEND": "Envoyer un e-mail de test",
+      "TEST_RECIPIENT": "Destinataire",
+      "TEST_RECIPIENT_ME": "Mon adresse",
+      "TEST_TEXTS": {
+        "email": "Le test utilise les valeurs à l'écran, même non enregistrées.",
+        "storage": "Écrit puis efface un petit fichier dans l'espace de stockage, avec les valeurs à l'écran.",
+        "push": "Vérifie le compte de service auprès de Firebase, sans envoyer de notification.",
+        "google": "Vérifie l'identifiant client auprès de Google, avec les valeurs à l'écran."
+      },
+      "BALANCE": "Solde disponible : {{balance}}.",
+      "TEST_MODE": "Attention : ce sont des clés de test, aucun paiement réel n'est possible.",
+      "EMAIL_MODE": {
+        "smtp": "Serveur SMTP",
+        "mailgun": "Mailgun (ancien réglage)",
+        "none": "Aucun envoi possible"
+      },
+      "EMAIL_LEGACY": "Les e-mails partent encore avec la clé Mailgun du serveur. Remplissez le serveur SMTP ci-dessous : il prendra le relais dès l'enregistrement.",
+      "EMAIL_NONE": "Aucun e-mail ne peut partir : ni validation de compte, ni mot de passe oublié. Remplissez le serveur SMTP ci-dessous.",
+      "EMAIL_FAILURES_COUNT": "{{count}} échec(s) récent(s)",
+      "FAILURES_TITLE": "Derniers e-mails non partis",
+      "FAILURES_EMPTY": "Aucun échec d'envoi récent.",
+      "DATE": "Date",
+      "RECIPIENT": "Destinataire",
+      "SUBJECT": "Objet",
+      "REASON": "Raison",
+      "OVERVIEW": {
+        "COLLECT": "Encaissements MTN et Orange",
+        "PAYOUT": "Retraits MTN et Orange",
+        "CARD": "Cartes bancaires"
+      },
+      "IMPORT_TITLE": "Reprendre les réglages du serveur",
+      "IMPORT_TEXT": "{{count}} réglage(s) viennent encore du fichier du serveur. Les copier ici permet de les gérer depuis cette page, puis de les retirer du serveur. Rien ne change dans le fonctionnement.",
+      "IMPORT": "Copier dans l'administration",
+      "IMPORT_DONE": "{{count}} réglage(s) copié(s).",
+      "IMPORT_REFUSED": "Non copiés, car leur valeur est invalide : {{keys}}.",
+      "SERVER_ONLY_TITLE": "Réglages qui restent sur le serveur",
+      "SERVER_ONLY_TEXT": "Nécessaires avant l'ouverture de la base de données, ou pour déchiffrer le reste. Ils ne sont pas modifiables ici.",
+      "ENVIRONMENT": {
+        "TITLE": "Serveur",
+        "NAME": "Environnement",
+        "VERSION": "Version déployée",
+        "TIMEZONE": "Fuseau horaire",
+        "CRONS": "Tâches planifiées",
+        "API_DOCS": "Documentation de l'API publiée",
+        "UPTIME": "Démarré depuis",
+        "MEMORY": "Mémoire utilisée"
+      },
+      "FINANCE_NOTE": "Les frais, les limites et les validations de retrait se règlent dans",
+      "FINANCE_LINK": "Finance de la plateforme",
+      "HISTORY_TEXT": "Qui a modifié quoi, et quand. Les valeurs ne sont pas affichées. Rétablir une version remet toute la rubrique dans l'état de cette version.",
+      "HISTORY_DOMAIN": "Rubrique",
+      "HISTORY_ALL": "Toutes les rubriques",
+      "HISTORY_EMPTY": "Aucune modification pour le moment.",
+      "HISTORY_KEYS": "Réglages modifiés",
+      "HISTORY_ACTOR": "Par",
+      "HISTORY_ACTIONS": {
+        "RESTORE": "Retour à la version {{version}}",
+        "IMPORT": "Copie des réglages du serveur"
+      },
+      "VERSION": "Version {{version}}",
+      "CURRENT": "En service",
+      "RESTORE": "Rétablir",
+      "CONFIRM": {
+        "save": {
+          "TITLE": "Confirmer la modification",
+          "TEXT": "Réglages modifiés : {{keys}}.",
+          "BUTTON": "Enregistrer"
+        },
+        "restore": {
+          "TITLE": "Rétablir une version",
+          "TEXT": "La rubrique « {{domain}} » revient à la version {{version}}, tout de suite.",
+          "BUTTON": "Rétablir"
+        },
+        "import": {
+          "TITLE": "Copier les réglages du serveur",
+          "TEXT": "Les valeurs du serveur sont copiées ici, les secrets sont chiffrés. Le fichier du serveur n'est pas modifié.",
+          "BUTTON": "Copier"
+        }
+      },
+      "PASSWORD": "Votre mot de passe",
+      "PASSWORD_HELP": "Compte créé avec Google : définissez d'abord un mot de passe avec « Mot de passe oublié ».",
+      "ERRORS": {
+        "UNKNOWN": "Valeur refusée.",
+        "SECRET_REQUIRED": "L'adresse du serveur a changé : ressaisissez ce secret.",
+        "OPTION": "Choisissez une valeur de la liste.",
+        "TOO_LONG": "Valeur trop longue.",
+        "LINE_BREAK": "Les retours à la ligne ne sont pas acceptés.",
+        "EMAIL": "Adresse e-mail invalide.",
+        "PHONE": "Numéro invalide. Exemple : +237 6XX XX XX XX.",
+        "URL": "Adresse invalide. Elle commence par https://.",
+        "HOST": "Nom de serveur invalide. Exemple : smtp.exemple.com, sans https://.",
+        "INTEGER": "Saisissez un nombre entier.",
+        "RANGE": "Valeur hors des limites autorisées.",
+        "BOOLEAN": "Choisissez activé ou désactivé.",
+        "DURATION": "Durée invalide. Exemples : 30m, 12h, 7d.",
+        "JSON": "Ce n'est pas un fichier JSON valide.",
+        "SERVICE_ACCOUNT": "Ce fichier n'est pas une clé de compte de service Google.",
+        "ORIGIN": "Une des adresses est invalide. Exemple : https://ndewa-360.com."
+      },
+      "TEST": {
+        "OK": "Connexion réussie.",
+        "SENT": "E-mail de test envoyé. Vérifiez aussi les indésirables.",
+        "MAILGUN_API": "Aucun serveur SMTP : l'envoi passe encore par la clé Mailgun du serveur.",
+        "FORMAT_ONLY": "Identifiant au bon format. Ajoutez le secret client pour le vérifier auprès de Google.",
+        "NOT_CONFIGURED": "Réglages incomplets.",
+        "PRIVATE_HOST": "Adresse refusée : ce serveur n'est pas public.",
+        "AUTH": "Identifiants refusés.",
+        "DNS": "Serveur introuvable. Vérifiez son nom.",
+        "TIMEOUT": "Le serveur ne répond pas. Vérifiez le port, ou essayez 587, 465 ou 2525.",
+        "REFUSED": "Connexion refusée. Vérifiez le port.",
+        "TLS": "Chiffrement refusé. Vérifiez le choix STARTTLS ou SSL et le port.",
+        "SENDER": "Adresse d'expédition refusée. Le domaine doit être validé chez votre service d'e-mail.",
+        "RECIPIENT": "Adresse du destinataire refusée.",
+        "MISSING": "Réglages incomplets.",
+        "IP_BLOCKED": "Identifiants reconnus, mais l'adresse IP du serveur n'est pas autorisée chez l'opérateur.",
+        "NETWORK": "Service injoignable pour le moment.",
+        "BUCKET": "Cet espace de stockage n'existe pas.",
+        "CLIENT_ID": "L'identifiant client doit finir par .apps.googleusercontent.com.",
+        "OTHER": "Le test a échoué."
+      },
+      "REFUSED": {
+        "INVALID": "Certains réglages sont à corriger ci-dessous. Rien n'a été enregistré.",
+        "CONFLICT": "Une autre personne vient de modifier cette rubrique. Actualisez la page, puis recommencez.",
+        "TOO_MANY": "Trop d'essais. Attendez une minute.",
+        "FORBIDDEN": "Action réservée aux super-administrateurs.",
+        "NETWORK": "Le serveur n'a pas répondu. Actualisez la page pour savoir si l'enregistrement a abouti.",
+        "PASSWORD_REQUIRED": "Saisissez votre mot de passe.",
+        "PASSWORD_WRONG": "Mot de passe incorrect.",
+        "EMAIL_WOULD_STOP": "Rien n'a été enregistré : plus aucun e-mail ne pourrait partir.",
+        "EMAIL_TEST_FAILED": "Rien n'a été enregistré : la connexion au serveur d'envoi a échoué.",
+        "STORAGE_WOULD_STOP": "Rien n'a été enregistré : les photos et documents ne seraient plus accessibles.",
+        "STORAGE_TEST_FAILED": "Rien n'a été enregistré : l'accès au stockage a échoué.",
+        "PUSH_TEST_FAILED": "Rien n'a été enregistré : Firebase a refusé ce compte.",
+        "GOOGLE_TEST_FAILED": "Rien n'a été enregistré : Google a refusé ces identifiants.",
+        "ORIGIN_LOCKOUT": "Rien n'a été enregistré : vous perdriez l'accès à cette page. Gardez son adresse dans la liste :",
+        "COLLECT_GATEWAY_UNUSABLE": "Rien n'a été enregistré : l'agrégateur des encaissements serait désactivé ou incomplet. À compléter :",
+        "PAYOUT_GATEWAY_UNUSABLE": "Rien n'a été enregistré : l'agrégateur des retraits serait désactivé ou incomplet. À compléter :",
+        "GATEWAY_TEST_FAILED": "Rien n'a été enregistré : la vérification auprès de l'agrégateur a échoué.",
+        "OTHER": "Rien n'a été enregistré."
+      },
+      "FIELDS": {
+        "FRONTEND_URL": {
+          "LABEL": "Adresse du site",
+          "HELP": "Utilisée dans les liens des e-mails et des paiements."
+        },
+        "PUBLIC_FRONTEND_URL": {
+          "LABEL": "Adresse publique du site",
+          "HELP": "Utilisée dans les liens envoyés aux locataires. En général la même que ci-dessus."
+        },
+        "HOST_URL": {
+          "LABEL": "Adresse de l'API",
+          "HELP": "Sert aux adresses de notification des opérateurs de paiement. Exemple : https://api.ndewa-360.com."
+        },
+        "CONTACT_EMAIL_SENDER": {
+          "LABEL": "E-mail de contact",
+          "HELP": "Affiché sur le site. Reçoit les demandes commerciales."
+        },
+        "SUPPORT_EMAIL": {
+          "LABEL": "E-mail du support",
+          "HELP": "Affiché dans l'aide, les pages légales et les e-mails."
+        },
+        "CONTACT_PHONE": {
+          "LABEL": "Téléphone",
+          "HELP": "Affiché sur la page Contact."
+        },
+        "CONTACT_WHATSAPP": {
+          "LABEL": "Numéro WhatsApp",
+          "HELP": "Ouvre une conversation depuis le site."
+        },
+        "SMTP_HOST": {
+          "LABEL": "Serveur SMTP",
+          "HELP": "Exemple : smtp.eu.mailgun.org."
+        },
+        "SMTP_PORT": {
+          "LABEL": "Port",
+          "HELP": "587 le plus souvent, 465 en SSL."
+        },
+        "SMTP_SECURITY": {
+          "LABEL": "Chiffrement"
+        },
+        "SMTP_USERNAME": {
+          "LABEL": "Identifiant SMTP",
+          "HELP": "Avec Mailgun : l'adresse créée dans « SMTP credentials »."
+        },
+        "SMTP_PASSWORD": {
+          "LABEL": "Mot de passe SMTP"
+        },
+        "NO_REPLY_EMAIL_SENDER": {
+          "LABEL": "Adresse d'expédition",
+          "HELP": "Son domaine doit être validé chez votre service d'e-mail."
+        },
+        "EMAIL_SENDER_NAME": {
+          "LABEL": "Nom de l'expéditeur"
+        },
+        "REPLY_TO_EMAIL": {
+          "LABEL": "Adresse de réponse",
+          "HELP": "Reçoit les réponses aux e-mails automatiques. Vide : aucune."
+        },
+        "DPO_EMAIL": {
+          "LABEL": "Protection des données (DPO)",
+          "HELP": "Affichée dans les pages légales. Reçoit les alertes de violation de données."
+        },
+        "MOBILE_MONEY_AGGREGATOR": {
+          "LABEL": "Encaissements",
+          "HELP": "Loyers, abonnements, dépôts et accès premium."
+        },
+        "MOBILE_MONEY_WITHDRAWAL_AGGREGATOR": {
+          "LABEL": "Retraits",
+          "HELP": "Retraits des propriétaires et de la plateforme."
+        },
+        "EASY_TRANSACT_ENABLED": {
+          "LABEL": "Easy Transact"
+        },
+        "EASY_TRANSACT_BASE_URL": {
+          "LABEL": "Adresse de l'API Easy Transact"
+        },
+        "EASY_TRANSACT_CLIENT_ID": {
+          "LABEL": "Identifiant client"
+        },
+        "EASY_TRANSACT_CLIENT_SECRET": {
+          "LABEL": "Secret client"
+        },
+        "EASY_TRANSACT_PARTNER_ID": {
+          "LABEL": "Identifiant partenaire"
+        },
+        "EASY_TRANSACT_SERVICE_CODE_DEPOSIT": {
+          "LABEL": "Code de service : encaissements"
+        },
+        "EASY_TRANSACT_SERVICE_CODE_WITHDRAWAL": {
+          "LABEL": "Code de service : retraits"
+        },
+        "EASY_TRANSACT_RECEIVER_NAME": {
+          "LABEL": "Nom du bénéficiaire",
+          "HELP": "Affiché au client pendant le paiement."
+        },
+        "EASY_TRANSACT_WEBHOOK_SECRET": {
+          "LABEL": "Secret des notifications",
+          "HELP": "Prouve que les notifications viennent d'Easy Transact."
+        },
+        "FLUTTERWAVE_ENABLED": {
+          "LABEL": "Flutterwave"
+        },
+        "FLUTTERWAVE_SECRET_KEY": {
+          "LABEL": "Clé secrète",
+          "HELP": "Commence par FLWSECK."
+        },
+        "FLUTTERWAVE_SUBACCOUNT_ID": {
+          "LABEL": "Sous-compte",
+          "HELP": "Facultatif."
+        },
+        "FLUTTERWAVE_WEBHOOK_SECRET": {
+          "LABEL": "Secret des notifications",
+          "HELP": "Le « Secret hash » saisi dans Flutterwave."
+        },
+        "STRIPE_ENABLED": {
+          "LABEL": "Stripe"
+        },
+        "STRIPE_SECRET_KEY": {
+          "LABEL": "Clé secrète",
+          "HELP": "Commence par sk_live_ (réel) ou sk_test_ (essai)."
+        },
+        "STRIPE_WEBHOOK_SECRET": {
+          "LABEL": "Secret des notifications",
+          "HELP": "Commence par whsec_."
+        },
+        "GCP_SERVICE_ACCOUNT_JSON": {
+          "LABEL": "Compte de service Google Cloud",
+          "HELP": "Fichier JSON de la console Google Cloud (IAM > Comptes de service > Clés)."
+        },
+        "GCP_BUCKET_NAME": {
+          "LABEL": "Espace de stockage (bucket)",
+          "HELP": "Les nouveaux fichiers y sont déposés. L'ancien espace reste lisible."
+        },
+        "GCP_PREVIOUS_BUCKETS": {
+          "LABEL": "Anciens espaces de stockage",
+          "HELP": "Complété automatiquement quand l'espace change. Leurs fichiers restent visibles."
+        },
+        "FCM_SERVICE_ACCOUNT_JSON": {
+          "LABEL": "Compte de service Firebase",
+          "HELP": "Fichier JSON de la console Firebase (Paramètres du projet > Comptes de service)."
+        },
+        "GOOGLE_API_CLIENTID": {
+          "LABEL": "Identifiant client",
+          "HELP": "Finit par .apps.googleusercontent.com."
+        },
+        "GOOGLE_API_SECRET_KEY": {
+          "LABEL": "Secret client"
+        },
+        "GOOGLE_ADDITIONAL_CLIENT_IDS": {
+          "LABEL": "Autres identifiants acceptés",
+          "HELP": "Par exemple celui de l'application Android."
+        },
+        "ALLOWED_ORIGINS": {
+          "LABEL": "Sites autorisés",
+          "HELP": "Adresses complètes, comme https://ndewa-360.com. L'adresse du site est toujours acceptée."
+        },
+        "VERCEL_PROJECT_PREFIX": {
+          "LABEL": "Préfixe des aperçus Vercel",
+          "HELP": "Autorise les versions d'essai du site publiées par Vercel."
+        },
+        "ALLOW_NATIVE_APPS": {
+          "LABEL": "Application mobile",
+          "HELP": "Désactivé : l'application Android ne fonctionne plus."
+        },
+        "JWT_EXPIRES_IN": {
+          "LABEL": "Durée du jeton d'accès",
+          "HELP": "Exemples : 30m, 1h. Entre 5 minutes et 1 jour."
+        },
+        "JWT_REFRESH_EXPIRES_IN": {
+          "LABEL": "Durée de session sur le site",
+          "HELP": "Exemples : 12h, 7d. Au plus 90 jours."
+        },
+        "JWT_REFRESH_EXPIRES_IN_MOBILE": {
+          "LABEL": "Durée de session sur mobile",
+          "HELP": "Exemples : 30d. Au plus 365 jours."
+        },
+        "RATE_LIMIT_MAX": {
+          "LABEL": "Requêtes autorisées par période",
+          "HELP": "Par adresse IP. Au moins 60."
+        },
+        "RATE_LIMIT_TTL_MS": {
+          "LABEL": "Durée de la période (millisecondes)",
+          "HELP": "60000 = une minute."
+        },
+        "KUNDAI_TRACKING_URL": {
+          "LABEL": "Adresse de KundAi"
+        },
+        "KUNDAI_API_KEY": {
+          "LABEL": "Clé d'API"
+        },
+        "KUNDAI_WEBHOOK_SECRET": {
+          "LABEL": "Secret des notifications"
+        },
+        "GEONAMES_USERNAME": {
+          "LABEL": "Compte GeoNames",
+          "HELP": "Sert à importer les villes d'un pays."
+        },
+        "GOOGLE_ANALYTICS_ID": {
+          "LABEL": "Identifiant Google Analytics",
+          "HELP": "Utilisé seulement si le visiteur accepte les cookies."
+        },
+        "TINYMCE_API_KEY": {
+          "LABEL": "Clé TinyMCE Cloud",
+          "HELP": "Facultatif : sans clé, l'éditeur inclus dans le site est utilisé."
+        },
+        "TINYMCE_LICENSE_KEY": {
+          "LABEL": "Licence TinyMCE",
+          "HELP": "« gpl » pour la version libre."
+        },
+        "APK_URL": {
+          "LABEL": "Lien de l'application Android",
+          "HELP": "Bouton de téléchargement de l'accueil."
+        },
+        "MONGO_DATABASE_URL": {
+          "LABEL": "Base de données MongoDB"
+        },
+        "SECRET_ENCRIPTION_KEY": {
+          "LABEL": "Clé de chiffrement"
+        },
+        "JWT_SECRET": {
+          "LABEL": "Secret des sessions"
+        },
+        "JWT_REFRESH_SECRET": {
+          "LABEL": "Secret de renouvellement des sessions"
+        },
+        "REDIS_HOST": {
+          "LABEL": "Serveur Redis"
+        },
+        "REDIS_PASSWORD": {
+          "LABEL": "Mot de passe Redis"
+        }
+      }
+    },
+    "OWNER_WITHDRAWALS": {
+      "TITLE": "Retraits de propriétaires à vérifier",
+      "TEXT": "L'opérateur n'a pas encore confirmé ces retraits. Le montant reste réservé. S'ils restent bloqués, vérifiez dans l'espace de l'agrégateur, puis concluez ici.",
+      "EMPTY": "Aucun retrait en attente de confirmation.",
+      "LOAD_ERROR": "Impossible de charger ces retraits.",
+      "OWNER": "Propriétaire",
+      "AMOUNT": "Montant",
+      "NET": "À verser",
+      "RECIPIENT": "Bénéficiaire",
+      "GATEWAY": "Agrégateur",
+      "DATE": "Demandé le",
+      "SETTLE": "Conclure",
+      "SETTLE_TITLE": "Conclure le retrait",
+      "SETTLE_TEXT": "{{owner}} : {{amount}} vers {{recipient}}. Vérifiez d'abord chez l'agrégateur : cette décision est définitive.",
+      "PAID": "L'argent a été versé",
+      "PAID_HELP": "Le retrait est confirmé au propriétaire.",
+      "NOT_PAID": "L'argent n'a pas été versé",
+      "NOT_PAID_HELP": "Le montant est rendu au portefeuille du propriétaire.",
+      "REFERENCE": "Référence chez l'agrégateur (facultatif)",
+      "REASON": "Raison (facultatif)",
+      "CANCEL": "Annuler",
+      "CONFIRM": "Confirmer",
+      "DONE": "Retrait conclu.",
+      "ERROR": "Le retrait n'a pas pu être conclu."
     }
   }
 }

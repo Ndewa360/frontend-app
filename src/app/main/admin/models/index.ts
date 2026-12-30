@@ -9,7 +9,6 @@ export * from '../store/roles/admin-roles.model';
 export * from '../store/dashboard/admin-dashboard.model';
 export * from '../store/geography/admin-geography.model';
 export * from '../store/payments/admin-payments.model';
-export * from '../store/settings/admin-settings.model';
 
 // Roles Models
 export * from '../store/roles/admin-roles.model';
@@ -22,9 +21,6 @@ export * from '../store/geography/admin-geography.model';
 
 // Payments Models
 export * from '../store/payments/admin-payments.model';
-
-// Settings Models
-export * from '../store/settings/admin-settings.model';
 
 // Common Admin Types
 export interface AdminResponse<T = any> {
@@ -207,7 +203,6 @@ export type AdminStorageProvider = 'local' | 's3' | 'cloudinary' | 'azure' | 'gc
 
 export type AdminEmailProvider = 'smtp' | 'sendgrid' | 'mailgun' | 'ses' | 'postmark';
 
-export type AdminPaymentProvider = 'stripe' | 'paypal' | 'square' | 'razorpay' | 'flutterwave';
 
 export type AdminAnalyticsProvider = 'google' | 'mixpanel' | 'amplitude' | 'segment';
 

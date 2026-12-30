@@ -1,10 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
+import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
 import {
-  FREE_MAX_OCCUPIED_UNITS, GOLD_THRESHOLD, MIN_OCCUPATION_DAYS, PRICING_CONTACT, PRO_BRACKETS,
+  FREE_MAX_OCCUPIED_UNITS, GOLD_THRESHOLD, MIN_OCCUPATION_DAYS, PRO_BRACKETS,
   TRIAL_DURATION_DAYS, formatFcfa,
 } from 'src/app/shared/pricing/pricing-grid';
 
@@ -36,7 +37,7 @@ export class PricingPageComponent implements OnInit {
   profile: PricingProfile = 'proprietaire';
 
   readonly proTiers = PRO_BRACKETS;
-  readonly contact = PRICING_CONTACT;
+  readonly contact = inject(PublicConfigService).contact();
   readonly fcfa = formatFcfa;
   readonly params = {
     units: FREE_MAX_OCCUPIED_UNITS,

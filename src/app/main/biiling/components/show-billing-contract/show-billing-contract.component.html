@@ -39,8 +39,8 @@
                 </ul>
                 <p class="text-gray-600 mb-4">
                     <span class="font-semibold">Gold :</span> au-delà de 2 500 000 FCFA de loyers par mois, un tarif adapté est
-                    convenu avec vous. Contactez-nous à <a class="underline" href="mailto:contact@ndewa-360.com">'contact&#64;ndewa-360.com'</a>
-                    ou sur WhatsApp au <a class="underline" href="https://wa.me/237698295368" target="_blank" rel="noopener">+237 698 29 53 68</a>.
+                    convenu avec vous. Contactez-nous à <a class="underline" [href]="'mailto:' + siteContact.email">{{ siteContact.email }}</a>
+                    ou sur WhatsApp au <a class="underline" [href]="siteContact.whatsappLink" target="_blank" rel="noopener">{{ siteContact.whatsapp }}</a>.
                     En attendant, le tarif de 20 000 FCFA / mois s’applique.
                 </p>
 

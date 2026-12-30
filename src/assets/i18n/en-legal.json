@@ -23,7 +23,7 @@
           ["Legal form", "Limited Liability Company (SARL)"],
           ["RCCM number", "Pending acquisition"],
           ["Registered office", "Tchougo, Bangangté, West Region, Cameroon"],
-          ["Contact email", "support@ndewa-360.com"],
+          ["Contact email", "[[SUPPORT_EMAIL]]"],
           ["Website", "ndewa-360.com"]
         ],
         "CALLOUT_TITLE": "Note",
@@ -202,7 +202,7 @@
         "LIST_6": "Data breach notification procedure in accordance with Cameroonian law n°2024/017 and the RGPD (GDPR) (72-hour deadline)",
         "SUBTITLE_1": "Measures being implemented",
         "ACTION_TEXT": "Two-factor authentication (2FA): not currently available — planned for a future release.",
-        "BODY_0": "Despite the measures in place, no system is infallible. If you suspect your account has been compromised, contact us immediately at support@ndewa-360.com."
+        "BODY_0": "Despite the measures in place, no system is infallible. If you suspect your account has been compromised, contact us immediately at [[SUPPORT_EMAIL]]."
       },
       "SECTION_10": {
         "TITLE": "11. Retention periods",
@@ -238,7 +238,7 @@
         "BODY_1": "You can exercise your rights as follows:",
         "LIST_0": "Access, portability, and rectification: directly from your personal space (\"My Data & Cookies\" section).",
         "LIST_1": "Account deletion: from the \"Danger Zone\" section of your profile.",
-        "LIST_2": "Restriction and objection: by email to dpo@ndewa-360.com.",
+        "LIST_2": "Restriction and objection: by email to [[DPO_EMAIL]].",
         "BODY_2": "Your request must specify: the right you wish to exercise, the data concerned, and any information allowing us to verify your identity.",
         "BODY_3": "Response time: We commit to responding within a maximum of 48 hours from receipt of your request.",
         "SUBTITLE_1": "Complaint to an authority",
@@ -374,7 +374,7 @@
         "SUBTITLE_2": "Account security",
         "BODY_2": "You are solely responsible for the confidentiality of your login credentials. You agree to:",
         "LIST_2": "not share your credentials with third parties;",
-        "LIST_3": "immediately notify Ndewa360 of any unauthorized use of your account at support@ndewa-360.com.",
+        "LIST_3": "immediately notify Ndewa360 of any unauthorized use of your account at [[SUPPORT_EMAIL]].",
         "SUBTITLE_3": "Account confirmation",
         "BODY_3": "After registration, a confirmation email is sent to you. Your account must be confirmed to access all platform features."
       },
@@ -397,7 +397,7 @@
         "LIST_9": "The account moves automatically to the Pro plan from the 2nd property, whatever the number of units, or from the 5th occupied unit",
         "LIST_10": "Fixed monthly price based on the total rent of occupied units: 3,000 FCFA up to 250,000 FCFA; 6,000 FCFA from 250,001 to 500,000 FCFA; 10,000 FCFA from 500,001 to 1,000,000 FCFA; 20,000 FCFA from 1,000,001 to 2,500,000 FCFA",
         "LIST_11": "Only occupied units count: a unit occupied at least 15 days in a month counts for the whole month; an empty unit is not billed",
-        "LIST_12": "Gold plan above 2,500,000 FCFA of monthly rent: price agreed with Ndewa360 (contact@ndewa-360.com, WhatsApp +237 698 29 53 68); otherwise 20,000 FCFA per month",
+        "LIST_12": "Gold plan above 2,500,000 FCFA of monthly rent: price agreed with Ndewa360 ([[CONTACT_EMAIL]], WhatsApp [[WHATSAPP]]); otherwise 20,000 FCFA per month",
         "LIST_13": "The tier is checked every month and whenever properties or occupancy change; the user is informed by email and notification of any tier change",
         "SUBTITLE_3": "Billing",
         "BODY_0": "Billing is monthly. Invoices are available in your personal space. An invoice that has been paid is never modified: a tier change applies from the following month. In the event of non-payment, your account may be suspended in accordance with section 10. Mobile Money withdrawal fees are passed on at cost, with no margin, and shown before every withdrawal.",
@@ -500,7 +500,7 @@
         "LIST_1": "fraudulent or illegal use of the platform;",
         "LIST_2": "conduct that infringes the rights of third parties or the security of the platform.",
         "SUBTITLE_2": "Termination by the user",
-        "BODY_2": "You may delete your account at any time from your personal space or by contacting our support at support@ndewa-360.com.",
+        "BODY_2": "You may delete your account at any time from your personal space or by contacting our support at [[SUPPORT_EMAIL]].",
         "BODY_3": "Upon deletion of your account:",
         "LIST_3": "your personal data is deleted in accordance with our Privacy Policy;",
         "LIST_4": "data necessary for accounting history may be retained in accordance with applicable legal obligations;",
@@ -537,7 +537,7 @@
           ["RCCM number", "Pending acquisition"],
           ["Taxpayer account number (NCC)", "Pending acquisition"],
           ["Registered office", "Tchougo, Bangangté, West Region, Cameroon"],
-          ["Contact email", "support@ndewa-360.com"],
+          ["Contact email", "[[SUPPORT_EMAIL]]"],
           ["Website", "ndewa-360.com"]
         ],
         "CALLOUT_TITLE": "Note",
@@ -568,7 +568,7 @@
         "BODY_0": "The processing of personal data is governed by our Privacy Policy, accessible from every page of the site.",
         "BODY_1": "In accordance with Cameroonian law n°2024/017 of December 23, 2024, relating to the protection of personal data, you have rights over your personal data. For more information, please consult the Privacy Policy.",
         "CALLOUT_TITLE": "DPO",
-        "CALLOUT_TEXT": "To exercise your rights or for any questions regarding the protection of your data, contact our Data Protection Officer: dpo@ndewa-360.com"
+        "CALLOUT_TEXT": "To exercise your rights or for any questions regarding the protection of your data, contact our Data Protection Officer: [[DPO_EMAIL]]"
       },
       "SECTION_5": {
         "TITLE": "6. Cookies",
@@ -664,7 +664,7 @@
         "TITLE": "6. Request procedure",
         "BODY_0": "For any refund request (billing error or otherwise):",
         "CONTACT_TITLE": "Contact support",
-        "LIST_0": "Send an email to support@ndewa-360.com",
+        "LIST_0": "Send an email to [[SUPPORT_EMAIL]]",
         "LIST_1": "Email subject: Refund request — [your name]",
         "LIST_2": "Attach any relevant documents (screenshot of the invoice, payment reference)",
         "LIST_3": "Specify the reason for your request"

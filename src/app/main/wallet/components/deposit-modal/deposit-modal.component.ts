@@ -9,6 +9,7 @@ import { Router } from '@angular/router';
 import { UserProfileState } from 'src/app/shared/store/user-profile';
 import { PaymentSessionService } from 'src/app/shared/services/payment-session.service';
 import { NgIf } from '@angular/common';
+import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
 
 const MIN_AMOUNT = 500;
 
@@ -35,14 +36,18 @@ export class DepositModalComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private store: Store,
     private paymentSessionService: PaymentSessionService,
-    private router: Router
+    private router: Router,
+    private publicConfig: PublicConfigService,
   ) {
     this.form = this.fb.group({
       amount: [null, [Validators.required, Validators.min(MIN_AMOUNT)]]
     });
   }
 
-  ngOnInit(): void {}
+  /** Moyens activés dans l'administration. */
+  get methods() { return this.publicConfig.value().payment.methods; }
+
+  ngOnInit(): void { void this.publicConfig.refresh(); }
   ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 
   get minAmount(): number { return MIN_AMOUNT; }

@@ -9,6 +9,7 @@ import { takeUntil } from 'rxjs/operators';
 import { WalletAction, WalletState, WithdrawalMethod } from 'src/app/shared/store/wallet';
 import { ExtendedModule } from '@angular/flex-layout/extended';
 import { NgIf, NgFor, NgClass } from '@angular/common';
+import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
 
 const FEE_RATE  = 0.015; // frais Mobile Money refacturés au coût (agrégateur), sans marge Ndewa360
 const MIN_AMOUNT = 500;
@@ -56,7 +57,7 @@ export class WithdrawalModalComponent implements OnInit, OnDestroy {
   error: string | null = null;
   private destroy$ = new Subject<void>();
 
-  methods: WithdrawalMethodDef[] = [
+  private readonly allMethods: WithdrawalMethodDef[] = [
     {
       value:       'ORANGE_MONEY',
       label:       'Orange Money',
@@ -83,7 +84,8 @@ export class WithdrawalModalComponent implements OnInit, OnDestroy {
     @Inject(MAT_DIALOG_DATA) public data: { balance: number },
     private fb: FormBuilder,
     private store: Store,
-    private actions: Actions
+    private actions: Actions,
+    private publicConfig: PublicConfigService,
   ) {
     this.form = this.fb.group({
       amount:    [null, [Validators.required, Validators.min(MIN_AMOUNT), Validators.max(Math.min(data.balance, MAX_AMOUNT))]],
@@ -92,7 +94,14 @@ export class WithdrawalModalComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Retraits possibles selon l'agrégateur réglé dans l'administration. */
+  get methods(): WithdrawalMethodDef[] {
+    const available = this.publicConfig.value().payment.withdrawals;
+    return this.allMethods.filter((m) => (m.value === 'ORANGE_MONEY' ? available.orange : available.mtn));
+  }
+
   ngOnInit(): void {
+    void this.publicConfig.refresh();
     this.store.select(WalletState.withdrawLoading)
       .pipe(takeUntil(this.destroy$))
       .subscribe(l => this.loading = l);

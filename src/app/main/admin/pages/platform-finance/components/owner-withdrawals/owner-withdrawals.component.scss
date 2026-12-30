@@ -1,0 +1,25 @@
+// Couleurs : variables de styles/admin-theme.scss (clair / sombre).
+
+.ow {
+  margin-bottom: 24px;
+  padding: 16px;
+  border: 1px solid var(--adm-border);
+  border-radius: 10px;
+  background: var(--adm-surface);
+  color: var(--adm-text);
+
+  h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+  > p { margin: 0 0 12px; color: var(--adm-text-muted); font-size: 14px; line-height: 1.5; &:last-child { margin-bottom: 0; } }
+  > .ow__error { color: var(--adm-danger); }
+}
+
+.adm-confirm .ow__choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  cursor: pointer;
+  input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--adm-primary); }
+  small { display: block; color: var(--adm-text-muted); font-weight: 400; }
+}

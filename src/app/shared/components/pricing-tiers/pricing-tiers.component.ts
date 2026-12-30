@@ -1,14 +1,14 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { NgFor, NgIf, NgClass } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RouterLink } from '@angular/router';
 import { currentAppLanguage } from '../../services/localization/app-locale';
+import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
 import {
   FREE_MAX_OCCUPIED_UNITS,
   FREE_MAX_PROPERTIES,
   GOLD_THRESHOLD,
   MIN_OCCUPATION_DAYS,
-  PRICING_CONTACT,
   PRO_BRACKETS,
   PricingSummary,
   PricingTier,
@@ -34,7 +34,7 @@ export class PricingTiersComponent {
   @Input() highlightTier: PricingTier | null = null;
 
   readonly brackets = PRO_BRACKETS;
-  readonly contact = PRICING_CONTACT;
+  readonly contact = inject(PublicConfigService).contact();
   readonly freeMaxProperties = FREE_MAX_PROPERTIES;
   readonly freeMaxUnits = FREE_MAX_OCCUPIED_UNITS;
   readonly goldThreshold = GOLD_THRESHOLD;

@@ -1,6 +1,7 @@
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { Component, ElementRef, OnInit, OnDestroy, ViewChild } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Subject, interval, Observable, fromEvent } from 'rxjs';
 import { takeUntil, debounceTime, skip } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
@@ -15,6 +16,9 @@ import {
   PlatformFinanceConfig
 } from '../../services/admin-platform-finance.service';
 import { AdminCurrencyService } from '../../services/admin-currency.service';
+import { PublicConfigService } from '../../../../shared/services/public-config/public-config.service';
+import { LanguageUrlService } from '../../../../shared/services/language-url.service';
+import { OwnerWithdrawalsComponent } from './components/owner-withdrawals/owner-withdrawals.component';
 import { PlatformFinanceState } from '../../store/platform-finance/platform-finance.state';
 import { PlatformFinanceAction } from '../../store/platform-finance/platform-finance.actions';
 import { PfPieSlice } from './components/pie-chart/pie-chart.component';
@@ -26,7 +30,7 @@ import { NgIf, NgFor, NgClass, DecimalPipe, DatePipe } from '@angular/common';
 // ── Constantes de validation Mobile Money Cameroun ────────────────────────────
 const FEE_RATE = 0; // 0% pour les admins
 const MIN_AMOUNT = 500;
-const MAX_AMOUNT = 500_000; // Limite EasyTransact CASHOUT_CM
+const MAX_AMOUNT = 500_000; // Plafond de l'agrégateur Mobile Money par retrait
 const ORANGE_REGEX = /^(69|66)\d{7}$|^65[5-9]\d{6}$/;
 const MTN_REGEX = /^(67|68)\d{7}$|^65[0-4]\d{6}$/;
 
@@ -47,6 +51,12 @@ export interface PlatformWithdrawalMethodDef {
   inputType: 'phone' | 'text';
 }
 
+const splitEmails = (text: string | null): string[] => (text || '').split(/[\s,;]+/).filter(Boolean);
+
+function emailListValidator(control: AbstractControl): ValidationErrors | null {
+  return splitEmails(control.value).every((email) => !Validators.email(new FormControl(email))) ? null : { emails: true };
+}
+
 @Component({
   selector: 'app-platform-finance',
   templateUrl: './platform-finance.component.html',
@@ -62,7 +72,9 @@ export interface PlatformWithdrawalMethodDef {
     ExtendedModule,
     ReactiveFormsModule,
     DecimalPipe,
-    DatePipe
+    DatePipe,
+    RouterLink,
+    OwnerWithdrawalsComponent
   ]
 })
 export class PlatformFinanceComponent implements OnInit, OnDestroy {
@@ -146,7 +158,7 @@ export class PlatformFinanceComponent implements OnInit, OnDestroy {
   MIN_AMOUNT = MIN_AMOUNT;
   MAX_AMOUNT = MAX_AMOUNT;
 
-  methods: PlatformWithdrawalMethodDef[] = [
+  private readonly allMethods: PlatformWithdrawalMethodDef[] = [
     {
       value: 'ORANGE_MONEY',
       label: 'Orange Money',
@@ -175,7 +187,9 @@ export class PlatformFinanceComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private toastr: ToastrService,
     private translate: TranslateService,
-    private currencyService: AdminCurrencyService
+    private currencyService: AdminCurrencyService,
+    private publicConfig: PublicConfigService,
+    private languageUrl: LanguageUrlService,
   ) {
     this.withdrawalForm = this.fb.group({
       requestedAmount: [null, [Validators.required, Validators.min(MIN_AMOUNT), Validators.max(MAX_AMOUNT)]],
@@ -194,11 +208,23 @@ export class PlatformFinanceComponent implements OnInit, OnDestroy {
       maxWithdrawalAmount:      [10000000, [Validators.required, Validators.min(1)]],
       defaultCurrency:          ['XAF', Validators.required],
       requireDualValidation:    [true],
-      notifyOnWithdrawal:       [true]
+      notifyOnWithdrawal:       [true],
+      notifyEmails:             ['', emailListValidator]
     });
   }
 
+  /** Retraits possibles selon l'agrégateur réglé dans la configuration. */
+  get methods(): PlatformWithdrawalMethodDef[] {
+    const available = this.publicConfig.value().payment.withdrawals;
+    return this.allMethods.filter((m) => (m.value === 'ORANGE_MONEY' ? available.orange : available.mtn));
+  }
+
+  get configurationRoute(): string {
+    return `/${this.languageUrl.getCurrentLanguage()}/admin/settings`;
+  }
+
   ngOnInit(): void {
+    void this.publicConfig.refresh();
     // Abonnements store
     this.balance$.pipe(takeUntil(this.destroy$)).subscribe(b => this.balance = b);
     this.kpis$.pipe(takeUntil(this.destroy$)).subscribe(k => this.kpis = k);
@@ -210,7 +236,7 @@ export class PlatformFinanceComponent implements OnInit, OnDestroy {
     this.loading$.pipe(takeUntil(this.destroy$)).subscribe(l => this.isLoading = l);
     this.config$.pipe(takeUntil(this.destroy$)).subscribe(c => {
       this.config = c;
-      if (c) this.configForm.patchValue(c);
+      if (c) this.configForm.patchValue({ ...c, notifyEmails: (c.notifyEmails || []).join(', ') });
     });
     // Fix #7 : afficher l'erreur config si elle survient
     this.configError$.pipe(takeUntil(this.destroy$)).subscribe(err => {
@@ -533,7 +559,8 @@ export class PlatformFinanceComponent implements OnInit, OnDestroy {
 
   submitConfig(): void {
     if (this.configForm.invalid) return;
-    this.financeService.updateConfig(this.configForm.value)
+    const value = this.configForm.value;
+    this.financeService.updateConfig({ ...value, notifyEmails: splitEmails(value.notifyEmails) })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: c => { this.config = c; this.showConfigModal = false; this.toastr.success(this.translate.instant('NOTIFICATIONS.PLATFORM_CONFIG_UPDATED'), 'Ndewa360°'); this.store.dispatch(new PlatformFinanceAction.LoadConfig()); },

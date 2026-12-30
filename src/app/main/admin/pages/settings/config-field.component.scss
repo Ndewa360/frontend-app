@@ -1,0 +1,83 @@
+// Couleurs : variables de styles/admin-theme.scss (clair / sombre).
+
+:host { display: block; min-width: 0; }
+
+.cfg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    label { color: var(--adm-text); font-size: 14px; font-weight: 600; }
+  }
+
+  input:not([type='checkbox']):not([type='file']),
+  select,
+  textarea {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--adm-border-strong);
+    border-radius: 8px;
+    background: var(--adm-surface);
+    color: var(--adm-text);
+    font: inherit;
+    font-size: 14px;
+
+    &:focus-visible { outline: 2px solid var(--adm-primary); outline-offset: 1px; }
+    &:disabled { background: var(--adm-surface-2); color: var(--adm-text-muted); }
+    &::placeholder { color: var(--adm-text-faint); }
+  }
+  textarea { resize: vertical; font-family: monospace; font-size: 13px; }
+
+  &.is-changed input:not([type='checkbox']),
+  &.is-changed select,
+  &.is-changed textarea { border-color: var(--adm-primary); }
+  &.has-error input,
+  &.has-error select,
+  &.has-error textarea { border-color: var(--adm-danger); }
+
+  &__switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    color: var(--adm-text-2);
+    font-size: 14px;
+    input { width: 18px; height: 18px; accent-color: var(--adm-primary); }
+  }
+
+  &__file {
+    position: relative;
+    align-self: flex-start;
+    input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    &:focus-within { outline: 2px solid var(--adm-primary); outline-offset: 2px; }
+  }
+
+  &__help { margin: 0; color: var(--adm-text-muted); font-size: 13px; line-height: 1.45; }
+  &__error { margin: 0; color: var(--adm-danger); font-size: 13px; }
+
+  &__reset {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    color: var(--adm-warning);
+    font-size: 13px;
+    button {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--adm-text-muted);
+      font: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+      &:hover { color: var(--adm-text); }
+      &:focus-visible { outline: 2px solid var(--adm-primary); outline-offset: 2px; }
+    }
+  }
+}

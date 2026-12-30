@@ -1,131 +1,348 @@
 <div class="adm-settings">
   <header class="adm-settings__header">
     <div>
-      <h2>{{ 'ADMIN.SETTINGS.TITLE' | translate }}</h2>
-      <p>{{ 'ADMIN.SETTINGS.SUBTITLE' | translate }}</p>
+      <h2>{{ 'ADMIN.CONFIG.TITLE' | translate }}</h2>
+      <p>{{ 'ADMIN.CONFIG.SUBTITLE' | translate }}</p>
     </div>
-    <button type="button" class="adm-btn" (click)="load()" [disabled]="loading">
+    <button type="button" class="adm-btn" (click)="refresh()" [disabled]="loading">
       <i class="fas fa-sync-alt" [class.fa-spin]="loading" aria-hidden="true"></i>
       {{ 'ADMIN.COMMON.REFRESH' | translate }}
     </button>
   </header>
 
-  <div class="adm-settings__notice" role="note">
-    <i class="fas fa-info-circle" aria-hidden="true"></i>
-    <div>
-      <strong>{{ 'ADMIN.SETTINGS.NOTICE_TITLE' | translate }}</strong>
-      {{ 'ADMIN.SETTINGS.NOTICE' | translate }}
-      <a [routerLink]="financeRoute">{{ 'ADMIN.SETTINGS.NOTICE_FINANCE_LINK' | translate }}</a>
-    </div>
+  <div class="adm-settings__notice" role="note" *ngIf="overview && !canEdit">
+    <i class="fas fa-lock" aria-hidden="true"></i>
+    <div>{{ 'ADMIN.CONFIG.READ_ONLY' | translate }}</div>
   </div>
 
-  <!-- Informations système (super-admin) -->
-  <section class="adm-settings__system" *ngIf="superAdmin && (systemInfo$ | async) as info">
-    <div class="adm-settings__stat">
-      <span>{{ 'ADMIN.SETTINGS.SYSTEM.VERSION' | translate }}</span>
-      <strong>{{ info.version || '—' }}</strong>
-    </div>
-    <div class="adm-settings__stat">
-      <span>{{ 'ADMIN.SETTINGS.SYSTEM.UPTIME' | translate }}</span>
-      <strong>{{ info.uptime | number:'1.0-0' }} h</strong>
-    </div>
-    <div class="adm-settings__stat">
-      <span>{{ 'ADMIN.SETTINGS.SYSTEM.MEMORY' | translate }}</span>
-      <strong>{{ info.memoryUsage?.percentage | number:'1.0-0' }} %</strong>
-    </div>
-    <div class="adm-settings__stat">
-      <span>{{ 'ADMIN.SETTINGS.SYSTEM.NODE' | translate }}</span>
-      <strong>{{ info.nodeVersion || '—' }}</strong>
-    </div>
-  </section>
-
   <div class="adm-settings__body">
-    <nav class="adm-settings__tabs" role="tablist" [attr.aria-label]="'ADMIN.SETTINGS.TITLE' | translate">
-      <button
-        *ngFor="let section of sections; trackBy: trackByFn"
-        type="button"
-        role="tab"
-        class="adm-settings__tab"
-        [class.is-active]="selectedSection === section.key"
-        [attr.aria-selected]="selectedSection === section.key"
-        (click)="select(section.key)">
-        <i class="fas" [ngClass]="section.icon" aria-hidden="true"></i>
-        <span>{{ 'ADMIN.SETTINGS.SECTIONS.' + section.key.toUpperCase() | translate }}</span>
+    <nav class="adm-settings__tabs" [attr.aria-label]="'ADMIN.CONFIG.TITLE' | translate">
+      <button *ngFor="let item of tabs; trackBy: trackByFn" type="button" class="adm-settings__tab"
+              [class.is-active]="tab === item.key" [attr.aria-current]="tab === item.key ? 'page' : null" (click)="select(item.key)">
+        <i class="fas" [ngClass]="item.icon" aria-hidden="true"></i>
+        <span>{{ 'ADMIN.CONFIG.TABS.' + item.key | translate }}</span>
+        <span *ngIf="isDirty(item.domains)" class="adm-settings__dot" [title]="'ADMIN.CONFIG.UNSAVED' | translate"></span>
       </button>
     </nav>
 
-    <section class="adm-settings__panel" role="tabpanel">
-      <p *ngIf="loading && !config" class="adm-settings__state">{{ 'ADMIN.COMMON.LOADING' | translate }}</p>
-      <p *ngIf="loadError" class="adm-settings__state adm-settings__state--error">
-        {{ 'ADMIN.SETTINGS.LOAD_ERROR' | translate }}
-      </p>
+    <div class="adm-settings__content">
+      <p *ngIf="loading && !overview" class="adm-settings__state">{{ 'ADMIN.COMMON.LOADING' | translate }}</p>
+      <p *ngIf="loadError" class="adm-settings__state adm-settings__state--error" role="alert">{{ 'ADMIN.CONFIG.LOAD_ERROR' | translate }}</p>
 
-      <ng-container *ngIf="config">
-        <dl class="adm-settings__list">
-          <div class="adm-settings__row" *ngFor="let row of rows(selectedSection); trackBy: trackByFn">
-            <dt>{{ 'ADMIN.SETTINGS.FIELDS.' + row.labelKey | translate }}</dt>
-            <dd [ngSwitch]="row.kind">
-              <ng-container *ngSwitchCase="'status'">
-                <span class="adm-pill" [class.adm-pill--success]="row.value" [class.adm-pill--warning]="!row.value">
-                  <i class="fas" [class.fa-check]="row.value" [class.fa-times]="!row.value" aria-hidden="true"></i>
-                  {{ (row.value ? 'ADMIN.SETTINGS.VALUES.YES' : 'ADMIN.SETTINGS.VALUES.NO') | translate }}
-                </span>
-              </ng-container>
-              <ng-container *ngSwitchCase="'list'">
-                <span *ngIf="!isList(row).length" class="adm-settings__empty">{{ 'ADMIN.SETTINGS.VALUES.NOT_SET' | translate }}</span>
-                <span *ngFor="let item of isList(row); trackBy: trackByFn" class="adm-pill">{{ item }}</span>
-              </ng-container>
-              <ng-container *ngSwitchDefault>
-                <span *ngIf="row.value !== null && row.value !== ''; else notSet">{{ row.value }}</span>
-                <ng-template #notSet><span class="adm-settings__empty">{{ 'ADMIN.SETTINGS.VALUES.NOT_SET' | translate }}</span></ng-template>
-              </ng-container>
-            </dd>
+      <ng-container *ngIf="refusal as r">
+        <div class="adm-settings__alert adm-settings__alert--error" role="alert">
+          <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+          <div>
+            <strong *ngIf="r.domain">{{ 'ADMIN.CONFIG.DOMAINS.' + r.domain | translate }} — </strong>{{ codeText('REFUSED', r.error.code) }}
+            <span *ngIf="r.error.test?.code"> {{ codeText('TEST', r.error.test!.code) }}</span>
+            <small *ngIf="r.error.test?.detail">{{ r.error.test!.detail }}</small>
           </div>
-        </dl>
-
-        <!-- Moyens de paiement -->
-        <div class="adm-table-scroll" *ngIf="selectedSection === 'payment'">
-          <table class="adm-settings__table">
-            <thead>
-              <tr>
-                <th scope="col">{{ 'ADMIN.SETTINGS.FIELDS.PROVIDER' | translate }}</th>
-                <th scope="col">{{ 'ADMIN.SETTINGS.FIELDS.PROVIDER_CONFIGURED' | translate }}</th>
-                <th scope="col">{{ 'ADMIN.SETTINGS.FIELDS.WEBHOOK_SECURED' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let provider of config.payment.providers; trackBy: trackByFn">
-                <td>{{ provider.name }}</td>
-                <td>
-                  <span class="adm-pill" [class.adm-pill--success]="provider.configured">
-                    {{ (provider.configured ? 'ADMIN.SETTINGS.VALUES.YES' : 'ADMIN.SETTINGS.VALUES.NO') | translate }}
-                  </span>
-                </td>
-                <td>
-                  <span *ngIf="provider.webhookSecured === null" class="adm-settings__empty">{{ 'ADMIN.SETTINGS.VALUES.VERIFIED_BY_OPERATOR' | translate }}</span>
-                  <span *ngIf="provider.webhookSecured !== null" class="adm-pill"
-                        [class.adm-pill--success]="provider.webhookSecured" [class.adm-pill--danger]="provider.configured && !provider.webhookSecured">
-                    {{ (provider.webhookSecured ? 'ADMIN.SETTINGS.VALUES.YES' : 'ADMIN.SETTINGS.VALUES.NO') | translate }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- E-mail de test -->
-        <div class="adm-settings__test" *ngIf="selectedSection === 'email'">
-          <button type="button" class="adm-btn adm-btn--primary" (click)="onTestEmail()" [disabled]="testingEmail">
-            <i class="fas" [class.fa-envelope]="!testingEmail" [class.fa-spinner]="testingEmail" [class.fa-spin]="testingEmail" aria-hidden="true"></i>
-            {{ 'ADMIN.SETTINGS.TEST_EMAIL' | translate }}
-          </button>
-          <p *ngIf="testEmailResult as r" role="status" class="adm-settings__result"
-             [class.is-success]="r.success" [class.is-error]="!r.success">
-            <i class="fas" [class.fa-check-circle]="r.success" [class.fa-times-circle]="!r.success" aria-hidden="true"></i>
-            {{ r.message }}
-          </p>
         </div>
       </ng-container>
-    </section>
+      <div *ngIf="warnings.length" class="adm-settings__alert adm-settings__alert--warning" role="status">
+        <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+        <div>
+          {{ 'ADMIN.CONFIG.SAVED_WITH_WARNINGS' | translate }}
+          <small *ngFor="let warning of warnings">{{ warningText(warning) }}</small>
+        </div>
+      </div>
+
+      <ng-container *ngIf="overview as o">
+        <!-- ══ Vue d'ensemble ══ -->
+        <ng-container *ngIf="tab === 'overview'">
+          <section class="adm-settings__cards">
+            <button type="button" class="adm-settings__card" (click)="select('email')">
+              <span>{{ 'ADMIN.CONFIG.TABS.email' | translate }}</span>
+              <strong>{{ 'ADMIN.CONFIG.EMAIL_MODE.' + o.status.email.mode | translate }}</strong>
+              <span class="adm-pill" [class.adm-pill--success]="o.status.email.mode !== 'none' && !o.status.email.failures.length"
+                    [class.adm-pill--warning]="o.status.email.failures.length" [class.adm-pill--danger]="o.status.email.mode === 'none'">
+                {{ o.status.email.failures.length ? ('ADMIN.CONFIG.EMAIL_FAILURES_COUNT' | translate:{ count: o.status.email.failures.length })
+                   : ((o.status.email.mode === 'none' ? 'ADMIN.CONFIG.TO_CONFIGURE' : 'ADMIN.CONFIG.CONFIGURED') | translate) }}
+              </span>
+            </button>
+            <button type="button" class="adm-settings__card" (click)="select('payment')">
+              <span>{{ 'ADMIN.CONFIG.OVERVIEW.COLLECT' | translate }}</span>
+              <strong>{{ 'ADMIN.CONFIG.OPTIONS.' + o.status.payment.defaults.collect | translate }}</strong>
+              <ng-container *ngTemplateOutlet="state; context: { $implicit: o.status.payment.availability.methods.mtn }"></ng-container>
+            </button>
+            <button type="button" class="adm-settings__card" (click)="select('payment')">
+              <span>{{ 'ADMIN.CONFIG.OVERVIEW.PAYOUT' | translate }}</span>
+              <strong>{{ 'ADMIN.CONFIG.OPTIONS.' + o.status.payment.defaults.payout | translate }}</strong>
+              <ng-container *ngTemplateOutlet="state; context: { $implicit: o.status.payment.availability.withdrawals.mtn }"></ng-container>
+            </button>
+            <button type="button" class="adm-settings__card" (click)="select('payment')">
+              <span>{{ 'ADMIN.CONFIG.OVERVIEW.CARD' | translate }}</span>
+              <strong>Stripe</strong>
+              <ng-container *ngTemplateOutlet="state; context: { $implicit: o.status.payment.availability.methods.card }"></ng-container>
+            </button>
+            <button type="button" class="adm-settings__card" (click)="select('google')">
+              <span>{{ 'ADMIN.CONFIG.DOMAINS.storage' | translate }}</span>
+              <strong>Google Cloud</strong>
+              <ng-container *ngTemplateOutlet="state; context: { $implicit: o.status.storage.configured }"></ng-container>
+            </button>
+            <button type="button" class="adm-settings__card" (click)="select('push')">
+              <span>{{ 'ADMIN.CONFIG.DOMAINS.push' | translate }}</span>
+              <strong>Firebase</strong>
+              <ng-container *ngTemplateOutlet="state; context: { $implicit: o.status.push.configured }"></ng-container>
+            </button>
+            <button type="button" class="adm-settings__card" (click)="select('google')">
+              <span>{{ 'ADMIN.CONFIG.DOMAINS.google' | translate }}</span>
+              <strong>Google</strong>
+              <ng-container *ngTemplateOutlet="state; context: { $implicit: o.status.google.configured }"></ng-container>
+            </button>
+          </section>
+
+          <section class="adm-settings__panel" *ngIf="canEdit && serverValues">
+            <h3>{{ 'ADMIN.CONFIG.IMPORT_TITLE' | translate }}</h3>
+            <p>{{ 'ADMIN.CONFIG.IMPORT_TEXT' | translate:{ count: serverValues } }}</p>
+            <button type="button" class="adm-btn adm-btn--primary" (click)="askImport()" [disabled]="saving">
+              <i class="fas fa-file-import" aria-hidden="true"></i> {{ 'ADMIN.CONFIG.IMPORT' | translate }}
+            </button>
+          </section>
+
+          <section class="adm-settings__panel">
+            <h3>{{ 'ADMIN.CONFIG.SERVER_ONLY_TITLE' | translate }}</h3>
+            <p>{{ 'ADMIN.CONFIG.SERVER_ONLY_TEXT' | translate }}</p>
+            <dl class="adm-settings__list">
+              <div class="adm-settings__row" *ngFor="let item of o.serverOnly">
+                <dt>{{ label(item.key) }} <small>{{ item.key }}</small></dt>
+                <dd>
+                  <span class="adm-pill" [class.adm-pill--success]="item.defined" [class.adm-pill--danger]="!item.defined && item.required">
+                    {{ (item.defined ? 'ADMIN.CONFIG.DEFINED' : item.required ? 'ADMIN.CONFIG.MISSING' : 'ADMIN.CONFIG.OPTIONAL_EMPTY') | translate }}
+                  </span>
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="adm-settings__panel">
+            <h3>{{ 'ADMIN.CONFIG.ENVIRONMENT.TITLE' | translate }}</h3>
+            <dl class="adm-settings__list">
+              <div class="adm-settings__row"><dt>{{ 'ADMIN.CONFIG.ENVIRONMENT.NAME' | translate }}</dt><dd>{{ o.environment.name }}</dd></div>
+              <div class="adm-settings__row" *ngIf="o.environment.version"><dt>{{ 'ADMIN.CONFIG.ENVIRONMENT.VERSION' | translate }}</dt><dd>{{ o.environment.version }}</dd></div>
+              <div class="adm-settings__row"><dt>{{ 'ADMIN.CONFIG.ENVIRONMENT.TIMEZONE' | translate }}</dt><dd>{{ o.environment.timezone }}</dd></div>
+              <div class="adm-settings__row"><dt>{{ 'ADMIN.CONFIG.ENVIRONMENT.CRONS' | translate }}</dt><dd>{{ (o.environment.cronsEnabled ? 'ADMIN.CONFIG.ON' : 'ADMIN.CONFIG.OFF') | translate }}</dd></div>
+              <div class="adm-settings__row"><dt>{{ 'ADMIN.CONFIG.ENVIRONMENT.API_DOCS' | translate }}</dt><dd>{{ (o.environment.apiDocsEnabled ? 'ADMIN.CONFIG.ON' : 'ADMIN.CONFIG.OFF') | translate }}</dd></div>
+              <ng-container *ngIf="system as s">
+                <div class="adm-settings__row"><dt>{{ 'ADMIN.CONFIG.ENVIRONMENT.UPTIME' | translate }}</dt><dd>{{ s.uptime / 3600 | number:'1.0-1' }} h</dd></div>
+                <div class="adm-settings__row"><dt>{{ 'ADMIN.CONFIG.ENVIRONMENT.MEMORY' | translate }}</dt><dd>{{ s.memory.used | number }} / {{ s.memory.total | number }} Mo</dd></div>
+                <div class="adm-settings__row"><dt>Node.js</dt><dd>{{ s.nodeVersion }} · {{ s.os }}</dd></div>
+              </ng-container>
+            </dl>
+          </section>
+        </ng-container>
+
+        <!-- ══ Rubriques modifiables ══ -->
+        <ng-container *ngFor="let domain of currentTab.domains; trackBy: trackByFn">
+          <section class="adm-settings__panel" *ngIf="domain === 'email' && o.status.email.mode !== 'smtp'">
+            <h3>{{ 'ADMIN.CONFIG.EMAIL_MODE.' + o.status.email.mode | translate }}</h3>
+            <p>{{ (o.status.email.mode === 'mailgun' ? 'ADMIN.CONFIG.EMAIL_LEGACY' : 'ADMIN.CONFIG.EMAIL_NONE') | translate }}</p>
+          </section>
+
+          <section class="adm-settings__panel" *ngFor="let section of sectionsOf(domain); trackBy: trackByFn">
+            <div class="adm-settings__panel-head">
+              <div>
+                <h3>{{ (section.group ? 'ADMIN.CONFIG.GROUPS.' + section.group : 'ADMIN.CONFIG.DOMAINS.' + domain) + (section.group ? '.TITLE' : '') | translate }}</h3>
+                <p>{{ (section.group ? 'ADMIN.CONFIG.GROUPS.' + section.group + '.TEXT' : 'ADMIN.CONFIG.DOMAIN_TEXTS.' + domain) | translate }}</p>
+              </div>
+              <ng-container *ngIf="gatewayStatus(section.group) as g">
+                <span class="adm-pill" [class.adm-pill--success]="g.enabled && g.collect" [class.adm-pill--warning]="g.enabled && !g.collect">
+                  {{ (!g.enabled ? 'ADMIN.CONFIG.DISABLED' : g.collect ? 'ADMIN.CONFIG.CONFIGURED' : 'ADMIN.CONFIG.TO_CONFIGURE') | translate }}
+                </span>
+              </ng-container>
+            </div>
+
+            <label class="adm-settings__preset" *ngIf="section.group === 'smtp' && canEdit">
+              {{ 'ADMIN.CONFIG.PRESET' | translate }}
+              <select #preset (change)="applyPreset(preset.value); preset.value = ''">
+                <option value="">{{ 'ADMIN.CONFIG.PRESET_CHOOSE' | translate }}</option>
+                <option *ngFor="let p of smtpPresets" [value]="p.id">{{ p.label }}</option>
+              </select>
+            </label>
+
+            <ng-container *ngIf="gatewayStatus(section.group) as g">
+              <p *ngIf="g.missing.length" class="adm-settings__missing">
+                {{ 'ADMIN.CONFIG.MISSING_KEYS' | translate:{ keys: labels(g.missing) } }}
+              </p>
+              <div class="adm-settings__webhook">
+                <span>{{ 'ADMIN.CONFIG.WEBHOOK_URL' | translate }}</span>
+                <ng-container *ngIf="g.webhookUrl; else noHost">
+                  <code>{{ g.webhookUrl }}</code>
+                  <button type="button" class="adm-btn adm-btn--sm" (click)="copy(g.webhookUrl)">
+                    <i class="fas fa-copy" aria-hidden="true"></i> {{ 'ADMIN.CONFIG.COPY' | translate }}
+                  </button>
+                </ng-container>
+                <ng-template #noHost><em>{{ 'ADMIN.CONFIG.WEBHOOK_NO_HOST' | translate }}</em></ng-template>
+                <span class="adm-pill" [class.adm-pill--success]="g.webhookSecured" [class.adm-pill--warning]="!g.webhookSecured">
+                  {{ (g.webhookSecured ? 'ADMIN.CONFIG.WEBHOOK_SECURED' : 'ADMIN.CONFIG.WEBHOOK_UNSECURED') | translate }}
+                </span>
+              </div>
+            </ng-container>
+
+            <div class="adm-settings__fields">
+              <app-config-field *ngFor="let setting of section.settings; trackBy: trackByFn"
+                                [class.is-wide]="setting.type === 'json' || setting.type === 'list'"
+                                [setting]="setting" [draft]="drafts[setting.key]" [error]="errors[setting.key]"
+                                [disabled]="!canEdit || saving" (draftChange)="onDraft(setting, $event)"></app-config-field>
+            </div>
+
+            <div class="adm-settings__test" *ngIf="canEdit && gatewayStatus(section.group) as g">
+              <button type="button" class="adm-btn" (click)="test('payment', g.gateway)" [disabled]="!!testing">
+                <i class="fas" [class.fa-vial]="testing !== g.gateway" [class.fa-spinner]="testing === g.gateway" [class.fa-spin]="testing === g.gateway" aria-hidden="true"></i>
+                {{ 'ADMIN.CONFIG.TEST_GATEWAY' | translate }}
+              </button>
+              <ng-container *ngTemplateOutlet="testResult; context: { $implicit: testResults[g.gateway] }"></ng-container>
+            </div>
+          </section>
+
+          <section class="adm-settings__panel" *ngIf="canEdit && testable.includes(domain)">
+            <h3>{{ 'ADMIN.CONFIG.TEST_TITLE' | translate }}</h3>
+            <p>{{ 'ADMIN.CONFIG.TEST_TEXTS.' + domain | translate }}</p>
+            <label class="adm-settings__preset" *ngIf="domain === 'email'">
+              {{ 'ADMIN.CONFIG.TEST_RECIPIENT' | translate }}
+              <input type="email" name="testRecipient" [(ngModel)]="testRecipient" [placeholder]="'ADMIN.CONFIG.TEST_RECIPIENT_ME' | translate" autocomplete="off">
+            </label>
+            <div class="adm-settings__test">
+              <button type="button" class="adm-btn" (click)="test(domain)" [disabled]="!!testing">
+                <i class="fas" [class.fa-vial]="testing !== domain" [class.fa-spinner]="testing === domain" [class.fa-spin]="testing === domain" aria-hidden="true"></i>
+                {{ 'ADMIN.CONFIG.TEST_CONNECTION' | translate }}
+              </button>
+              <button type="button" class="adm-btn" *ngIf="domain === 'email'" (click)="test('email', undefined, true)" [disabled]="!!testing">
+                <i class="fas fa-paper-plane" aria-hidden="true"></i> {{ 'ADMIN.CONFIG.TEST_SEND' | translate }}
+              </button>
+              <ng-container *ngTemplateOutlet="testResult; context: { $implicit: testResults[domain] }"></ng-container>
+            </div>
+          </section>
+
+          <div class="adm-settings__save" *ngIf="canEdit && changeCount(domain) as count">
+            <span>{{ 'ADMIN.CONFIG.CHANGES' | translate:{ count: count, domain: ('ADMIN.CONFIG.DOMAINS.' + domain | translate) } }}</span>
+            <button type="button" class="adm-btn" (click)="discard(domain)" [disabled]="saving">{{ 'ADMIN.CONFIG.DISCARD' | translate }}</button>
+            <button type="button" class="adm-btn adm-btn--primary" (click)="save(domain)" [disabled]="saving">
+              <i class="fas" [class.fa-save]="!saving" [class.fa-spinner]="saving" [class.fa-spin]="saving" aria-hidden="true"></i>
+              {{ (saving ? 'ADMIN.CONFIG.SAVING' : 'ADMIN.CONFIG.SAVE') | translate }}
+            </button>
+          </div>
+        </ng-container>
+
+        <p *ngIf="tab === 'payment'" class="adm-settings__footnote">
+          {{ 'ADMIN.CONFIG.FINANCE_NOTE' | translate }}
+          <a [routerLink]="financeRoute">{{ 'ADMIN.CONFIG.FINANCE_LINK' | translate }}</a>
+        </p>
+
+        <!-- Derniers e-mails non partis -->
+        <section class="adm-settings__panel" *ngIf="tab === 'email'">
+          <h3>{{ 'ADMIN.CONFIG.FAILURES_TITLE' | translate }}</h3>
+          <p *ngIf="!o.status.email.failures.length">{{ 'ADMIN.CONFIG.FAILURES_EMPTY' | translate }}</p>
+          <div class="adm-table-scroll" *ngIf="o.status.email.failures.length">
+            <table class="adm-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'ADMIN.CONFIG.DATE' | translate }}</th>
+                  <th scope="col">{{ 'ADMIN.CONFIG.RECIPIENT' | translate }}</th>
+                  <th scope="col">{{ 'ADMIN.CONFIG.SUBJECT' | translate }}</th>
+                  <th scope="col">{{ 'ADMIN.CONFIG.REASON' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let failure of o.status.email.failures">
+                  <td class="adm-nowrap">{{ failure.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ failure.to }}</td>
+                  <td>{{ failure.subject }}</td>
+                  <td>{{ codeText('TEST', failure.code) }}<div class="adm-muted" *ngIf="failure.detail">{{ failure.detail }}</div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ══ Historique ══ -->
+        <section class="adm-settings__panel" *ngIf="tab === 'history'">
+          <h3>{{ 'ADMIN.CONFIG.TABS.history' | translate }}</h3>
+          <p>{{ 'ADMIN.CONFIG.HISTORY_TEXT' | translate }}</p>
+          <label class="adm-settings__preset">
+            {{ 'ADMIN.CONFIG.HISTORY_DOMAIN' | translate }}
+            <select name="historyDomain" [(ngModel)]="historyDomain" (ngModelChange)="loadHistory()">
+              <option value="">{{ 'ADMIN.CONFIG.HISTORY_ALL' | translate }}</option>
+              <option *ngFor="let d of o.domains" [value]="d.domain">{{ 'ADMIN.CONFIG.DOMAINS.' + d.domain | translate }}</option>
+            </select>
+          </label>
+          <p *ngIf="historyLoading" class="adm-settings__state">{{ 'ADMIN.COMMON.LOADING' | translate }}</p>
+          <p *ngIf="historyError" class="adm-settings__state adm-settings__state--error" role="alert">{{ 'ADMIN.CONFIG.LOAD_ERROR' | translate }}</p>
+          <p *ngIf="!historyLoading && !historyError && !history.length" class="adm-settings__state">{{ 'ADMIN.CONFIG.HISTORY_EMPTY' | translate }}</p>
+          <div class="adm-table-scroll" *ngIf="history.length">
+            <table class="adm-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'ADMIN.CONFIG.DATE' | translate }}</th>
+                  <th scope="col">{{ 'ADMIN.CONFIG.HISTORY_DOMAIN' | translate }}</th>
+                  <th scope="col">{{ 'ADMIN.CONFIG.HISTORY_KEYS' | translate }}</th>
+                  <th scope="col">{{ 'ADMIN.CONFIG.HISTORY_ACTOR' | translate }}</th>
+                  <th scope="col"><span class="adm-settings__sr">{{ 'ADMIN.CONFIG.RESTORE' | translate }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let entry of history; trackBy: trackByFn">
+                  <td class="adm-nowrap">{{ entry.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ 'ADMIN.CONFIG.DOMAINS.' + entry.domain | translate }}<div class="adm-muted">{{ 'ADMIN.CONFIG.VERSION' | translate:{ version: entry.version } }}</div></td>
+                  <td>
+                    {{ labels(entry.changedKeys) || '—' }}
+                    <div class="adm-muted" *ngIf="entry.action !== 'UPDATE'">{{ 'ADMIN.CONFIG.HISTORY_ACTIONS.' + entry.action | translate:{ version: entry.restoredFrom } }}</div>
+                  </td>
+                  <td>{{ entry.actorName || '—' }}</td>
+                  <td>
+                    <span *ngIf="entry.current" class="adm-pill adm-pill--success">{{ 'ADMIN.CONFIG.CURRENT' | translate }}</span>
+                    <button *ngIf="!entry.current && canEdit" type="button" class="adm-btn adm-btn--sm" (click)="askRestore(entry)" [disabled]="saving">
+                      {{ 'ADMIN.CONFIG.RESTORE' | translate }}
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </ng-container>
+    </div>
   </div>
+</div>
+
+<ng-template #state let-ok>
+  <span class="adm-pill" [class.adm-pill--success]="ok" [class.adm-pill--warning]="!ok">
+    {{ (ok ? 'ADMIN.CONFIG.CONFIGURED' : 'ADMIN.CONFIG.TO_CONFIGURE') | translate }}
+  </span>
+</ng-template>
+
+<ng-template #testResult let-result>
+  <p *ngIf="result" role="status" class="adm-settings__result" [class.is-success]="result.ok" [class.is-error]="!result.ok">
+    <i class="fas" [class.fa-check-circle]="result.ok" [class.fa-times-circle]="!result.ok" aria-hidden="true"></i>
+    <span>
+      {{ codeText('TEST', result.code) }}
+      <ng-container *ngIf="result.sentTo">({{ result.sentTo }})</ng-container>
+      <ng-container *ngIf="result.balance"> {{ 'ADMIN.CONFIG.BALANCE' | translate:{ balance: result.balance } }}</ng-container>
+      <ng-container *ngIf="result.testMode"> {{ 'ADMIN.CONFIG.TEST_MODE' | translate }}</ng-container>
+      <small *ngIf="result.detail">{{ result.detail }}</small>
+    </span>
+  </p>
+</ng-template>
+
+<!-- Mot de passe redemandé -->
+<div class="adm-confirm-overlay" *ngIf="pending as action" (click)="cancelPassword()" (keydown.escape)="cancelPassword()">
+  <form class="adm-confirm" role="dialog" aria-modal="true" aria-labelledby="config-confirm-title"
+        (click)="$event.stopPropagation()" (ngSubmit)="confirmPassword()">
+    <h3 id="config-confirm-title">{{ 'ADMIN.CONFIG.CONFIRM.' + action.kind + '.TITLE' | translate }}</h3>
+    <p *ngIf="action.kind === 'save'">{{ 'ADMIN.CONFIG.CONFIRM.save.TEXT' | translate:{ keys: labels(changedKeys(action.domain)) } }}</p>
+    <p *ngIf="action.kind === 'restore'">{{ 'ADMIN.CONFIG.CONFIRM.restore.TEXT' | translate:{ version: action.version, domain: ('ADMIN.CONFIG.DOMAINS.' + action.domain | translate) } }}</p>
+    <p *ngIf="action.kind === 'import'">{{ 'ADMIN.CONFIG.CONFIRM.import.TEXT' | translate }}</p>
+    <label for="config-password">{{ 'ADMIN.CONFIG.PASSWORD' | translate }}</label>
+    <input id="config-password" type="password" name="password" autocomplete="current-password" [(ngModel)]="password" autofocus
+           [attr.aria-invalid]="!!passwordError" aria-describedby="config-password-help">
+    <p *ngIf="passwordError" class="adm-settings__state--error" role="alert">{{ passwordError }}</p>
+    <p id="config-password-help" class="adm-muted">{{ 'ADMIN.CONFIG.PASSWORD_HELP' | translate }}</p>
+    <div class="adm-confirm-actions">
+      <button type="button" class="adm-btn" (click)="cancelPassword()" [disabled]="saving">{{ 'ADMIN.CONFIG.CANCEL' | translate }}</button>
+      <button type="submit" class="adm-btn adm-btn--primary" [disabled]="saving || !password">
+        <i *ngIf="saving" class="fas fa-spinner fa-spin" aria-hidden="true"></i>
+        {{ (saving ? 'ADMIN.CONFIG.SAVING' : 'ADMIN.CONFIG.CONFIRM.' + action.kind + '.BUTTON') | translate }}
+      </button>
+    </div>
+  </form>
 </div>

@@ -5,7 +5,7 @@ import {
   ViewChild,
   OnInit,
   OnDestroy,
-  HostListener
+  HostListener, inject
 } from '@angular/core';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
 import { TranslationService } from 'src/app/shared/services/localization/translation.service';
@@ -18,7 +18,8 @@ import { SelectModule } from 'carbon-components-angular';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ExtendedModule } from '@angular/flex-layout/extended';
-import { FREE_MAX_OCCUPIED_UNITS, GOLD_THRESHOLD, MIN_OCCUPATION_DAYS, PRICING_CONTACT, PRO_BRACKETS, TRIAL_DURATION_DAYS, formatFcfa } from 'src/app/shared/pricing/pricing-grid';
+import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
+import { FREE_MAX_OCCUPIED_UNITS, GOLD_THRESHOLD, MIN_OCCUPATION_DAYS, PRO_BRACKETS, TRIAL_DURATION_DAYS, formatFcfa } from 'src/app/shared/pricing/pricing-grid';
 
 @Component({
   selector: 'home',
@@ -49,8 +50,10 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   // ── Application Android (section toujours visible, hors profil) ─────────────
 
+  private readonly publicConfig = inject(PublicConfigService);
+
   readonly androidApp = {
-    url: environment.apkUrl,
+    url: this.publicConfig.value().apkUrl,
     fileName: 'Ndewa360.apk',
     sizeLabel: '134,5 Mo'
   };
@@ -79,7 +82,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   // ── Offre « Loyers sous contrôle » (grille partagée avec la facturation) ──
   readonly proTiers = PRO_BRACKETS;
-  readonly pricingContact = PRICING_CONTACT;
+  readonly pricingContact = this.publicConfig.contact();
   readonly fcfa = formatFcfa;
   readonly pricingParams = {
     units: FREE_MAX_OCCUPIED_UNITS,

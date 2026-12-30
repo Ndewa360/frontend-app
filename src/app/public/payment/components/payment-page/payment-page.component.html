@@ -94,8 +94,9 @@
       <div *ngIf="currentStep === 'method'" class="ndewa-payment__step-content">
         <h2 class="ndewa-payment__step-title">{{ 'PAYMENT_PAGE.METHOD_STEP.TITLE' | translate }}</h2>
 
+        <p *ngIf="noMethod" role="status">{{ 'PAYMENT_PAGE.METHOD_STEP.NONE_AVAILABLE' | translate }}</p>
         <div class="ndewa-payment__methods">
-          <button class="ndewa-payment__method-btn ndewa-payment__method-btn--orange"
+          <button *ngIf="methods.orange" class="ndewa-payment__method-btn ndewa-payment__method-btn--orange"
                   (click)="selectMethod('orange_money')">
             <div class="ndewa-payment__method-logo">
               <div class="ndewa-payment__method-logo-circle ndewa-payment__method-logo-circle--orange">
@@ -109,7 +110,7 @@
             <i class="fas fa-chevron-right ndewa-payment__method-arrow"></i>
           </button>
 
-          <button class="ndewa-payment__method-btn ndewa-payment__method-btn--mtn"
+          <button *ngIf="methods.mtn" class="ndewa-payment__method-btn ndewa-payment__method-btn--mtn"
                   (click)="selectMethod('mtn_money')">
             <div class="ndewa-payment__method-logo">
               <div class="ndewa-payment__method-logo-circle ndewa-payment__method-logo-circle--mtn">
@@ -123,7 +124,7 @@
             <i class="fas fa-chevron-right ndewa-payment__method-arrow"></i>
           </button>
 
-          <button class="ndewa-payment__method-btn ndewa-payment__method-btn--card"
+          <button *ngIf="methods.card" class="ndewa-payment__method-btn ndewa-payment__method-btn--card"
                   (click)="selectMethod('card')">
             <div class="ndewa-payment__method-logo">
               <div class="ndewa-payment__method-logo-circle ndewa-payment__method-logo-circle--card">

@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, OnDestroy, ViewChild, ViewEncapsulation } from '@angular/core';
+import { Component, ElementRef, OnInit, OnDestroy, ViewChild, ViewEncapsulation, inject } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -7,6 +7,7 @@ import { NgIf } from '@angular/common';
 import { IbmIconComponent } from '../../../../../@youpez/components/ibm-icon/ibm-icon.component';
 import { ButtonModule } from 'carbon-components-angular/button';
 import { FlexModule } from '@angular/flex-layout/flex';
+import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
 
 @Component({
   selector: 'show-billing-contract',
@@ -17,6 +18,8 @@ import { FlexModule } from '@angular/flex-layout/flex';
   imports: [FlexModule, ButtonModule, IbmIconComponent, NgIf, LoadingModule]
 })
 export class ShowBillingContractComponent implements OnInit, OnDestroy {
+  readonly siteContact = inject(PublicConfigService).contact();
+
 
   waittingResponse = false;
   isButtonEnabled = false;

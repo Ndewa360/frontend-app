@@ -3,6 +3,7 @@ import { Title, Meta } from '@angular/platform-browser';
 import { DOCUMENT } from '@angular/common';
 import { Observable, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
+import { PublicConfigService } from '../public-config/public-config.service';
 import { RoomModel, RoomType } from '../../store/rooms/room.model';
 import { PropertyModel, PropertyService, RoomService } from '../../store';
 
@@ -43,6 +44,7 @@ export class SeoService {
     private propertyService: PropertyService,
     @Inject(PLATFORM_ID) private platformId: Object,
     @Inject(DOCUMENT) private document: Document,
+    private publicConfig: PublicConfigService,
   ) {}
 
   // ── Méthode principale appelée par AppComponent sur chaque navigation ──────
@@ -59,6 +61,7 @@ export class SeoService {
 
   updateMetaTagsForRoute(url: string): void {
     this.clearMetaTags();
+    this.updateOrganizationPhone();
 
     // Séparer path et query string
     const [path, queryString] = url.split('?');
@@ -102,6 +105,14 @@ export class SeoService {
     } else if (url === '/') {
       this.setLandingPageSeo(lang);
     }
+  }
+
+  /** Téléphone de la fiche « Organization » (index.html), réglé dans l'administration. */
+  private updateOrganizationPhone(): void {
+    const script = this.document?.getElementById('organization-ld');
+    if (!script?.textContent) return;
+    const telephone = this.publicConfig.contact().phoneLink.replace('tel:', '');
+    script.textContent = script.textContent.replace(/("telephone":\s*")[^"]*/, `$1${telephone}`);
   }
 
   // ── Landing page — avec support FR/EN ─────────────────────────────────────
@@ -267,6 +278,7 @@ export class SeoService {
   setupSupportPageMetaTags(lang: 'fr' | 'en' = 'fr', path = '', article?: string | null): void {
     const isFr = lang === 'fr';
     const page = (path.split('/support/')[1] || 'welcome').split('/')[0];
+    const contact = this.publicConfig.contact();
     const pages: Record<string, { fr: [string, string]; en: [string, string] }> = {
       welcome: {
         fr: ['Centre d\'aide Ndewa360 — Support, FAQ et documentation', 'Centre d\'aide de Ndewa360 : guides vidéo, questions fréquentes, documentation pas à pas et contact du support (WhatsApp, e-mail) pour gérer vos biens, locataires et loyers.'],
@@ -285,8 +297,8 @@ export class SeoService {
         en: ['Getting started — Ndewa360', 'Videos and steps to get started with Ndewa360: account creation, adding a property, a unit and a tenant, assignment and financial analysis.'],
       },
       support: {
-        fr: ['Contacter le support — Ndewa360', 'Contactez le support Ndewa360 : formulaire, WhatsApp +237 698 29 53 68 ou support@ndewa-360.com. Assistance gratuite en français.'],
-        en: ['Contact support — Ndewa360', 'Contact Ndewa360 support: form, WhatsApp +237 698 29 53 68 or support@ndewa-360.com. Free assistance in French and English.'],
+        fr: ['Contacter le support — Ndewa360', `Contactez le support Ndewa360 : formulaire, WhatsApp ${contact.whatsapp} ou ${contact.supportEmail}. Assistance gratuite en français.`],
+        en: ['Contact support — Ndewa360', `Contact Ndewa360 support: form, WhatsApp ${contact.whatsapp} or ${contact.supportEmail}. Free assistance in French and English.`],
       },
     };
     const known = pages[page] ?? pages['welcome'];

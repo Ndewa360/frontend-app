@@ -1,0 +1,59 @@
+<section class="ow">
+  <h3>{{ 'ADMIN.OWNER_WITHDRAWALS.TITLE' | translate }}</h3>
+  <p *ngIf="withdrawals.length">{{ 'ADMIN.OWNER_WITHDRAWALS.TEXT' | translate }}</p>
+  <p *ngIf="loading && !withdrawals.length">{{ 'ADMIN.COMMON.LOADING' | translate }}</p>
+  <p *ngIf="loadError" class="ow__error" role="alert">{{ 'ADMIN.OWNER_WITHDRAWALS.LOAD_ERROR' | translate }}</p>
+  <p *ngIf="!loading && !loadError && !withdrawals.length">{{ 'ADMIN.OWNER_WITHDRAWALS.EMPTY' | translate }}</p>
+
+  <div class="adm-table-scroll" *ngIf="withdrawals.length">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'ADMIN.OWNER_WITHDRAWALS.DATE' | translate }}</th>
+          <th scope="col">{{ 'ADMIN.OWNER_WITHDRAWALS.OWNER' | translate }}</th>
+          <th scope="col">{{ 'ADMIN.OWNER_WITHDRAWALS.AMOUNT' | translate }}</th>
+          <th scope="col">{{ 'ADMIN.OWNER_WITHDRAWALS.NET' | translate }}</th>
+          <th scope="col">{{ 'ADMIN.OWNER_WITHDRAWALS.RECIPIENT' | translate }}</th>
+          <th scope="col">{{ 'ADMIN.OWNER_WITHDRAWALS.GATEWAY' | translate }}</th>
+          <th scope="col" *ngIf="canSettle"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let w of withdrawals; trackBy: trackByFn">
+          <td class="adm-nowrap">{{ w.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ w.owner?.name || '—' }}<div class="adm-muted">{{ w.owner?.email }}</div></td>
+          <td class="adm-nowrap">{{ w.amount | number }} FCFA</td>
+          <td class="adm-nowrap"><strong>{{ w.netAmount | number }} FCFA</strong></td>
+          <td>{{ w.recipient }}</td>
+          <td>{{ (w.gateway ? 'ADMIN.CONFIG.OPTIONS.' + w.gateway : '—') | translate }}<div class="adm-muted" *ngIf="w.providerRef">{{ w.providerRef }}</div></td>
+          <td *ngIf="canSettle">
+            <button type="button" class="adm-btn adm-btn--sm" (click)="open(w)">{{ 'ADMIN.OWNER_WITHDRAWALS.SETTLE' | translate }}</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="adm-confirm-overlay" *ngIf="selected as w" (click)="close()" (keydown.escape)="close()">
+  <form class="adm-confirm" role="dialog" aria-modal="true" aria-labelledby="ow-title" (click)="$event.stopPropagation()" (ngSubmit)="settle()">
+    <h3 id="ow-title">{{ 'ADMIN.OWNER_WITHDRAWALS.SETTLE_TITLE' | translate }}</h3>
+    <p>{{ 'ADMIN.OWNER_WITHDRAWALS.SETTLE_TEXT' | translate:{ owner: w.owner?.name || w.owner?.email || '—', amount: (w.netAmount | number) + ' FCFA', recipient: w.recipient } }}</p>
+    <label class="ow__choice" *ngFor="let choice of ['PAID', 'NOT_PAID']">
+      <input type="radio" name="outcome" [value]="choice" [(ngModel)]="outcome">
+      <span>{{ 'ADMIN.OWNER_WITHDRAWALS.' + choice | translate }}<small>{{ 'ADMIN.OWNER_WITHDRAWALS.' + choice + '_HELP' | translate }}</small></span>
+    </label>
+    <ng-container *ngIf="outcome === 'PAID'">
+      <label for="ow-ref">{{ 'ADMIN.OWNER_WITHDRAWALS.REFERENCE' | translate }}</label>
+      <input id="ow-ref" type="text" name="providerRef" maxlength="120" [(ngModel)]="providerRef" autocomplete="off">
+    </ng-container>
+    <ng-container *ngIf="outcome === 'NOT_PAID'">
+      <label for="ow-reason">{{ 'ADMIN.OWNER_WITHDRAWALS.REASON' | translate }}</label>
+      <textarea id="ow-reason" rows="2" name="reason" maxlength="500" [(ngModel)]="reason"></textarea>
+    </ng-container>
+    <div class="adm-confirm-actions">
+      <button type="button" class="adm-btn" (click)="close()" [disabled]="saving">{{ 'ADMIN.OWNER_WITHDRAWALS.CANCEL' | translate }}</button>
+      <button type="submit" class="adm-btn adm-btn--primary" [disabled]="saving || !outcome">{{ 'ADMIN.OWNER_WITHDRAWALS.CONFIRM' | translate }}</button>
+    </div>
+  </form>
+</div>

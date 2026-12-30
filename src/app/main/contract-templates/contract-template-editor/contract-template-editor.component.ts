@@ -1,5 +1,5 @@
 import { trackByFn } from '../../../shared/utils/track-by.util';
-import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, FormsModule } from '@angular/forms';
 import { Location, NgIf, NgClass, NgFor } from '@angular/common';
@@ -9,7 +9,7 @@ import { ContractTemplateType, ContractTemplateStatus } from '../../../shared/mo
 import { htmlContentValidator, templateNameValidator, templateVariablesValidator } from '../../../shared/validators/html-content.validator';
 import { MultilingualNotificationService } from '../../../shared/services/notification/multilingual-notification.service';
 import { LanguageUrlService } from '../../../shared/services/language-url.service';
-import { environment } from '../../../../environments/environment';
+import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { EditorComponent, TINYMCE_SCRIPT_SRC } from '@tinymce/tinymce-angular';
 import { DropdownModule } from 'carbon-components-angular/dropdown';
@@ -25,8 +25,12 @@ import { ButtonModule } from 'carbon-components-angular/button';
   imports: [ButtonModule, NgIf, NgClass, ExtendedModule, FormsModule, ComboBoxModule, DropdownModule, NgFor, EditorComponent, TranslatePipe],
   // TinyMCE auto-hébergé (copié dans /tinymce/ au build, voir angular.json).
   // Sans clé Tiny Cloud, l'éditeur partait sur cdn.tiny.cloud/1/no-api-key,
-  // que Tiny bloque : éditeur inutilisable. Avec TINYMCE_API_KEY, Tiny Cloud.
-  providers: [{ provide: TINYMCE_SCRIPT_SRC, useFactory: () => environment.tinyMceApiKey ? undefined : '/tinymce/tinymce.min.js' }]
+  // que Tiny bloque : éditeur inutilisable. Clé réglée dans l'administration : Tiny Cloud.
+  providers: [{
+    provide: TINYMCE_SCRIPT_SRC,
+    useFactory: (config: PublicConfigService) => config.value().tinyMceApiKey ? undefined : '/tinymce/tinymce.min.js',
+    deps: [PublicConfigService],
+  }]
 })
 export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
   trackByFn = trackByFn;
@@ -34,9 +38,10 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
   templateForm: FormGroup;
   isEditMode = false;
   templateId: string | null = null;
-  readonly apiKey = environment.tinyMceApiKey;
+  private readonly publicConfig = inject(PublicConfigService).value();
+  readonly apiKey = this.publicConfig.tinyMceApiKey;
   // 'gpl' (licence open source) ou clé commerciale Tiny pour l'auto-hébergé
-  readonly licenseKey = environment.tinyMceLicenseKey;
+  readonly licenseKey = this.publicConfig.tinyMceLicenseKey;
 
   // Template properties
   templateName = '';

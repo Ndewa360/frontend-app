@@ -13,7 +13,6 @@ import { AdminUsersState } from './store/users/admin-users.state';
 import { AdminRolesState } from './store/roles/admin-roles.state';
 import { AdminGeographyState } from './store/geography/admin-geography.state';
 import { AdminPaymentsState } from './store/payments/admin-payments.state';
-import { AdminSettingsState } from './store/settings/admin-settings.state';
 import { AdminDashboardState } from './store/dashboard/admin-dashboard.state';
 import { AdminSubscriptionsState } from './store/subscriptions/admin-subscriptions.state';
 import { PlatformFinanceState } from './store/platform-finance/platform-finance.state';
@@ -25,7 +24,6 @@ import { AdminUsersService } from './services/admin-users.service';
 import { AdminRolesService } from './services/admin-roles.service';
 import { AdminGeographyService } from './services/admin-geography.service';
 import { AdminPaymentsService } from './services/admin-payments.service';
-import { AdminSettingsService } from './services/admin-settings.service';
 import { AdminDashboardService } from './services/admin-dashboard.service';
 import { AdminSubscriptionsService } from './services/admin-subscriptions.service';
 import { AdminPlatformFinanceService } from './services/admin-platform-finance.service';
@@ -46,7 +44,6 @@ import { AdminRoutingModule } from './admin-routing.module';
       AdminRolesState,
       AdminGeographyState,
       AdminPaymentsState,
-      AdminSettingsState,
       AdminDashboardState,
       AdminSubscriptionsState,
       PlatformFinanceState,
@@ -59,7 +56,6 @@ import { AdminRoutingModule } from './admin-routing.module';
     AdminRolesService,
     AdminGeographyService,
     AdminPaymentsService,
-    AdminSettingsService,
     AdminDashboardService,
     AdminSubscriptionsService,
     AdminPlatformFinanceService,

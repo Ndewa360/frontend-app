@@ -120,7 +120,7 @@ export class InvoiceDownloadService {
     const esc = escapeHtml;
     const providerLabel: Record<string, string> = {
       STRIPE: 'Carte bancaire', MTN: 'MTN Mobile Money',
-      ORANGE: 'Orange Money', EASY_TRANSACT: 'Easy Transact',
+      ORANGE: 'Orange Money', EASY_TRANSACT: 'Easy Transact', FLUTTERWAVE: 'Flutterwave',
     };
 
     const unitsRows = (inv.unitsDetails || []).map(u => `

@@ -29,12 +29,6 @@ export const PRO_BRACKETS: ProBracket[] = [
   { tier: 'PRO_4', minRent: 1_000_001, maxRent: GOLD_THRESHOLD, price: 20_000 },
 ];
 
-export const PRICING_CONTACT = {
-  email: 'contact@ndewa-360.com',
-  whatsapp: '+237 698 29 53 68',
-  whatsappLink: 'https://wa.me/237698295368',
-};
-
 /** Résumé renvoyé par GET /subscription-limit/pricing. */
 export interface PricingSummary {
   tier: PricingTier;

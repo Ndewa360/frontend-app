@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NgFor } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
 
 @Component({
   selector: 'app-remboursement',
@@ -10,4 +11,6 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   standalone: true,
   imports: [RouterLink, RouterLinkActive, NgFor, TranslatePipe]
 })
-export class RemboursementComponent {}
+export class RemboursementComponent {
+  readonly siteContact = inject(PublicConfigService).contact();
+}

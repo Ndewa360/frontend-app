@@ -5299,7 +5299,7 @@
         },
         "HOW_TO_CONTACT_SUPPORT": {
           "QUESTION": "How do I contact support?",
-          "ANSWER": "By WhatsApp at <a href=\"https://wa.me/237698295368\">+237 698 29 53 68</a>, by email at <a href=\"mailto:support@ndewa-360.com\">support@ndewa-360.com</a>, or through the form on the \"Support\" page. Our team speaks French and knows the local context."
+          "ANSWER": "By WhatsApp at <a href=\"[[WHATSAPP_LINK]]\">[[WHATSAPP]]</a>, by email at <a href=\"mailto:[[SUPPORT_EMAIL]]\">[[SUPPORT_EMAIL]]</a>, or through the form on the \"Support\" page. Our team speaks French and knows the local context."
         }
       },
       "AGENTS": {
@@ -5775,7 +5775,8 @@
       "MTN_MONEY": "MTN Mobile Money",
       "MTN_MONEY_DESC": "Pay via your MTN account",
       "CARD": "Bank card",
-      "SECURITY_NOTE": "All transactions are encrypted and secure"
+      "SECURITY_NOTE": "All transactions are encrypted and secure",
+      "NONE_AVAILABLE": "Online payment is temporarily unavailable. Try again later or write to us: [[SUPPORT_EMAIL]]."
     },
     "DETAILS_STEP": {
       "AMOUNT_LABEL": "Amount to pay",

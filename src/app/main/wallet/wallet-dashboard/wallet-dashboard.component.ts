@@ -226,7 +226,7 @@ export class WalletDashboardComponent implements OnInit, OnDestroy {
   getMethodLabel(method: string): string {
     const labels: Record<string, string> = {
       MTN_MONEY: 'MTN Mobile Money', ORANGE_MONEY: 'Orange Money',
-      EASY_TRANSACT: 'Easy Transact', BANK: 'Virement bancaire', WALLET: 'Wallet'
+      EASY_TRANSACT: 'Easy Transact', FLUTTERWAVE: 'Flutterwave', BANK: 'Virement bancaire', WALLET: 'Wallet'
     };
     return labels[method] || method;
   }

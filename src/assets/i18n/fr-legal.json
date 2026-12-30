@@ -23,7 +23,7 @@
           ["Forme juridique", "Société à Responsabilité Limitée (SARL)"],
           ["Numéro RCCM", "En cours d'obtention"],
           ["Siège social", "Tchougo, Bangangté, Région de l'Ouest, Cameroun"],
-          ["Email de contact", "support@ndewa-360.com"],
+          ["Email de contact", "[[SUPPORT_EMAIL]]"],
           ["Site web", "ndewa-360.com"]
         ],
         "CALLOUT_TITLE": "Note",
@@ -202,7 +202,7 @@
         "LIST_6": "Procédure de notification en cas de violation de données conformément à la loi camerounaise n°2024/017 et au RGPD (délai de 72h)",
         "SUBTITLE_1": "Mesures en cours d'implémentation",
         "ACTION_TEXT": "Authentification à deux facteurs (2FA) : non disponible actuellement — prévu dans une prochaine version.",
-        "BODY_0": "Malgré les mesures mises en place, aucun système n'est infaillible. En cas de suspicion de compromission de votre compte, contactez-nous immédiatement à support@ndewa-360.com."
+        "BODY_0": "Malgré les mesures mises en place, aucun système n'est infaillible. En cas de suspicion de compromission de votre compte, contactez-nous immédiatement à [[SUPPORT_EMAIL]]."
       },
       "SECTION_10": {
         "TITLE": "11. Durées de conservation",
@@ -238,7 +238,7 @@
         "BODY_1": "Vous pouvez exercer vos droits de la manière suivante :",
         "LIST_0": "Accès, portabilité et rectification : directement depuis votre espace personnel (section « Mes données & Cookies »).",
         "LIST_1": "Suppression de compte : depuis la section « Zone dangereuse » de votre profil.",
-        "LIST_2": "Limitation et opposition : par email à dpo@ndewa-360.com.",
+        "LIST_2": "Limitation et opposition : par email à [[DPO_EMAIL]].",
         "BODY_2": "Votre demande doit préciser : le droit que vous souhaitez exercer, les données concernées, et tout élément permettant de vérifier votre identité.",
         "BODY_3": "Délai de réponse : Nous nous engageons à répondre dans un délai maximum de 48 heures à compter de la réception de votre demande.",
         "SUBTITLE_1": "Réclamation auprès d'une autorité",
@@ -374,7 +374,7 @@
         "SUBTITLE_2": "Sécurité du compte",
         "BODY_2": "Vous êtes seul responsable de la confidentialité de vos identifiants de connexion. Vous vous engagez à :",
         "LIST_2": "ne pas partager vos identifiants avec des tiers ;",
-        "LIST_3": "notifier immédiatement Ndewa360 de toute utilisation non autorisée de votre compte à l'adresse support@ndewa-360.com.",
+        "LIST_3": "notifier immédiatement Ndewa360 de toute utilisation non autorisée de votre compte à l'adresse [[SUPPORT_EMAIL]].",
         "SUBTITLE_3": "Confirmation de compte",
         "BODY_3": "Après inscription, un email de confirmation vous est envoyé. Votre compte doit être confirmé pour accéder à l'ensemble des fonctionnalités de la plateforme."
       },
@@ -397,7 +397,7 @@
         "LIST_9": "Le compte passe automatiquement au forfait Pro dès le 2e bien, quel que soit le nombre de logements, ou dès le 5e logement occupé",
         "LIST_10": "Prix mensuel fixe selon le total des loyers des logements occupés : 3 000 FCFA jusqu'à 250 000 FCFA ; 6 000 FCFA de 250 001 à 500 000 FCFA ; 10 000 FCFA de 500 001 à 1 000 000 FCFA ; 20 000 FCFA de 1 000 001 à 2 500 000 FCFA",
         "LIST_11": "Seuls les logements occupés comptent : un logement occupé au moins 15 jours dans le mois compte pour le mois entier ; un logement vide n'est pas facturé",
-        "LIST_12": "Forfait Gold au-delà de 2 500 000 FCFA de loyers mensuels : tarif convenu avec Ndewa360 (contact@ndewa-360.com, WhatsApp +237 698 29 53 68) ; à défaut, 20 000 FCFA par mois",
+        "LIST_12": "Forfait Gold au-delà de 2 500 000 FCFA de loyers mensuels : tarif convenu avec Ndewa360 ([[CONTACT_EMAIL]], WhatsApp [[WHATSAPP]]) ; à défaut, 20 000 FCFA par mois",
         "LIST_13": "Le palier est vérifié chaque mois et à chaque changement de biens ou d'occupation ; l'utilisateur est informé par email et notification de tout changement de palier",
         "SUBTITLE_3": "Facturation",
         "BODY_0": "La facturation est mensuelle. Les factures sont disponibles dans votre espace personnel. Une facture déjà payée n'est jamais modifiée : un changement de palier s'applique au mois suivant. En cas de non-paiement, votre compte peut être suspendu conformément à la section 10. Les frais Mobile Money des retraits sont refacturés au coût, sans marge, et affichés avant chaque retrait.",
@@ -500,7 +500,7 @@
         "LIST_1": "utilisation frauduleuse ou illégale de la plateforme ;",
         "LIST_2": "comportement portant atteinte aux droits de tiers ou à la sécurité de la plateforme.",
         "SUBTITLE_2": "Résiliation à l'initiative de l'utilisateur",
-        "BODY_2": "Vous pouvez supprimer votre compte à tout moment depuis votre espace personnel ou en contactant notre support à support@ndewa-360.com.",
+        "BODY_2": "Vous pouvez supprimer votre compte à tout moment depuis votre espace personnel ou en contactant notre support à [[SUPPORT_EMAIL]].",
         "BODY_3": "Lors de la suppression de votre compte :",
         "LIST_3": "vos données personnelles sont supprimées conformément à notre Politique de Confidentialité ;",
         "LIST_4": "les données nécessaires à l'historique comptable peuvent être conservées conformément aux obligations légales applicables ;",
@@ -537,7 +537,7 @@
           ["Numéro RCCM", "En cours d'obtention"],
           ["Numéro de compte contribuable (NCC)", "En cours d'obtention"],
           ["Siège social", "Tchougo, Bangangté, Région de l'Ouest, Cameroun"],
-          ["Email de contact", "support@ndewa-360.com"],
+          ["Email de contact", "[[SUPPORT_EMAIL]]"],
           ["Site web", "ndewa-360.com"]
         ],
         "CALLOUT_TITLE": "Note",
@@ -568,7 +568,7 @@
         "BODY_0": "Le traitement des données personnelles est régi par notre Politique de Confidentialité, accessible depuis chaque page du site.",
         "BODY_1": "Conformément à la loi camerounaise n°2024/017 du 23 décembre 2024 relative à la protection des données à caractère personnel, vous disposez de droits sur vos données personnelles. Pour plus d'informations, consultez la Politique de Confidentialité.",
         "CALLOUT_TITLE": "DPO",
-        "CALLOUT_TEXT": "Pour exercer vos droits ou pour toute question relative à la protection de vos données, contactez notre Délégué à la Protection des Données : dpo@ndewa-360.com"
+        "CALLOUT_TEXT": "Pour exercer vos droits ou pour toute question relative à la protection de vos données, contactez notre Délégué à la Protection des Données : [[DPO_EMAIL]]"
       },
       "SECTION_5": {
         "TITLE": "6. Cookies",
@@ -664,7 +664,7 @@
         "TITLE": "6. Procédure de demande",
         "BODY_0": "Pour toute demande de remboursement (erreur de facturation ou autre) :",
         "CONTACT_TITLE": "Contacter le support",
-        "LIST_0": "Envoyez un email à support@ndewa-360.com",
+        "LIST_0": "Envoyez un email à [[SUPPORT_EMAIL]]",
         "LIST_1": "Objet de l'email : Demande de remboursement — [votre nom]",
         "LIST_2": "Joignez toute pièce utile (capture d'écran de la facture, référence de paiement)",
         "LIST_3": "Précisez le motif de votre demande"

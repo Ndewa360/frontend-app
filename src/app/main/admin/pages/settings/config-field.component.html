@@ -1,0 +1,54 @@
+<div class="cfg-field" [class.has-error]="error" [class.is-changed]="draft !== undefined">
+  <div class="cfg-field__head">
+    <label [for]="id">{{ label }}</label>
+    <span class="adm-pill" [id]="id + '-source'"
+          [class.adm-pill--primary]="setting.source === 'admin' && !resetting"
+          [class.adm-pill--danger]="setting.unreadable">
+      {{ 'ADMIN.CONFIG.SOURCE.' + (setting.unreadable ? 'unreadable' : setting.source) | translate }}
+    </span>
+  </div>
+
+  <ng-container [ngSwitch]="setting.type">
+    <label *ngSwitchCase="'boolean'" class="cfg-field__switch">
+      <input type="checkbox" [id]="id" [checked]="value === 'true'" [disabled]="disabled" (change)="onToggle($event)"
+             [attr.aria-describedby]="describedBy">
+      {{ (value === 'true' ? 'ADMIN.CONFIG.ON' : 'ADMIN.CONFIG.OFF') | translate }}
+    </label>
+
+    <select *ngSwitchCase="'select'" [id]="id" [disabled]="disabled" (change)="onInput($event)" [attr.aria-describedby]="describedBy">
+      <option *ngIf="!setting.fallback" value="" [selected]="!value">{{ 'ADMIN.CONFIG.OPTIONS.SAME_AS_COLLECT' | translate }}</option>
+      <option *ngFor="let option of setting.options" [value]="option" [selected]="option === value">
+        {{ 'ADMIN.CONFIG.OPTIONS.' + option | translate }}
+      </option>
+    </select>
+
+    <ng-container *ngSwitchCase="'json'">
+      <textarea [id]="id" rows="4" [value]="value" [disabled]="disabled" [placeholder]="placeholder" spellcheck="false"
+                autocomplete="off" (input)="onInput($event)" [attr.aria-describedby]="describedBy" [attr.aria-invalid]="!!error"></textarea>
+      <label class="adm-btn adm-btn--sm cfg-field__file" *ngIf="!disabled">
+        <i class="fas fa-file-upload" aria-hidden="true"></i> {{ 'ADMIN.CONFIG.CHOOSE_FILE' | translate }}
+        <input type="file" accept=".json,application/json" (change)="onFile($event)">
+      </label>
+    </ng-container>
+
+    <textarea *ngSwitchCase="'list'" [id]="id" rows="3" [value]="value" [disabled]="disabled" [placeholder]="'ADMIN.CONFIG.ONE_PER_LINE' | translate"
+              spellcheck="false" (input)="onInput($event)" [attr.aria-describedby]="describedBy" [attr.aria-invalid]="!!error"></textarea>
+
+    <input *ngSwitchDefault [id]="id" [type]="inputType" [value]="value" [disabled]="disabled" [placeholder]="placeholder"
+           [attr.inputmode]="setting.type === 'integer' ? 'numeric' : null"
+           [attr.autocomplete]="setting.secret ? 'new-password' : 'off'" spellcheck="false"
+           (input)="onInput($event)" [attr.aria-describedby]="describedBy" [attr.aria-invalid]="!!error">
+  </ng-container>
+
+  <p *ngIf="errorText || fileError" class="cfg-field__error" [id]="id + '-error'" role="alert">
+    {{ fileError ? ('ADMIN.CONFIG.ERRORS.TOO_LONG' | translate) : errorText }}
+  </p>
+  <p *ngIf="help" class="cfg-field__help" [id]="id + '-help'">{{ help }}</p>
+
+  <div class="cfg-field__reset" *ngIf="resettable">
+    <span *ngIf="resetting">{{ 'ADMIN.CONFIG.RESET_PENDING' | translate }}</span>
+    <button type="button" (click)="toggleReset()">
+      {{ (resetting ? 'ADMIN.CONFIG.RESET_UNDO' : 'ADMIN.CONFIG.RESET') | translate }}
+    </button>
+  </div>
+</div>

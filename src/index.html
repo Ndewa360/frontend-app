@@ -93,10 +93,6 @@
   </script>
 
   <!-- Google Identity Services : chargé par la page de connexion seulement (auth-login). -->
-  <script>
-    // Le client_id Google est injecté ici (remplacer par la vraie valeur ou via env)
-    window.__GOOGLE_CLIENT_ID__ = window?.env?.GOOGLE_CLIENT_ID || '';
-  </script>
 
   <!-- Préchargement des ressources critiques -->
   <link rel="preload" href="assets/img/logo/logo-basic.png" as="image">
@@ -109,7 +105,7 @@
        settingsService.loadStyle() injecte <link id="client-theme"> à l'exécution.
        Un lien statique en media="print" est téléchargé (556 Ko) sans jamais s'appliquer. -->
 
-  <script type="application/ld+json">
+  <script type="application/ld+json" id="organization-ld">
     {
       "@context": "https://schema.org",
       "@type": "Organization",
@@ -125,7 +121,7 @@
       ],
       "contactPoint": {
         "@type": "ContactPoint",
-        "telephone": "+237698178925",
+        "telephone": "+237698295368",
         "contactType": "customer service",
         "areaServed": "CM",
         "availableLanguage": "French"

@@ -6,6 +6,7 @@ import { environment } from '../../../../environments/environment';
 import { silentHttp } from '../../../shared/http/http-error-context';
 
 const API = `${environment.apiUrl}/admin/platform-finance`;
+const OWNER_WITHDRAWALS_API = `${environment.apiUrl}/admin/wallet-withdrawals`;
 
 export interface PlatformBalance {
   currency: string;
@@ -61,6 +62,21 @@ export interface PlatformKpis {
   totalPremiumAccessSold: number;
 }
 
+/** Retrait d'un propriétaire, sans confirmation de l'opérateur. */
+export interface OwnerWithdrawal {
+  _id: string;
+  owner: { name?: string; email?: string } | null;
+  amount: number;
+  fees: number;
+  netAmount: number;
+  method: string;
+  gateway?: string;
+  recipient: string;
+  status: string;
+  providerRef?: string;
+  createdAt: string;
+}
+
 export interface PlatformFinanceConfig {
   userWithdrawalFeePercent: number;
   minWithdrawalAmount: number;
@@ -75,6 +91,14 @@ export interface PlatformFinanceConfig {
 @Injectable({ providedIn: 'root' })
 export class AdminPlatformFinanceService {
   constructor(private http: HttpClient) {}
+
+  getOwnerWithdrawals(): Observable<OwnerWithdrawal[]> {
+    return this.http.get<any>(OWNER_WITHDRAWALS_API, { context: silentHttp() }).pipe(map(r => r.data));
+  }
+
+  settleOwnerWithdrawal(id: string, dto: { outcome: 'PAID' | 'NOT_PAID'; providerRef?: string; reason?: string }): Observable<{ _id: string; status: string }> {
+    return this.http.post<any>(`${OWNER_WITHDRAWALS_API}/${id}/settle`, dto, { context: silentHttp() }).pipe(map(r => r.data));
+  }
 
   getConfig(): Observable<PlatformFinanceConfig> {
     return this.http.get<any>(`${API}/config`).pipe(map(r => r.data));

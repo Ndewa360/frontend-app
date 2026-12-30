@@ -20,15 +20,22 @@ import { environment } from 'src/environments/environment';
 import { AuthTokenInterceptor, CorrelationIdInterceptor } from './shared/interceptors';
 import { registerLocaleData } from '@angular/common';
 
-import { TranslateModule, TranslateLoader, TranslateService } from '@ngx-translate/core';
+import { TranslateModule, TranslateLoader, TranslateParser, TranslateService } from '@ngx-translate/core';
 import { CustomTranslateLoader } from './shared/services/localization/custom-translate-loader';
 import { GlobalErrorHandler } from './shared/services/global-error-handler.service';
 import { KundaiModule } from '@kundai/angular';
 import { DynamicLocaleId } from './shared/services/localization/app-locale';
 import { loadInitialTranslations } from './shared/services/localization/initial-translations';
+import { PublicConfigService } from './shared/services/public-config/public-config.service';
+import { ConfigTranslateParser } from './shared/services/public-config/config-translate-parser';
 
 registerLocaleData(localeFr);
 registerLocaleData(localeEn);
+
+/** Coordonnées, moyens de paiement et identifiants publics réglés dans l'administration. */
+export function loadPublicConfig(config: PublicConfigService): () => Promise<void> {
+  return () => config.load();
+}
 
 export function HttpLoaderFactory(http: HttpClient) {
   return new CustomTranslateLoader(http);
@@ -63,7 +70,8 @@ export function getDynamicLocale(): string {
 				provide: TranslateLoader,
 				useFactory: HttpLoaderFactory,
 				deps: [HttpClient]
-			}
+			},
+			parser: { provide: TranslateParser, useClass: ConfigTranslateParser },
 		}),
 		ServiceWorkerModule.register('ngsw-worker.js', {
 			enabled: environment.production
@@ -75,6 +83,7 @@ export function getDynamicLocale(): string {
 		// Textes chargés avant le premier affichage : sans cela, la page
 		// remplaçait le loader (ou le rendu serveur) avec des textes vides.
 		{ provide: APP_INITIALIZER, useFactory: loadInitialTranslations, deps: [TranslateService, PLATFORM_ID], multi: true },
+		{ provide: APP_INITIALIZER, useFactory: loadPublicConfig, deps: [PublicConfigService], multi: true },
 		{ provide: LOCALE_ID, useFactory: getDynamicLocale },
 		{ provide: ErrorHandler, useClass: GlobalErrorHandler },
 		KundaiModule.forRoot({

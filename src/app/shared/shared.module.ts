@@ -37,7 +37,9 @@ const DECLARATIONS = [
     MatDialogModule,
     FormsModule,
     ReactiveFormsModule,
-    TranslateModule.forChild(),
+    // Sans forChild() : il recréerait un service de traduction avec l'analyseur par défaut,
+    // et les coordonnées réglées dans l'administration ne seraient plus insérées.
+    TranslateModule,
     ...DECLARATIONS
   ],
   exports: [

@@ -46,6 +46,7 @@
 
       <p class="wmodal__step-title">Comment souhaitez-vous recevoir votre retrait ?</p>
 
+      <p *ngIf="!methods.length" role="status">Les retraits sont momentanément indisponibles. Votre solde est conservé, réessayez plus tard.</p>
       <div class="wmodal__methods">
         <button *ngFor="let m of methods trackBy: trackByFn" type="button"
                 class="wmodal__method-btn"

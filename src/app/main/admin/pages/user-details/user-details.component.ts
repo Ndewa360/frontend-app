@@ -538,7 +538,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
   getProviderLabel(provider: string): string {
     const map: Record<string, string> = {
       MTN: 'MTN Money', ORANGE: 'Orange Money',
-      EASY_TRANSACT: 'EasyTransact', STRIPE: 'Stripe'
+      EASY_TRANSACT: 'Easy Transact', FLUTTERWAVE: 'Flutterwave', STRIPE: 'Stripe'
     };
     return map[provider] || provider;
   }

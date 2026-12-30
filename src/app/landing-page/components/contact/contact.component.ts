@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation, OnInit } from '@angular/core';
+import { Component, ViewEncapsulation, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
 import { TranslationService } from 'src/app/shared/services/localization/translation.service';
@@ -8,6 +8,7 @@ import { ProspectionAction, ProspectionState } from 'src/app/shared/store';
 import { RouterLink } from '@angular/router';
 import { NgIf } from '@angular/common';
 import { SelectModule } from 'carbon-components-angular';
+import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
 
 @Component({
   selector: 'app-contact',
@@ -18,6 +19,8 @@ import { SelectModule } from 'carbon-components-angular';
   imports: [FormsModule, ReactiveFormsModule, SelectModule, NgIf, RouterLink]
 })
 export class ContactComponent implements OnInit {
+  readonly siteContact = inject(PublicConfigService).contact();
+
   
   contactForm: FormGroup;
   @Select(ProspectionState.selectStateLoadingProspection) prospectionLoading: Observable<boolean>;
