@@ -43,6 +43,15 @@ export class LocationService
         return this._httpClient.put<ApiResultFormat<LocationModel>>(`${environment.apiUrl}/location/${id}`, location)
     }
 
+    /** Restitution de la caution d'un bail terminé (montants : totaux rendu et conservé). */
+    refundCaution(
+        locationId: string,
+        refund: { refundedAmount: number; retainedAmount?: number; note?: string; refundedAt?: string }
+    ): Observable<ApiResultFormat<LocationModel>>
+    {
+        return this._httpClient.put<ApiResultFormat<LocationModel>>(`${environment.apiUrl}/location/caution-refund/${locationId}`, refund)
+    }
+
     getLocationByLocataireId(locataireID):Observable<ApiResultFormat<LocationModel[]>>
     {
         return this._httpClient.get<ApiResultFormat<LocationModel[]>>(`${environment.apiUrl}/location/locataire/${locataireID}`)

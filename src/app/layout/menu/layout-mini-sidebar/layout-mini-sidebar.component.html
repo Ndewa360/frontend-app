@@ -25,6 +25,14 @@
                 <youpez-ibm-icon id="home-menu-btn" iconName="home" iconSize="24"></youpez-ibm-icon>
               </div>
             </div>
+            <div *ngIf="isAgent && canAccessProperties" (click)="navigateToAgentDashboard()"
+              class="app-mini-sidebar__list__item app-mini-sidebar__list__item__highlight"
+              [ngClass]="{'app-mini-sidebar__list__item__active': isRouteActive('/app/agent')}">
+              <div class="app-mini-sidebar__list__item__pill" placement="right" container="body"
+                [ngbTooltip]="'AGENT_SPACE.DASHBOARD_TITLE' | translate">
+                <youpez-ibm-icon id="agent-menu-btn" iconName="dashboard" iconSize="24"></youpez-ibm-icon>
+              </div>
+            </div>
             <div *ngIf="!isAgent" (click)="navigateToContractTemplates()"
               class="app-mini-sidebar__list__item app-mini-sidebar__list__item__highlight"
               [ngClass]="{'app-mini-sidebar__list__item__active': isRouteActive('/app/contract-templates')}">

@@ -43,7 +43,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+  <link rel="preconnect" href="https://api.ndewa-360.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
@@ -102,7 +102,7 @@
   <link rel="preload" href="assets/img/logo/logo-basic.png" as="image">
   <link rel="dns-prefetch" href="//fonts.googleapis.com">
   <link rel="dns-prefetch" href="//fonts.gstatic.com">
-  <link rel="dns-prefetch" href="//cdnjs.cloudflare.com">
+  <link rel="dns-prefetch" href="//api.ndewa-360.com">
   
   <!-- theme-light.css / theme-dark.css : NE PAS déclarer de <link> ici.
        Angular les émet en bundle autonome (inject:false dans angular.json) et
@@ -231,10 +231,103 @@
       overflow-x: hidden;
       max-width: 100vw;
     }
+
+    /* Loader de démarrage : contenu initial de <app-root>. Angular le remplace
+       par la page dès qu'elle est prête (traductions et code de la page chargés).
+       Une page rendue par le serveur ne le contient pas : son contenu s'affiche
+       tout de suite. Aucun minuteur ne le prolonge. */
+    #app-loading-holder {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: #64748b;
+      text-align: center;
+    }
+    #app-loading-holder img {
+      width: 280px;
+      max-width: 80vw;
+      height: auto;
+    }
+    #app-loading-holder .spinner {
+      width: 40px;
+      height: 40px;
+      margin: 2rem 0 1rem;
+      border: 3px solid #e2e8f0;
+      border-top-color: rgb(204, 140, 10);
+      border-radius: 50%;
+      animation: app-loading-spin 1s linear infinite;
+    }
+    #app-loading-holder.failed .spinner { display: none; }
+    #app-loading-retry {
+      display: none;
+      margin-top: 1rem;
+      padding: 0.625rem 1.5rem;
+      border: 0;
+      border-radius: 4px;
+      background: rgb(204, 140, 10);
+      color: #fff;
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    #app-loading-holder.failed #app-loading-retry { display: inline-block; }
+    @keyframes app-loading-spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 
 <body class="mat-typography">
-  <app-root></app-root>
+  <app-root>
+    <div id="app-loading-holder" role="status">
+      <img src="assets/img/logo/logo-basic.png" alt="Ndewa360°" width="280">
+      <div class="spinner"></div>
+      <div id="app-loading-text">Chargement en cours…</div>
+      <button type="button" id="app-loading-retry" onclick="location.reload()">Réessayer</button>
+      <noscript>Activez JavaScript pour utiliser cette page. / Please enable JavaScript to use this page.</noscript>
+    </div>
+  </app-root>
+  <script>
+    (function () {
+      var first = location.pathname.split('/')[1], saved = null;
+      try { saved = localStorage.getItem('selectedLanguage'); } catch (e) {}
+      var browser = (navigator.language || 'fr').slice(0, 2).toLowerCase();
+      var lang = [first, saved, browser].filter(function (l) { return l === 'fr' || l === 'en'; })[0] || 'fr';
+
+      // Traductions demandées dès maintenant, sans attendre le code de l'application.
+      var preload = document.createElement('link');
+      preload.rel = 'preload';
+      preload.as = 'fetch';
+      preload.crossOrigin = 'anonymous';
+      preload.href = './assets/i18n/' + lang + '.json';
+      document.head.appendChild(preload);
+
+      var holder = document.getElementById('app-loading-holder');
+      if (!holder) return;
+      var text = document.getElementById('app-loading-text');
+      if (lang === 'en') {
+        text.textContent = 'Loading…';
+        document.getElementById('app-loading-retry').textContent = 'Retry';
+      }
+      // Démarrage impossible (fichier non chargé, connexion coupée) : le dire
+      // et proposer de recharger, au lieu de tourner sans fin.
+      window.appLoadingFailed = function () {
+        if (!document.getElementById('app-loading-holder')) return;
+        holder.className = 'failed';
+        text.textContent = lang === 'en'
+          ? 'The page could not be loaded. Please check your connection.'
+          : 'La page n’a pas pu être chargée. Vérifiez votre connexion.';
+      };
+      window.addEventListener('error', function (event) {
+        if (event.target && event.target.tagName === 'SCRIPT' && event.target.type === 'module') window.appLoadingFailed();
+      }, true);
+      setTimeout(window.appLoadingFailed, 30000);
+    })();
+  </script>
 </body>
 </html>

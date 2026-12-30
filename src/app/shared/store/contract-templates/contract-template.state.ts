@@ -171,10 +171,10 @@ export class ContractTemplateState {
             catchError(error => {
                 ctx.patchState({
                     loading: false,
-                    error: 'Erreur lors du chargement des modèles',
+                    error: this.translateService.instant('APP_ERRORS.TEMPLATES_LOAD'),
                     initLoadingState: 'LOADED'
                 });
-                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_LOAD_ERROR'), 'Erreur');
+                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_LOAD_ERROR'), 'Ndewa360°');
                 return throwError(error);
             })
         );
@@ -197,9 +197,9 @@ export class ContractTemplateState {
             catchError(error => {
                 ctx.patchState({
                     loadingTemplate: false,
-                    error: 'Erreur lors du chargement du modèle'
+                    error: this.translateService.instant('APP_ERRORS.TEMPLATE_LOAD_ONE')
                 });
-                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_FETCH_ERROR'), 'Erreur');
+                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_FETCH_ERROR'), 'Ndewa360°');
                 return throwError(error);
             })
         );
@@ -223,7 +223,7 @@ export class ContractTemplateState {
             catchError(error => {
                 ctx.patchState({
                     loading: false,
-                    error: 'Erreur lors du chargement des modèles récents'
+                    error: this.translateService.instant('APP_ERRORS.TEMPLATES_RECENT')
                 });
                 return throwError(error);
             })
@@ -247,7 +247,7 @@ export class ContractTemplateState {
             catchError(error => {
                 ctx.patchState({
                     loadingStatistics: false,
-                    error: 'Erreur lors du chargement des statistiques'
+                    error: this.translateService.instant('APP_ERRORS.STATS_LOAD')
                 });
                 return throwError(error);
             })
@@ -275,9 +275,9 @@ export class ContractTemplateState {
             catchError(error => {
                 ctx.patchState({
                     loading: false,
-                    error: 'Erreur lors de la création du modèle'
+                    error: this.translateService.instant('APP_ERRORS.TEMPLATE_CREATE')
                 });
-                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_CREATE_ERROR'), 'Erreur');
+                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_CREATE_ERROR'), 'Ndewa360°');
                 return throwError(error);
             })
         );
@@ -308,9 +308,9 @@ export class ContractTemplateState {
             catchError(error => {
                 ctx.patchState({
                     loading: false,
-                    error: 'Erreur lors de la mise à jour du modèle'
+                    error: this.translateService.instant('APP_ERRORS.TEMPLATE_UPDATE')
                 });
-                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_UPDATE_ERROR'), 'Erreur');
+                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_UPDATE_ERROR'), 'Ndewa360°');
                 return throwError(error);
             })
         );
@@ -337,12 +337,12 @@ export class ContractTemplateState {
                 );
             }),
             catchError(error => {
-                ctx.patchState({ loading: false, error: 'Erreur lors de la suppression du modèle' });
+                ctx.patchState({ loading: false, error: this.translateService.instant('APP_ERRORS.TEMPLATE_DELETE') });
                 // Afficher le message d'erreur du serveur (ex: template utilisé par des locations)
                 const serverMessage = error?.error?.message || error?.message;
                 this.toastrService.error(
                     serverMessage || this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_DELETE_ERROR'),
-                    'Erreur'
+                    'Ndewa360°'
                 );
                 return throwError(error);
             })
@@ -386,10 +386,10 @@ export class ContractTemplateState {
                 );
             }),
             catchError(error => {
-                ctx.patchState({ loading: false, error: 'Erreur lors de la définition du modèle par défaut' });
+                ctx.patchState({ loading: false, error: this.translateService.instant('APP_ERRORS.TEMPLATE_SET_DEFAULT') });
                 this.toastrService.error(
                     this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_DEFAULT_SET_ERROR'),
-                    'Erreur'
+                    'Ndewa360°'
                 );
                 return throwError(error);
             })
@@ -427,10 +427,10 @@ export class ContractTemplateState {
                 );
             }),
             catchError(error => {
-                ctx.patchState({ loading: false, error: 'Erreur lors du changement de statut' });
+                ctx.patchState({ loading: false, error: this.translateService.instant('APP_ERRORS.TEMPLATE_STATUS') });
                 this.toastrService.error(
                     this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_STATUS_TOGGLE_ERROR'),
-                    'Erreur'
+                    'Ndewa360°'
                 );
                 return throwError(error);
             })
@@ -486,9 +486,9 @@ export class ContractTemplateState {
             catchError(error => {
                 ctx.patchState({
                     loading: false,
-                    error: 'Erreur lors de la duplication du modèle'
+                    error: this.translateService.instant('APP_ERRORS.TEMPLATE_DUPLICATE')
                 });
-                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_DUPLICATE_ERROR'), 'Erreur');
+                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_DUPLICATE_ERROR'), 'Ndewa360°');
                 return throwError(error);
             })
         );
@@ -512,9 +512,9 @@ export class ContractTemplateState {
             catchError(error => {
                 ctx.patchState({
                     loading: false,
-                    error: 'Erreur lors du chargement du modèle par défaut'
+                    error: this.translateService.instant('APP_ERRORS.TEMPLATE_DEFAULT_LOAD')
                 });
-                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_DEFAULT_ERROR'), 'Erreur');
+                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_DEFAULT_ERROR'), 'Ndewa360°');
                 return throwError(error);
             })
         );
@@ -546,7 +546,7 @@ export class ContractTemplateState {
             catchError(error => {
                 ctx.patchState({
                     loading: false,
-                    error: 'Erreur lors de la réindexation'
+                    error: this.translateService.instant('APP_ERRORS.TEMPLATE_REINDEX')
                 });
                 this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_REINDEX_ERROR'), 'Ndewa360°');
                 return throwError(error);
@@ -579,9 +579,9 @@ export class ContractTemplateState {
             catchError(error => {
                 ctx.patchState({
                     loading: false,
-                    error: 'Erreur lors de la mise à jour du contenu'
+                    error: this.translateService.instant('APP_ERRORS.TEMPLATE_CONTENT')
                 });
-                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_CONTENT_UPDATE_ERROR'), 'Erreur');
+                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_CONTENT_UPDATE_ERROR'), 'Ndewa360°');
                 return throwError(error);
             })
         );

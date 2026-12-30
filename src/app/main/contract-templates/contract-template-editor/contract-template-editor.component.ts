@@ -10,7 +10,7 @@ import { htmlContentValidator, templateNameValidator, templateVariablesValidator
 import { MultilingualNotificationService } from '../../../shared/services/notification/multilingual-notification.service';
 import { LanguageUrlService } from '../../../shared/services/language-url.service';
 import { environment } from '../../../../environments/environment';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { EditorComponent, TINYMCE_SCRIPT_SRC } from '@tinymce/tinymce-angular';
 import { DropdownModule } from 'carbon-components-angular/dropdown';
 import { ComboBoxModule } from 'carbon-components-angular';
@@ -383,6 +383,7 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
   ];
 
   constructor(
+    private translate: TranslateService,
     private fb: FormBuilder,
     private route: ActivatedRoute,
     private router: Router,
@@ -463,17 +464,17 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
           error: (error) => {
             this.templateContent = '<p>Erreur lors du chargement du contenu. Veuillez réessayer.</p>';
             this.isContentLoading = false;
-            this.loadingError = 'Impossible de charger le contenu du modèle';
+            this.loadingError = this.translate.instant('APP_ERRORS.TEMPLATE_CONTENT_LOAD');
           }
         });
       },
       error: (error) => {
-        this.templateName = 'Erreur de chargement';
+        this.templateName = this.translate.instant('APP_ERRORS.LOADING');
         this.templateDescription = '';
         this.templateContent = '<p>Erreur lors du chargement du modèle. Veuillez réessayer.</p>';
         this.isLoading = false;
         this.isContentLoading = false;
-        this.loadingError = 'Impossible de charger le modèle de contrat';
+        this.loadingError = this.translate.instant('APP_ERRORS.TEMPLATE_LOAD');
       }
     });
   }
@@ -1270,7 +1271,7 @@ ${this.sanitizeHtml(bodyContent)}
     if (this.hasChanges()) {
       // Message standard du navigateur
       event.preventDefault();
-      event.returnValue = 'Vous avez des modifications non sauvegardées. Êtes-vous sûr de vouloir quitter ?';
+      event.returnValue = this.translate.instant('APP_ERRORS.UNSAVED');
       return event.returnValue;
     }
     return;

@@ -9,6 +9,8 @@ import { ExtendedModule } from '@angular/flex-layout/extended';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'carbon-components-angular';
 import { NgFor, NgIf, NgClass } from '@angular/common';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslationUtilsService } from 'src/app/shared/services/translation-utils.service';
 
 // ─── Interfaces ──────────────────────────────────────────────────────────────
 
@@ -41,7 +43,8 @@ export interface GlobalFinancialMetrics {
   // Bloc 4 — Cautions
   totalCautionsReceived: number;
   totalCautionsMissing: number;    // unités occupées sans caution
-  totalCautionsToRefund: number;   // contrats terminés, caution à restituer
+  totalCautionsToRefund: number;   // baux terminés, caution à restituer
+  cautionsToRefundCount: number;
 }
 
 export interface PropertySummary {
@@ -91,7 +94,7 @@ export interface MonthlyParkData {
   templateUrl: './modern-financial-dashboard.component.html',
   styleUrls: ['./modern-financial-dashboard.component.scss'],
   standalone: true,
-  imports: [NgFor, SelectModule, FormsModule, NgIf, NgClass, ExtendedModule]
+  imports: [NgFor, SelectModule, FormsModule, NgIf, NgClass, ExtendedModule, TranslatePipe]
 })
 export class ModernFinancialDashboardComponent implements OnInit, OnDestroy {
 
@@ -114,14 +117,11 @@ export class ModernFinancialDashboardComponent implements OnInit, OnDestroy {
 
   Math = Math; // Exposer Math au template
 
-  private readonly MONTHS = [
-    'Janvier','Février','Mars','Avril','Mai','Juin',
-    'Juillet','Août','Septembre','Octobre','Novembre','Décembre'
-  ];
-
   constructor(
     private store: Store,
-    private performanceAlertsService: PerformanceAlertsService
+    private performanceAlertsService: PerformanceAlertsService,
+    private translationUtils: TranslationUtilsService,
+    private translate: TranslateService
   ) {
     this.yearOptions = Array.from({ length: 5 }, (_, i) => ({
       value: this.currentYear - i,
@@ -131,6 +131,13 @@ export class ModernFinancialDashboardComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadData();
+    // Noms de mois recalculés au changement de langue
+    this.translate.onLangChange.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.monthlyParkData = this.monthlyParkData.map((m) => ({
+        ...m,
+        monthName: this.translationUtils.getMonthName(m.monthIndex + 1)
+      }));
+    });
   }
 
   ngOnDestroy(): void {
@@ -219,7 +226,7 @@ export class ModernFinancialDashboardComponent implements OnInit, OnDestroy {
 
       const monthlyData: MonthlyRevenue[] = (pp.amountMonth || []).map((m: any) => ({
         monthIndex: m.month - 1,
-        monthName:  this.MONTHS[m.month - 1] || `Mois ${m.month}`,
+        monthName:  this.translationUtils.getMonthName(m.month),
         received:   m.totalAmountReceived    || 0,
         expected:   m.totalAmountToBeReceveid || 0
       }));
@@ -295,15 +302,10 @@ export class ModernFinancialDashboardComponent implements OnInit, OnDestroy {
     const cautionsMissing = (yearData.paymentProperty || []).reduce((s, pp) =>
       s + (pp.cautionsAnalysis?.summary?.roomsWithCautionUnpaid || 0), 0
     );
-    // Cautions à rembourser : contrats terminés (endedAt < now) avec caution versée
-    const now = new Date();
-    const cautionsToRefund = (yearData.paymentProperty || []).reduce((s, pp) =>
-      s + (pp.cautionsAnalysis?.roomsCautions || []).reduce((rs, rc) => {
-        const endedAt = rc.location?.endedAt ? new Date(rc.location.endedAt) : null;
-        return (endedAt && endedAt < now && rc.totalCautionPaid > 0)
-          ? rs + rc.totalCautionPaid : rs;
-      }, 0), 0
-    );
+    // Cautions à rembourser : baux terminés, calculées par le serveur (elles
+    // étaient cherchées parmi les unités occupées, donc jamais trouvées).
+    const refundTotal = (pick: 'totalCautionsToRefund' | 'cautionsToRefundCount') =>
+      (yearData.paymentProperty || []).reduce((s, pp) => s + (pp.cautionsAnalysis?.summary?.[pick] || 0), 0);
 
     this.globalMetrics = {
       totalReceived,
@@ -333,14 +335,15 @@ export class ModernFinancialDashboardComponent implements OnInit, OnDestroy {
       totalAdvances:         Math.round(totalAdvances),
       totalCautionsReceived: Math.round(cautionsReceived),
       totalCautionsMissing:  cautionsMissing,
-      totalCautionsToRefund: Math.round(cautionsToRefund)
+      totalCautionsToRefund: Math.round(refundTotal('totalCautionsToRefund')),
+      cautionsToRefundCount: refundTotal('cautionsToRefundCount')
     };
   }
 
   private buildMonthlyParkData(yearData: StatisticPaymentOfAllPropertyByYear): void {
     const monthly = Array.from({ length: 12 }, (_, i) => ({
       monthIndex:     i,
-      monthName:      this.MONTHS[i],
+      monthName:      this.translationUtils.getMonthName(i + 1),
       totalProjected: 0,  // projection cumul (règle d'anniversaire, champ distributed)
       totalReceived:  0,  // encaissements réels (datePayment dans le mois, champ realReceived)
       totalExpected:  0,
@@ -409,8 +412,7 @@ export class ModernFinancialDashboardComponent implements OnInit, OnDestroy {
   }
 
   getPerformanceLabel(level: string): string {
-    const map = { excellent: 'Excellent', good: 'Bon', fair: 'Moyen', poor: 'Faible' };
-    return map[level] || level;
+    return `PARK_DASHBOARD.LEVEL.${level.toUpperCase()}`;
   }
 
   getPerformanceClass(level: string): string {

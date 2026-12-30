@@ -109,12 +109,12 @@
         
         <!-- Actions -->
         <div class="notification-actions">
-          <button ibmButton="ghost" 
+          <button *ngIf="!notification.isRead" ibmButton="ghost" 
                   size="sm" 
                   class="bx--btn--icon-only"
-                  [ngbTooltip]="notification.isRead ? 'Marquer comme non lu' : 'Marquer comme lu'"
-                  (click)="toggleReadStatus(notification, $event)">
-            <youpez-ibm-icon [iconName]="notification.isRead ? 'view--off' : 'view'" 
+                  ngbTooltip="Marquer comme lu"
+                  (click)="markAsRead(notification, $event)">
+            <youpez-ibm-icon iconName="view" 
                              iconSize="16">
             </youpez-ibm-icon>
           </button>

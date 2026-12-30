@@ -1,3 +1,4 @@
+import { anniversaryDate, coveredMonths, leaseRentSchedule } from 'src/app/shared/utils/lease-rent';
 import { Injectable } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { Observable, BehaviorSubject, combineLatest } from 'rxjs';
@@ -94,7 +95,7 @@ export class UnitDetailsService {
         unitData.nextPaymentDate = this.computeNextPaymentDate(
           unitData.location,
           unitData.payments,
-          room.price
+          room
         );
 
         this.updateCurrentUnit(unitData);
@@ -124,7 +125,7 @@ export class UnitDetailsService {
   computeNextPaymentDate(
     location: LocationModel | null,
     payments: LocationPaymentModel[],
-    monthlyRent: number
+    room: { price?: number } | null | undefined
   ): Date | null {
     if (!location?.startedAt) return null;
     if (location.endedAt && new Date(location.endedAt) < new Date()) return null;
@@ -138,15 +139,11 @@ export class UnitDetailsService {
     // Filtrer uniquement les paiements de loyer (exclure les cautions)
     const rentPayments = payments.filter(p => (p as any).paymentLocationType === 'LOCATION');
     const totalPaid = rentPayments.reduce((sum, p) => sum + (p.locationPaymentPrice || 0), 0);
-    const monthsCovered = monthlyRent > 0 ? Math.floor(totalPaid / monthlyRent) : 0;
+    const monthsCovered = coveredMonths(entryDate, leaseRentSchedule(location, room), totalPaid);
 
     // Prochaine date = même jour d'entrée + mois couverts
     // Ex: entrée le 15 jan + 1 mois couvert = 15 fév
-    const nextDate = new Date(
-      entryDate.getFullYear(),
-      entryDate.getMonth() + monthsCovered,
-      entryDate.getDate()
-    );
+    const nextDate = anniversaryDate(entryDate, monthsCovered);
 
     const now = new Date();
     if (nextDate <= now) {

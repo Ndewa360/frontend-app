@@ -1,7 +1,7 @@
-<!-- Overlay Angular — remplace le loader HTML, évite la page blanche -->
+<!-- Chargement d'une page (code ou données) après le démarrage. Le démarrage a son propre loader dans index.html. -->
 <div class="app-data-overlay" *ngIf="overlayVisible" aria-live="polite" [attr.aria-busy]="overlayError ? 'false' : 'true'">
   <div class="app-data-overlay__inner">
-    <img loading="lazy" src="assets/img/logo/logo-basic.png" alt="Ndewa360°" class="app-data-overlay__logo">
+    <img src="assets/img/logo/logo-basic.png" alt="Ndewa360°" class="app-data-overlay__logo">
 
     <!-- Échec de chargement : message explicite + action « Réessayer ».
          Avant, l'overlay disparaissait silencieusement et la page restait vide. -->
@@ -14,7 +14,7 @@
 
     <ng-template #loadingState>
       <div class="app-data-overlay__spinner"></div>
-      <p class="app-data-overlay__message">{{ overlayMessage }}</p>
+      <p class="app-data-overlay__message">{{ overlayMessage | translate }}</p>
       <div class="app-data-overlay__bar" *ngIf="overlayProgress > 0">
         <div class="app-data-overlay__bar-fill" [style.width.%]="overlayProgress"></div>
       </div>

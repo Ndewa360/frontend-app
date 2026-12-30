@@ -127,8 +127,8 @@ export class TenantPaymentTrackingComponent implements OnInit, OnChanges {
       .map(tenant => {
         const fa = tenant.financialAnalysis;
 
-        // Loyer réel = room.price (plus fiable que fa.monthlyRent / locationPriceUnit)
-        const roomPrice = (tenant.room as any)?.price || fa.monthlyRent;
+        // Loyer du bail ce mois-ci (le prix de l'unité peut déjà être celui du mois prochain)
+        const roomPrice = fa.monthlyRent || (tenant.room as any)?.price || 0;
 
         // Projection sur l'année sélectionnée
         const coveredMonthsInYear = (fa as any).coveredMonthsInYear ?? 0;

@@ -1,3 +1,4 @@
+import { currentRent, openLeaseOfRoom, withLeaseRents } from 'src/app/shared/utils/lease-rent';
 import { Component, Input, OnInit, OnDestroy, OnChanges } from '@angular/core';
 import { LocataireModel, RoomModel, LocationModel, LocationState, LocataireState, HistoryLocationPaymentState, PropertyState, PropertyModel } from 'src/app/shared/store';
 import { HistoryLocationPaymentAction } from 'src/app/shared/store/history-payment-location';
@@ -185,7 +186,7 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
 
   getTotalRevenue(): number {
     // Calculer le revenu total basé sur les unités occupées
-    return this.units
+    return withLeaseRents(this.units, this.locations)
       .filter(unit => !unit.isFree)
       .reduce((sum, unit) => sum + (unit.price || 0), 0);
   }
@@ -247,7 +248,7 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
   getTenantRent(tenant: LocataireModel): number | null {
     if (!tenant.room) return null;
     const room = this.units.find(r => this.refOf(r) === this.refOf(tenant.room));
-    return room ? room.price : null;
+    return room ? currentRent(openLeaseOfRoom(room._id, this.locations), room) : null;
   }
 
   getTenantLeaseStart(tenant: LocataireModel): Date | null {
@@ -421,7 +422,10 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
 
   onAssignUnit(tenant: LocataireModel, event: Event): void {
     event.stopPropagation();
+    this.openAssignment(tenant);
+  }
 
+  private openAssignment(tenant: LocataireModel): void {
     if (!this.assignLocationModalService) {
       return;
     }
@@ -485,10 +489,10 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
     }
   }
 
+  /** Ferme le panneau puis ouvre l'assistant d'assignation, locataire présélectionné. */
   onAssignRoomFromPanel(tenant: LocataireModel): void {
-    // Fermer le panneau et ouvrir le modal d'assignation
     this.selectedTenant = null;
-    // TODO: Ouvrir modal d'assignation de chambre
+    this.openAssignment(tenant);
   }
 
   onViewContractFromPanel(tenant: LocataireModel): void {

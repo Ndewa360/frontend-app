@@ -66,10 +66,11 @@ export class PaymentSessionService {
         this.router.navigate([`/${lang}/payment/${res.data.token}`]);
       },
       error: (err) => {
-        const message = err?.error?.message?.[0] || err?.message || 'Erreur lors de la création de la session de paiement';
+        const raw = err?.error?.message;
+        const message = (Array.isArray(raw) ? raw[0] : raw) || undefined;
         // Page d'erreur de paiement existante : /:lang/payment/error/:token
         this.router.navigate([`/${lang}/payment/error/session`], {
-          queryParams: { message }
+          state: { message }
         });
       }
     });

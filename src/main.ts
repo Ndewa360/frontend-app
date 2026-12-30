@@ -16,10 +16,8 @@ injectSpeedInsights();
 
 platformBrowserDynamic()
   .bootstrapModule(AppModule)
-  .then(() => {
-    // Angular est bootstrappé ; le contenu de <app-root> est remplacé automatiquement.
-    // Aucun loader manuel à retirer.
-  })
   .catch(err => {
     console.error('Erreur critique au démarrage:', err);
+    // Le loader de index.html devient un message avec « Réessayer ».
+    (window as any).appLoadingFailed?.();
   });

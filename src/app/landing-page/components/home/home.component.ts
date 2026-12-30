@@ -92,7 +92,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly offerBonuses = [
     { key: 'SETUP_48H',        icon: 'fas fa-bolt'                 },
     { key: 'ONBOARDING_30',    icon: 'fas fa-chalkboard-user'      },
-    { key: 'WHATSAPP_SUMMARY', icon: 'fab fa-whatsapp'             },
+    { key: 'MONTHLY_SUMMARY',  icon: 'fas fa-envelope'             },
     { key: 'ANNUAL_STATEMENT', icon: 'fas fa-file-invoice'         },
     { key: 'PRIVACY',          icon: 'fas fa-user-shield'          },
     { key: 'MOMO_AT_COST',     icon: 'fas fa-mobile-screen-button' }

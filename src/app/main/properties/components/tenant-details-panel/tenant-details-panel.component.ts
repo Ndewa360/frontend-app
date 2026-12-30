@@ -1,3 +1,5 @@
+import { currentRent } from 'src/app/shared/utils/lease-rent';
+import { UpcomingRentComponent } from '../upcoming-rent/upcoming-rent.component';
 import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges } from '@angular/core';
 import { trigger, state, style, transition, animate } from '@angular/animations';
 import { Router } from '@angular/router';
@@ -63,7 +65,7 @@ interface TenantPaymentGroup {
     ])
   ],
   standalone: true,
-  imports: [NgIf, NgFor, TranslatePipe]
+  imports: [UpcomingRentComponent, NgIf, NgFor, TranslatePipe]
 })
 export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
   @Input() isOpen: boolean = false;
@@ -336,6 +338,10 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
     case 'furnished_apartment': return this.translate.instant('TENANT_DETAILS.ROOM_TYPES.FURNISHED_APARTMENT');
     default: return this.currentRoom.type || '';
     }
+  }
+
+  get monthlyRent(): number {
+    return currentRent(this.currentLocation, this.currentRoom);
   }
 
   hasAssignedRoom(): boolean {

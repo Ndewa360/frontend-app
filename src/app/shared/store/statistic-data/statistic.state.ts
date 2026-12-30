@@ -6,6 +6,7 @@ import { of, throwError } from "rxjs";
 import { catchError, tap } from "rxjs/operators";
 import { UtilsString } from "../../utils";
 import { ToastrService } from "ngx-toastr";
+import { TranslateService } from "@ngx-translate/core";
 import { StatisticAllPaymentLocataireYearModel, StatisticLocataireYearModel, StatisticPaymentOfAllPropertyByYear, StatisticRoomYearModel, PropertyMetrics, ComprehensiveReport, EnrichedStatisticData } from "./statistic.model";
 
 export interface StatisticError {
@@ -92,6 +93,7 @@ export class StatisticState{
     constructor(
         private _statisticsService:StatisticService,
         private _toastrService:ToastrService,
+        private _translate:TranslateService,
     ){}
 
     @Selector()
@@ -286,12 +288,12 @@ export class StatisticState{
             }),
             catchError(error => {
                 const errorObj: StatisticError = {
-                    message: error.error?.message || 'Erreur lors du chargement des statistiques',
+                    message: error.error?.message || this._translate.instant('STATISTICS_ERRORS.PROPERTY'),
                     code: error.error?.error || 'PROPERTY_STATS_ERROR',
                     timestamp: new Date()
                 };
                 ctx.patchState({ loadingPropertyStatistic: false, roomStatisticError: errorObj });
-                this._toastrService.error(errorObj.message, 'Erreur');
+                this._toastrService.error(errorObj.message, 'Ndewa360°');
                 return throwError(error);
             })
         );
@@ -325,7 +327,7 @@ export class StatisticState{
             ),
             catchError(error => {
                 const errorObj: StatisticError = {
-                    message: error.error?.message || 'Erreur lors du chargement du récapitulatif',
+                    message: error.error?.message || this._translate.instant('STATISTICS_ERRORS.RECAP'),
                     code: error.error?.error || 'RECAP_STATS_ERROR',
                     timestamp: new Date()
                 };
@@ -333,7 +335,7 @@ export class StatisticState{
                     loadingStatisticRecaptilationLoading: false,
                     statisticRecapitulationPaymentError: errorObj
                 });
-                this._toastrService.error(errorObj.message, 'Erreur');
+                this._toastrService.error(errorObj.message, 'Ndewa360°');
                 return throwError(error);
             })
         )
@@ -406,7 +408,7 @@ export class StatisticState{
             }),
             catchError(error => {
                 const errorObj: StatisticError = {
-                    message: error.error?.message || 'Erreur lors du chargement des statistiques locataires',
+                    message: error.error?.message || this._translate.instant('STATISTICS_ERRORS.TENANTS'),
                     code: error.error?.error || 'LOCATAIRE_STATS_ERROR',
                     timestamp: new Date()
                 };
@@ -415,7 +417,7 @@ export class StatisticState{
                     locataireStatisticLoading: false,
                     locataireStatisticError: errorObj
                 });
-                this._toastrService.error(errorObj.message, 'Erreur');
+                this._toastrService.error(errorObj.message, 'Ndewa360°');
                 return throwError(error);
             })
         );
@@ -440,7 +442,7 @@ export class StatisticState{
             }),
             catchError(error => {
                 const errorObj: StatisticError = {
-                    message: error.error?.message || 'Erreur lors du chargement des paiements locataires',
+                    message: error.error?.message || this._translate.instant('STATISTICS_ERRORS.TENANT_PAYMENTS'),
                     code: error.error?.error || 'ALL_PAYMENT_STATS_ERROR',
                     timestamp: new Date()
                 };
@@ -449,7 +451,7 @@ export class StatisticState{
                     allLocatairePayementByYearLoading: false,
                     allLocatairePayementByYearError: errorObj
                 });
-                this._toastrService.error(errorObj.message, 'Erreur');
+                this._toastrService.error(errorObj.message, 'Ndewa360°');
                 return throwError(error);
             })
         );

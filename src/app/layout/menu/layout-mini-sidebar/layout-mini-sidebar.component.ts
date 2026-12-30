@@ -171,6 +171,11 @@ export class LayoutMiniSidebarComponent implements OnInit, OnDestroy {
     this._router.navigate([`/${currentLang}/app/properties/home`]);
   }
 
+  navigateToAgentDashboard(): void {
+    const currentLang = this.languageUrlService.getCurrentLanguage();
+    this._router.navigate([`/${currentLang}/app/agent/dashboard`]);
+  }
+
   navigateToBilling(): void {
     const currentLang = this.languageUrlService.getCurrentLanguage();
     this._router.navigate([`/${currentLang}/app/facturation/plan`]);

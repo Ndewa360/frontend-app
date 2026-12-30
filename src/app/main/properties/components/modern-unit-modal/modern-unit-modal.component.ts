@@ -197,9 +197,9 @@ export class ModernUnitModalComponent implements OnInit, OnDestroy {
         isFree: unit.isFree ?? true
       });
 
-      // Le prix reste modifiable même si l'unité est occupée : la hausse ne
-      // s'applique qu'aux paiements futurs, les paiements passés gardent le
-      // loyer figé sur leur bail.
+      // Le prix reste modifiable même si l'unité est occupée : le locataire en
+      // place garde son loyer ce mois-ci et prend le nouveau prix le mois
+      // suivant ; les mois passés et les baux terminés ne changent pas.
 
       // Le code est toujours désactivé (généré automatiquement)
       this.formGroup.get('code')?.disable();

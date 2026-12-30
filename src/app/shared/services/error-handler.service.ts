@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Injector } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 
@@ -59,7 +60,12 @@ export class ErrorHandlerService {
     /getaddrinfo/i,
   ];
 
-  private readonly GENERIC_MESSAGE = 'Une erreur est survenue. Veuillez réessayer.';
+  constructor(private injector: Injector) {}
+
+  /** Lu à la demande : TranslateService dépend de HttpClient, donc des intercepteurs. */
+  private get t(): TranslateService {
+    return this.injector.get(TranslateService);
+  }
 
   /**
    * Normalise puis propage l'erreur. Aucun affichage.
@@ -94,42 +100,42 @@ export class ErrorHandlerService {
   parseHttpError(error: HttpErrorResponse): ErrorInfo {
     switch (error?.status) {
       case 0:
-        return { message: 'Aucune connexion internet. Vérifiez votre connexion.', code: 'NO_INTERNET' };
+        return { message: this.t.instant('APP_ERRORS.OFFLINE'), code: 'NO_INTERNET' };
 
       case 400:
         return {
-          message: error.error?.message || 'Données invalides',
+          message: error.error?.message || this.t.instant('APP_ERRORS.INVALID_DATA'),
           code: 'BAD_REQUEST',
           details: error.error?.details,
         };
 
       case 401:
-        return { message: 'Session expirée. Veuillez vous reconnecter.', code: 'UNAUTHORIZED' };
+        return { message: this.t.instant('APP_ERRORS.SESSION_EXPIRED'), code: 'UNAUTHORIZED' };
 
       case 403:
-        return { message: 'Accès refusé. Vous n\'avez pas les permissions nécessaires.', code: 'FORBIDDEN' };
+        return { message: this.t.instant('APP_ERRORS.FORBIDDEN'), code: 'FORBIDDEN' };
 
       case 404:
-        return { message: 'Ressource non trouvée', code: 'NOT_FOUND' };
+        return { message: this.t.instant('APP_ERRORS.NOT_FOUND'), code: 'NOT_FOUND' };
 
       case 409:
-        return { message: error.error?.message || 'Conflit de données', code: 'CONFLICT' };
+        return { message: error.error?.message || this.t.instant('APP_ERRORS.CONFLICT'), code: 'CONFLICT' };
 
       case 422:
         return {
-          message: 'Données de validation incorrectes',
+          message: this.t.instant('APP_ERRORS.INVALID_FORM'),
           code: 'VALIDATION_ERROR',
           details: error.error?.errors,
         };
 
       case 500:
-        return { message: 'Erreur serveur. Veuillez réessayer plus tard.', code: 'SERVER_ERROR' };
+        return { message: this.t.instant('APP_ERRORS.SERVER'), code: 'SERVER_ERROR' };
 
       case 503:
-        return { message: 'Service temporairement indisponible', code: 'SERVICE_UNAVAILABLE' };
+        return { message: this.t.instant('APP_ERRORS.UNAVAILABLE'), code: 'SERVICE_UNAVAILABLE' };
 
       default:
-        return { message: this.sanitize(error.error?.message) || 'Une erreur inattendue s\'est produite', code: 'UNKNOWN_ERROR' };
+        return { message: this.sanitize(error.error?.message) || this.t.instant('APP_ERRORS.UNEXPECTED'), code: 'UNKNOWN_ERROR' };
     }
   }
 
@@ -137,7 +143,7 @@ export class ErrorHandlerService {
   sanitize(message: any): string {
     const msg = Array.isArray(message) ? message[0] : (message || '');
     if (typeof msg === 'string' && this.TECHNICAL_PATTERNS.some(r => r.test(msg))) {
-      return this.GENERIC_MESSAGE;
+      return this.t.instant('APP_ERRORS.GENERIC_RETRY');
     }
     return typeof msg === 'string' ? msg : '';
   }

@@ -6,6 +6,7 @@ import { UserActivityService } from './shared/store/auth-token/user-activity.ser
 import { environment } from '../environments/environment';
 import { LocalizationService } from './shared/services/localization/localization.service';
 import { TranslationService } from './shared/services/localization/translation.service';
+import { currentAppLanguage } from './shared/services/localization/app-locale';
 import { AuthTokenState } from './shared/store/auth-token';
 import { interval, Subscription, Subject, of } from 'rxjs';
 import { LOCAL_LANGUAGE, UserProfileAction, SubscriptionLimitAction } from './shared/store';
@@ -46,7 +47,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
   // Overlay Angular — visible pendant le chargement des données
   overlayVisible  = false;
-  overlayMessage  = 'Chargement…';
+  overlayMessage  = 'LOADER.MESSAGES.DEFAULT';
   overlayProgress = 0;
   overlayError: string | null = null;
 
@@ -112,7 +113,7 @@ export class AppComponent implements OnInit, OnDestroy {
     // Traductions — langue extraite depuis l'URL (prioritaire) ou le navigateur
     // Langue par défaut = langue affichée : un visiteur anglophone ne
     // télécharge plus aussi les traductions françaises (environ 270 Ko).
-    const lang = this.getLanguageFromUrl();
+    const lang = isPlatformBrowser(this.platformId) ? currentAppLanguage() : 'fr';
     this.translateService.setDefaultLang(lang);
     this.translateService.use(lang);
 
@@ -248,23 +249,6 @@ export class AppComponent implements OnInit, OnDestroy {
       else if (attempts++ < 10) setTimeout(tryScroll, 100);
     };
     tryScroll();
-  }
-
-  /**
-   * Extrait la langue depuis la première segment de l'URL (ex: /en/home → 'en')
-   */
-  private getLanguageFromUrl(): string {
-    if (isPlatformBrowser(this.platformId)) {
-      const pathSegments = window.location.pathname.split('/').filter(Boolean);
-      const langFromUrl = pathSegments[0];
-      if (['fr', 'en'].includes(langFromUrl)) {
-        return langFromUrl;
-      }
-    }
-    const browserLang = isPlatformBrowser(this.platformId)
-      ? (navigator.language || '').split('-')[0].toLowerCase()
-      : 'fr';
-    return ['fr', 'en'].includes(browserLang) ? browserLang : 'fr';
   }
 
   @HostListener('window:resize')

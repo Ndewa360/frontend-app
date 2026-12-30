@@ -1,3 +1,5 @@
+import { currentRent } from 'src/app/shared/utils/lease-rent';
+import { UpcomingRentComponent } from '../upcoming-rent/upcoming-rent.component';
 import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges, HostListener } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { Subject } from 'rxjs';
@@ -67,7 +69,7 @@ export interface UnitPanelAction {
     ])
   ],
   standalone: true,
-  imports: [NgIf, NgFor, AddPaymentModalComponent, TranslatePipe]
+  imports: [UpcomingRentComponent, NgIf, NgFor, AddPaymentModalComponent, TranslatePipe]
 })
 export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
   @Input() room: RoomModel | null = null;
@@ -238,7 +240,7 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
       },
       error: () => {
         this.exportingSituation = false;
-        this.toastr.error('Impossible de générer l\'état PDF de cette unité.');
+        this.toastr.error(this.translate.instant('PROPERTY_DETAILS_ERRORS.UNIT_PDF'));
       }
     });
   }
@@ -674,8 +676,6 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
     case 'add':
       this.showAddPaymentModal = true;
       break;
-    case 'view':
-      break;
     case 'receipt':
       this.onViewReceipt(paymentAction.data);
       break;
@@ -684,8 +684,6 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
       break;
     case 'delete':
       this.onDeletePaymentModal(paymentAction.data);
-      break;
-    case 'export':
       break;
     }
   }
@@ -948,8 +946,13 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
     return this.unitDetailsService.computeNextPaymentDate(
       location,
       payments,
-      this.room?.price || 0
+      this.room
     );
+  }
+
+  /** Loyer du locataire en place ; prix de l'unité si elle est libre. */
+  get monthlyRent(): number {
+    return currentRent(this.unitData?.location, this.room);
   }
 
   isPaymentOverdue(): boolean {
@@ -973,24 +976,6 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
     const loc = this.unitData?.location;
     if (!loc?.startedAt) return false;
     return !loc.isRunning && !loc.endedAt && new Date(loc.startedAt) > new Date();
-  }
-
-  viewPaymentDetails(payment: any): void {
-    // Émettre l'action pour voir les détails du paiement
-    this.action.emit({
-      type: 'edit', // Utiliser un type existant
-      room: this.room,
-      data: { payment, action: 'view_payment' }
-    });
-  }
-
-  editPayment(payment: any): void {
-    // Émettre l'action pour modifier le paiement
-    this.action.emit({
-      type: 'edit', // Utiliser un type existant
-      room: this.room,
-      data: { payment, action: 'edit_payment' }
-    });
   }
 
   is360Media(media: any): boolean {

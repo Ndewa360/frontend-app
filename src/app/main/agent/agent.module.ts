@@ -14,7 +14,6 @@ import { AgentRoutingModule } from './agent-routing.module';
 
 // Components
 import { AgentDashboardComponent } from './agent-dashboard/agent-dashboard.component';
-import { AgentPropertiesComponent } from './agent-properties/agent-properties.component';
 import { AgentStatsComponent } from './agent-stats/agent-stats.component';
 import { AgentProfileCompletionComponent } from './agent-profile-completion/agent-profile-completion.component';
 import { PendingApprovalComponent } from './pending-approval/pending-approval.component';
@@ -28,7 +27,6 @@ import { PendingApprovalComponent } from './pending-approval/pending-approval.co
     AgentRoutingModule,
     SharedModule,
     AgentDashboardComponent,
-    AgentPropertiesComponent,
     AgentStatsComponent,
     AgentProfileCompletionComponent,
     PendingApprovalComponent

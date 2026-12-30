@@ -683,7 +683,7 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
       locataire: payment.tenant?._id,
       property: this.propertyId,
       startDate: payment.rawPayment?.datePayment || new Date(),
-      monthlyRent: payment.room?.price || 0
+      locationPriceUnit: (payment.rawPayment as any)?.unitLocationPaymentPrice || payment.room?.price || 0
     };
 
     return {

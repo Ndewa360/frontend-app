@@ -1,3 +1,4 @@
+import { withLeaseRents } from 'src/app/shared/utils/lease-rent';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngxs/store';
@@ -21,7 +22,7 @@ import {
   PropertyDetailsAction
 } from 'src/app/shared/store';
 import { PropertyDataService, HistoryItem } from '../services/property-data.service';
-import { UnitAction, PropertyUnitsListComponent } from '../components/property-units-list/property-units-list.component';
+import { PropertyUnitsListComponent } from '../components/property-units-list/property-units-list.component';
 import { UpdatePropertyComponent, UpdatePropertyDialogData } from '../update-property/update-property.component';
 import { GaleryComponent } from '../../room/components/galery/galery.component';
 import { PropertyGalleryComponent } from '../components/property-gallery/property-gallery.component';
@@ -31,7 +32,7 @@ import { AssignLocationModalService } from '../../assign-location/services/assig
 import { ModernContractTerminationModalComponent } from '../components/modern-contract-termination-modal/modern-contract-termination-modal.component';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
 import { PropertyAccessService } from 'src/app/shared/services/property-access.service';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ManagersListComponent } from '../components/property-managers/managers-list/managers-list.component';
 import { PropertyFinancesComponent } from '../components/property-finances/property-finances.component';
 import { PropertyHistoryComponent } from '../components/property-history/property-history.component';
@@ -102,6 +103,7 @@ export class PropertyDetailsCompleteComponent implements OnInit, OnDestroy {
     private languageUrlService: LanguageUrlService,
     private monthlyReportService: MonthlyReportService,
     private toastr: ToastrService,
+    private translate: TranslateService,
     public propertyAccessService: PropertyAccessService
   ) {
     this.property$ = new Observable();
@@ -182,7 +184,7 @@ export class PropertyDetailsCompleteComponent implements OnInit, OnDestroy {
     const occupiedUnits = units.filter(unit => !unit.isFree).length;
     const availableUnits = totalUnits - occupiedUnits;
     const occupancyRate = totalUnits > 0 ? (occupiedUnits / totalUnits) * 100 : 0;
-    const monthlyRevenue = units.reduce((total, unit) => total + (!unit.isFree ? (unit.price || 0) : 0), 0);
+    const monthlyRevenue = withLeaseRents(units, this.store.selectSnapshot(LocationState.selectStateLocations)).reduce((total, unit) => total + (!unit.isFree ? (unit.price || 0) : 0), 0);
     const averageRent = occupiedUnits > 0 ? monthlyRevenue / occupiedUnits : 0;
 
     this.metrics = { totalUnits, occupiedUnits, availableUnits, occupancyRate, monthlyRevenue, averageRent, revenueGrowth: 0 };
@@ -246,18 +248,6 @@ export class PropertyDetailsCompleteComponent implements OnInit, OnDestroy {
     }
   }
 
-  onUnitAction(action: UnitAction): void {
-    switch (action.type) {
-    case 'view':            this.onViewUnit(action.room); break;
-    case 'edit':            this.onEditUnit(action.room); break;
-    case 'assign_tenant':   if (this.canPerformAction('assign_tenant'))  this.onAssignTenant(action.room); break;
-    case 'terminate_lease': if (this.canPerformAction('terminate_lease')) this.onTerminateLease(action.room); break;
-    case 'manage_media':    this.onManageMedia(action.room); break;
-    case 'toggle_status':   this.onToggleStatus(action.room); break;
-    case 'edit_galery':     this.onEditGaleryUnit(action.room); break;
-    }
-  }
-
   onAddUnit(): void {
     if (!this.propertyId) return;
 
@@ -274,71 +264,6 @@ export class PropertyDetailsCompleteComponent implements OnInit, OnDestroy {
     dialogRef.afterClosed() 
       .pipe(takeUntil(this.destroy$))
       .subscribe(result => { if (result) this.reloadPropertyData(); });
-  }
-
-  // Correction : navigue vers la page de détails de la propriété (onglet units)
-  // La route /:lang/app/rooms/:id n'existe pas dans le routing
-  private onViewUnit(room: RoomModel): void {
-    const currentLang = this.languageUrlService.getCurrentLanguage();
-    this.router.navigate([`/${currentLang}/app/properties/details`, this.propertyId], { fragment: 'units' });
-  }
-
-  private onEditUnit(_room: RoomModel): void {
-    // TODO: ouvrir le modal d'édition d'unité
-  }
-
-  private onAssignTenant(room: RoomModel): void {
-    this.assignLocationModalService.openAssignLocationModal({
-      propertyId: this.propertyId,
-      roomId: room._id,
-      assistant: true,
-      returnUrl: this.router.url
-    }).subscribe();
-    // Pas de rechargement ici : l'assignation recharge déjà l'écran du bien
-    // (refreshPropertyScreen), il était demandé une seconde fois.
-  }
-
-  private onTerminateLease(room: RoomModel): void {
-    const locations = this.store.selectSnapshot(LocationState.selectStateLocations);
-    const location = locations?.find(loc => loc.room === room._id && loc.isRunning);
-    if (!location) return;
-
-    const rooms   = this.store.selectSnapshot(RoomState.selectStateRooms);
-    const tenants = this.store.selectSnapshot(LocataireState.selectStateLocataires);
-    const roomData = rooms?.find(r => r._id === location.room);
-    const tenant   = tenants?.find(l => l._id === location.locataire);
-
-    const dialogRef = this.dialog.open(ModernContractTerminationModalComponent, {
-      width: '100%', maxWidth: '900px', disableClose: true,
-      data: { location, tenant, room: roomData || room }
-    });
-
-    dialogRef.afterClosed()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(result => { if (result) this.reloadPropertyData(); });
-  }
-
-  private onManageMedia(_room: RoomModel): void {
-    // TODO: ouvrir le gestionnaire de médias
-  }
-
-  private onToggleStatus(_room: RoomModel): void {
-    // TODO: implémenter le changement de statut
-  }
-
-  private onEditGaleryUnit(room: RoomModel): void {
-    const dialogRef = this.dialog.open(GaleryComponent, {
-      width: '900px', maxWidth: '95vw', height: '90vh', maxHeight: '90vh',
-      panelClass: ['property-form-dialog', 'unit-gallery-modal'],
-      disableClose: true, data: { room }
-    });
-
-    dialogRef.afterClosed()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(result => {
-        if (result?.mediaUpdated)
-          this.store.dispatch(new PropertyDetailsAction.Fetch(this.propertyId));
-      });
   }
 
   // Correction : utilise selectSnapshot au lieu d'une subscription ouverte
@@ -420,12 +345,6 @@ export class PropertyDetailsCompleteComponent implements OnInit, OnDestroy {
     case 'add_tenant':
       if (this.canPerformAction('add_tenant')) this.onAddTenant();
       break;
-    case 'financial_report':
-      if (this.canPerformAction('financial_report')) this.generateFinancialReport();
-      break;
-    case 'schedule_maintenance':
-      this.scheduleMaintenance();
-      break;
     case 'edit_property':
       this.onEditProperty();
       break;
@@ -450,18 +369,6 @@ export class PropertyDetailsCompleteComponent implements OnInit, OnDestroy {
     }
   }
 
-  private generateFinancialReport(): void {
-    // TODO: implémenter la génération de rapport
-  }
-
-  private scheduleMaintenance(): void {
-    // TODO: implémenter la planification de maintenance
-  }
-
-  onError(_error: any): void {
-    // Les erreurs sont gérées par l'intercepteur HTTP
-  }
-
   refreshData(): void {
     if (this.propertyId) this.initializeSubscriptions();
   }
@@ -472,10 +379,6 @@ export class PropertyDetailsCompleteComponent implements OnInit, OnDestroy {
     // Bien, unités, locataires, baux, paiements et historique en une requête
     this.store.dispatch(new PropertyDetailsAction.Fetch(this.propertyId));
     this.store.dispatch(new StatisticAction.FetchStaticByPropertyIdAndYear(this.propertyId, currentYear.toString()));
-  }
-
-  exportData(_format: 'pdf' | 'excel' | 'csv'): void {
-    // TODO: implémenter l'export de données
   }
 
   downloadPropertySituation(): void {
@@ -502,7 +405,7 @@ export class PropertyDetailsCompleteComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.exportingSituation = false;
-        this.toastr.error('Impossible de générer l\'état des locataires.');
+        this.toastr.error(this.translate.instant('PROPERTY_DETAILS_ERRORS.TENANTS_PDF'));
       }
     });
   }

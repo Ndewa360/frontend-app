@@ -52,7 +52,7 @@
             <div class="card-content">
               <h4 class="card-title">{{ 'PAYMENT_MANAGEMENT.UNIT' | translate }}</h4>
               <p class="card-value">{{ data.room?.code || 'N/A' }}</p>
-              <p class="card-detail" *ngIf="data.room?.price">{{ 'PAYMENT_MANAGEMENT.RENT' | translate }}: {{ formatPrice(data.room.price) }}</p>
+              <p class="card-detail" *ngIf="monthlyRent">{{ 'PAYMENT_MANAGEMENT.RENT' | translate }}: {{ formatPrice(monthlyRent) }}</p>
             </div>
           </div>
         </div>

@@ -1,8 +1,15 @@
 import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges } from '@angular/core';
 import {
-  EnrichedStatisticResponse
+  CautionToRefund,
+  EnrichedStatisticResponse,
+  LocationService,
+  StatisticAction
 } from 'src/app/shared/store';
 import { Store } from '@ngxs/store';
+import { finalize } from 'rxjs';
+import { ToastrService } from 'ngx-toastr';
+import { PropertyAccessService } from 'src/app/shared/services/property-access.service';
+import { toLocalIsoDate } from 'src/app/shared/utils/local-date';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { TranslationUtilsService } from 'src/app/shared/services/translation-utils.service';
 import { ExportData } from '../../property-finances.component';
@@ -89,14 +96,20 @@ export class DepositsSummaryComponent implements OnInit, OnChanges {
   Math = Math;
   
   cautionAlerts: string[] = [];
-  // Montant total à rembourser (contrats terminés avec caution reçue)
+  /** Baux terminés dont la caution reste à restituer (calculés par le serveur). */
+  toRefund: CautionToRefund[] = [];
   toRefundAmount: number = 0;
-  toRefundCount: number = 0;
+  readonly today = toLocalIsoDate();
+  refundForm: { locationId: string; refunded: number; retained: number; date: string; note: string } | null = null;
+  savingRefund = false;
 
   constructor(
     private store: Store,
     private translateService: TranslateService,
-    private translationUtils: TranslationUtilsService
+    private translationUtils: TranslationUtilsService,
+    private locationService: LocationService,
+    private toastr: ToastrService,
+    private propertyAccessService: PropertyAccessService
   ) { }
 
   ngOnInit(): void {
@@ -111,6 +124,8 @@ export class DepositsSummaryComponent implements OnInit, OnChanges {
 
   private processDepositData(): void {
     this.depositSummaries = [];
+    this.toRefund = [];
+    this.toRefundAmount = 0;
 
     if (!this.enrichedData || this.enrichedData.length === 0) {
       this.calculateGlobalStats();
@@ -143,7 +158,7 @@ export class DepositsSummaryComponent implements OnInit, OnChanges {
         status: this.mapCautionStatusToDepositStatus(roomCaution.cautionStatus, depositRate),
         tenantName: roomCaution.tenant?.fullName && roomCaution.tenant.fullName !== 'Locataire inconnu' 
           ? roomCaution.tenant.fullName 
-          : 'Aucun locataire',
+          : undefined,
         tenantId: roomCaution.tenant?._id,
         locationStartDate: roomCaution.location?.startedAt ? new Date(roomCaution.location.startedAt) : undefined,
         locationEndDate: roomCaution.location?.endedAt ? new Date(roomCaution.location.endedAt) : null
@@ -174,14 +189,8 @@ export class DepositsSummaryComponent implements OnInit, OnChanges {
     
     this.cautionAlerts = cautionsData.alerts || [];
 
-    // Calculer les montants à rembourser (contrats terminés avec caution reçue)
-    const now = new Date();
-    this.toRefundAmount = this.depositSummaries
-      .filter(d => d.locationEndDate && new Date(d.locationEndDate) < now && d.receivedDeposit > 0)
-      .reduce((sum, d) => sum + d.receivedDeposit, 0);
-    this.toRefundCount = this.depositSummaries
-      .filter(d => d.locationEndDate && new Date(d.locationEndDate) < now && d.receivedDeposit > 0)
-      .length;
+    this.toRefund = cautionsData.cautionsToRefund || [];
+    this.toRefundAmount = cautionsData.summary.totalCautionsToRefund || 0;
 
     this.applyFilters();
   }
@@ -321,18 +330,54 @@ export class DepositsSummaryComponent implements OnInit, OnChanges {
     }
   }
 
-  // Contrat terminé (date de fin passée)
-  isContractEnded(deposit: DepositSummary): boolean {
-    if (!deposit.locationEndDate) return false;
-    return new Date(deposit.locationEndDate) < new Date();
+  // ─── Restitution d'une caution ───────────────────────────────────────
+
+  /** Le serveur réserve cet enregistrement au propriétaire du bien (ou à son agent). */
+  get canRecordRefund(): boolean {
+    return this.propertyAccessService.isOwner(this.propertyId);
   }
 
-  // Contrat se terminant dans les 30 prochains jours
-  isContractEndingSoon(deposit: DepositSummary): boolean {
-    if (!deposit.locationEndDate) return false;
-    const endDate = new Date(deposit.locationEndDate);
-    const now = new Date();
-    const in30Days = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-    return endDate >= now && endDate <= in30Days;
+  openRefund(lease: CautionToRefund): void {
+    this.refundForm = {
+      locationId: lease.locationId,
+      // Les montants enregistrés sont des totaux : une restitution partielle
+      // déjà faite est reprise, avec le reste ajouté à la part rendue.
+      refunded: (lease.cautionRefunded || 0) + lease.amountToRefund,
+      retained: lease.cautionRetained || 0,
+      date: this.today,
+      note: ''
+    };
+  }
+
+  /** Clé du message d'erreur de la saisie, ou null si elle est valide. */
+  refundError(lease: CautionToRefund): string | null {
+    const refunded = Number(this.refundForm?.refunded) || 0;
+    const retained = Number(this.refundForm?.retained) || 0;
+    const total = refunded + retained;
+    return refunded < 0 || retained < 0 || total <= 0 || total > lease.cautionReceived
+      ? 'DEPOSITS_SUMMARY.REFUND.ERROR_TOTAL' : null;
+  }
+
+  submitRefund(lease: CautionToRefund): void {
+    if (!this.refundForm || this.savingRefund || this.refundError(lease)) return;
+    const { refunded, retained, date, note } = this.refundForm;
+    this.savingRefund = true;
+    this.locationService.refundCaution(lease.locationId, {
+      refundedAmount: Number(refunded) || 0,
+      retainedAmount: Number(retained) || 0,
+      note: note.trim() || undefined,
+      refundedAt: date || undefined
+    }).pipe(finalize(() => (this.savingRefund = false))).subscribe({
+      next: () => {
+        this.refundForm = null;
+        this.toastr.success(this.translateService.instant('DEPOSITS_SUMMARY.REFUND.SAVED'));
+        this.store.dispatch(new StatisticAction.FetchStaticByPropertyIdAndYear(this.propertyId, this.selectedYear.toString()));
+      },
+      error: () => this.toastr.error(this.translateService.instant('DEPOSITS_SUMMARY.REFUND.FAILED'))
+    });
+  }
+
+  trackByLeaseId(_: number, lease: CautionToRefund): string {
+    return lease.locationId;
   }
 }

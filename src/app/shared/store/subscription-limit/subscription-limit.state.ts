@@ -95,7 +95,7 @@ export class SubscriptionLimitState {
       catchError((error) => {
         ctx.patchState({
           loading: false,
-          error: error.message || 'Erreur lors de la vérification'
+          error: error.message || this.translateService.instant('APP_ERRORS.CHECK')
         });
         return throwError(error);
       })
@@ -116,7 +116,7 @@ export class SubscriptionLimitState {
       catchError((error) => {
         ctx.patchState({
           loading: false,
-          error: error.message || 'Erreur lors du chargement du statut'
+          error: error.message || this.translateService.instant('APP_ERRORS.STATUS_LOAD')
         });
         return throwError(error);
       })
@@ -138,7 +138,7 @@ export class SubscriptionLimitState {
       catchError((error) => {
         ctx.patchState({
           loading: false,
-          error: error.message || 'Erreur lors de la réactivation'
+          error: error.message || this.translateService.instant('APP_ERRORS.REACTIVATE')
         });
         this.toastrService.error(this.translateService.instant('NOTIFICATIONS.ACCOUNT_REACTIVATION_ERROR'), 'Ndewa360°');
         return throwError(error);
@@ -171,7 +171,7 @@ export class SubscriptionLimitState {
         );
       }),
       catchError((error) => {
-        ctx.patchState({ loading: false, error: error.message || 'Erreur lors du calcul' });
+        ctx.patchState({ loading: false, error: error.message || this.translateService.instant('APP_ERRORS.CALCULATE') });
         this.toastrService.error(this.translateService.instant('NOTIFICATIONS.MONTHLY_CALCULATION_ERROR'), 'Ndewa360°');
         return throwError(error);
       })
@@ -190,7 +190,7 @@ export class SubscriptionLimitState {
       catchError((error) => {
         ctx.patchState({
           loading: false,
-          error: error.message || 'Validation échouée'
+          error: error.message || this.translateService.instant('APP_ERRORS.VALIDATION')
         });
         return throwError(error);
       })

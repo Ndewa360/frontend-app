@@ -140,9 +140,6 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
       case 'notifications':
         return [
           { labelKey: 'PUSH', value: c.notifications.pushConfigured, kind: 'status' },
-          { labelKey: 'WHATSAPP', value: c.notifications.whatsappConfigured, kind: 'status' },
-          { labelKey: 'WHATSAPP_WEBHOOK', value: c.notifications.whatsappWebhookSecured, kind: 'status' },
-          { labelKey: 'WHATSAPP_API_VERSION', value: c.notifications.whatsappApiVersion },
         ];
       case 'integrations':
         return [

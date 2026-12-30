@@ -1,3 +1,4 @@
+import { TranslateService } from '@ngx-translate/core';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { Component, OnInit } from '@angular/core';
 import { MonthlyReportService, MonthlyReportSummary } from './monthly-reports.service';
@@ -25,6 +26,7 @@ export class MonthlyReportsComponent implements OnInit {
   situationError = '';
 
   constructor(
+    private translate: TranslateService,
     private reportService: MonthlyReportService,
     private languageUrlService: LanguageUrlService
   ) {}
@@ -86,7 +88,7 @@ export class MonthlyReportsComponent implements OnInit {
         this.exportingSituation = false;
       },
       error: () => {
-        this.situationError = 'Impossible de générer le PDF. Veuillez réessayer.';
+        this.situationError = this.translate.instant('APP_ERRORS.PDF');
         this.exportingSituation = false;
       }
     });

@@ -1,3 +1,4 @@
+import { currentRent } from 'src/app/shared/utils/lease-rent';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { Component, Inject, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -237,8 +238,8 @@ export class ModernContractTerminationModalComponent implements OnInit, OnDestro
   }
 
   getMonthlyRent(): string {
-    if (!this.data.room?.price) return 'Montant inconnu';
-    return this.formatPrice(this.data.room.price);
+    const rent = currentRent(this.data.location, this.data.room);
+    return rent ? this.formatPrice(rent) : 'Montant inconnu';
   }
 
   getDepositAmount(): string {

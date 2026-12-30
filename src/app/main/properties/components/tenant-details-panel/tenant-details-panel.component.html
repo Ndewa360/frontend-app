@@ -159,8 +159,9 @@
                 <p class="text-lg text-carbon-secondary">{{ hasAssignedRoom() ? getCurrentRoomName() : ('TENANT_DETAILS.OVERVIEW.NO_ROOM_ASSIGNED' | translate) }}</p>
               </div>
               <div class="text-right" *ngIf="hasAssignedRoom() && currentRoom">
-                <div class="text-3xl font-bold text-custom-primary">{{ formatPrice(currentRoom.price || 0) }}</div>
+                <div class="text-3xl font-bold text-custom-primary">{{ formatPrice(monthlyRent) }}</div>
                 <div class="text-sm text-carbon-secondary">{{ 'TENANT_DETAILS.OVERVIEW.PER_MONTH' | translate }}</div>
+                <app-upcoming-rent [lease]="currentLocation"></app-upcoming-rent>
               </div>
             </div>
           </div>
@@ -311,7 +312,7 @@
                   </div>
                   <div class="flex items-center justify-between py-2 border-b border-carbon-subtle">
                     <span class="text-sm text-carbon-secondary">{{ 'TENANT_DETAILS.ROOM.MONTHLY_RENT' | translate }}</span>
-                    <span class="text-sm font-bold text-custom-primary">{{ formatPrice(currentRoom.price || 0) }}</span>
+                    <span class="text-sm font-bold text-custom-primary">{{ formatPrice(monthlyRent) }}</span>
                   </div>
                   <div class="flex items-center justify-between py-2 border-b border-carbon-subtle">
                     <span class="text-sm text-carbon-secondary">{{ 'TENANT_DETAILS.ROOM.DEPOSIT' | translate }}</span>

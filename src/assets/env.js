@@ -18,8 +18,8 @@
 (function () {
   'use strict';
   window.env = window.env || {
-    API_URL: 'http://localhost:3001',
-    APP_URL: 'http://localhost:4300',
+    API_URL: '',
+    APP_URL: '',
     STRIPE_PUBLIC_KEY: '',
     TINYMCE_API_KEY: '',
     TINYMCE_LICENSE_KEY: '',

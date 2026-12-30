@@ -1,3 +1,4 @@
+import { currentRent } from 'src/app/shared/utils/lease-rent';
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { UnitDetailsData, UnitDetailsService } from '../../../../services/unit-details.service';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -5,7 +6,7 @@ import { NgIf, NgFor } from '@angular/common';
 import { toLocalIsoDate } from 'src/app/shared/utils/local-date';
 
 export interface PaymentAction {
-  type: 'add' | 'view' | 'edit' | 'delete' | 'export' | 'receipt';
+  type: 'add' | 'edit' | 'delete' | 'receipt';
   data?: any;
 }
 
@@ -22,6 +23,10 @@ export class UnitPaymentsTabComponent {
   @Output() paymentAction = new EventEmitter<PaymentAction>();
 
   constructor(private unitDetailsService: UnitDetailsService) {}
+
+  get monthlyRent(): number {
+    return currentRent(this.unitData?.location, this.unitData?.room);
+  }
 
   getFormattedPayments(): any[] {
     if (!this.unitData) return [];
@@ -113,10 +118,6 @@ export class UnitPaymentsTabComponent {
     this.paymentAction.emit({ type: 'receipt', data: payment });
   }
 
-  viewPaymentDetails(payment: any): void {
-    this.paymentAction.emit({ type: 'view', data: payment });
-  }
-
   editPayment(payment: any): void {
     this.paymentAction.emit({ type: 'edit', data: payment });
   }
@@ -165,7 +166,5 @@ export class UnitPaymentsTabComponent {
     link.click();
     document.body.removeChild(link);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-    this.paymentAction.emit({ type: 'export' });
   }
 }

@@ -11,8 +11,10 @@ export interface DataLoadingConfig {
   route: string;
   requiredStores: string[];
   customMessage?: string;
-  minLoadingTime?: number;
 }
+
+/** En dessous, la page suivante s'affiche assez vite pour se passer de loader. */
+const SLOW_PAGE_DELAY_MS = 150;
 
 @Injectable({ providedIn: 'root' })
 export class DataDrivenLoaderService {
@@ -20,8 +22,8 @@ export class DataDrivenLoaderService {
   // ─── Observable consommé par AppComponent pour afficher l'overlay Angular ──
   // Démarré masqué : l'overlay ne s'affiche que lors d'une navigation
   // nécessitant des stores (évite le « flash » de loader à la première peinture).
-private _overlayVisible = new BehaviorSubject<boolean>(false);
-  private _overlayMessage = new BehaviorSubject<string>('Chargement…');
+  private _overlayVisible = new BehaviorSubject<boolean>(false);
+  private _overlayMessage = new BehaviorSubject<string>('LOADER.MESSAGES.DEFAULT');
   private _overlayProgress = new BehaviorSubject<number>(0);
   // Un store passé à 'ERROR' : l'overlay ne disparaît plus silencieusement,
   // il propose une action « Réessayer » à l'utilisateur.
@@ -33,36 +35,37 @@ private _overlayVisible = new BehaviorSubject<boolean>(false);
   public overlayError$ = this._overlayError.asObservable();
 
   private storeSubscription: Subscription | null = null;
-  private loadingStartTime = 0;
   private hideTimer: any = null;
+  /** Page publique : affichage différé, annulé si la page arrive avant. */
+  private slowPageTimer: any = null;
 
   private routeConfigs: { [key: string]: DataLoadingConfig } = {
-    '/app/properties':         { route: '/app/properties',         requiredStores: ['userprofile.initLoadingState', 'properties.initLoadingState'], customMessage: 'Chargement de vos propriétés…',     minLoadingTime: 0 },
-    '/app/properties/home':    { route: '/app/properties/home',    requiredStores: ['userprofile.initLoadingState', 'properties.initLoadingState'], customMessage: 'Chargement de vos propriétés…',     minLoadingTime: 0 },
-    '/app/properties/list':    { route: '/app/properties/list',    requiredStores: ['userprofile.initLoadingState', 'properties.initLoadingState'], customMessage: 'Chargement de la liste…',           minLoadingTime: 0 },
+    '/app/properties':         { route: '/app/properties',         requiredStores: ['userprofile.initLoadingState', 'properties.initLoadingState'], customMessage: 'LOADER.MESSAGES.PROPERTIES' },
+    '/app/properties/home':    { route: '/app/properties/home',    requiredStores: ['userprofile.initLoadingState', 'properties.initLoadingState'], customMessage: 'LOADER.MESSAGES.PROPERTIES' },
+    '/app/properties/list':    { route: '/app/properties/list',    requiredStores: ['userprofile.initLoadingState', 'properties.initLoadingState'], customMessage: 'LOADER.MESSAGES.PROPERTIES' },
     // Noms de state RÉELS : `locatairelist` / `locationlist`. Les anciens noms
     // (`locataires`, `locations`) n'existaient pas → `undefined` → l'overlay
     // tournait les 12 s complètes sur chaque fiche de bien.
     // Fiche d'un bien : la page s'affiche aussitôt avec ses propres indicateurs
     // de chargement (plus de surcouche plein écran en attendant le détail).
-    '/app/properties/details': { route: '/app/properties/details', requiredStores: ['userprofile.initLoadingState'], customMessage: 'Chargement des détails…', minLoadingTime: 0 },
-    '/app/contract':           { route: '/app/contract',           requiredStores: ['userprofile.initLoadingState'], customMessage: 'Chargement des contrats…',        minLoadingTime: 0 },
-    '/app/contract-templates': { route: '/app/contract-templates', requiredStores: ['userprofile.initLoadingState'], customMessage: 'Chargement des modèles…',         minLoadingTime: 0 },
-    '/app/facturation':        { route: '/app/facturation',        requiredStores: ['userprofile.initLoadingState'], customMessage: 'Chargement de la facturation…',   minLoadingTime: 0 },
-    '/app/portefeuille':       { route: '/app/portefeuille',       requiredStores: ['userprofile.initLoadingState'], customMessage: 'Chargement du portefeuille…',     minLoadingTime: 0 },
-    '/app/profile':            { route: '/app/profile',            requiredStores: ['userprofile.initLoadingState'], customMessage: 'Chargement du profil…',           minLoadingTime: 0 },
-    '/app/assign-location':    { route: '/app/assign-location',    requiredStores: ['userprofile.initLoadingState', 'properties.initLoadingState'], customMessage: 'Chargement…', minLoadingTime: 0 },
-    '/app/welcome':            { route: '/app/welcome',            requiredStores: ['userprofile.initLoadingState'], customMessage: 'Bienvenue sur Ndewa360°…',        minLoadingTime: 0 },
-    '/admin':                  { route: '/admin',                  requiredStores: ['userprofile.initLoadingState'], customMessage: 'Chargement de l\'administration…', minLoadingTime: 0 },
+    '/app/properties/details': { route: '/app/properties/details', requiredStores: ['userprofile.initLoadingState'], customMessage: 'LOADER.MESSAGES.DETAILS' },
+    '/app/contract':           { route: '/app/contract',           requiredStores: ['userprofile.initLoadingState'], customMessage: 'LOADER.MESSAGES.CONTRACTS' },
+    '/app/contract-templates': { route: '/app/contract-templates', requiredStores: ['userprofile.initLoadingState'], customMessage: 'LOADER.MESSAGES.TEMPLATES' },
+    '/app/facturation':        { route: '/app/facturation',        requiredStores: ['userprofile.initLoadingState'], customMessage: 'LOADER.MESSAGES.BILLING' },
+    '/app/portefeuille':       { route: '/app/portefeuille',       requiredStores: ['userprofile.initLoadingState'], customMessage: 'LOADER.MESSAGES.WALLET' },
+    '/app/profile':            { route: '/app/profile',            requiredStores: ['userprofile.initLoadingState'], customMessage: 'LOADER.MESSAGES.PROFILE' },
+    '/app/assign-location':    { route: '/app/assign-location',    requiredStores: ['userprofile.initLoadingState', 'properties.initLoadingState'], customMessage: 'LOADER.MESSAGES.DEFAULT' },
+    '/app/welcome':            { route: '/app/welcome',            requiredStores: ['userprofile.initLoadingState'], customMessage: 'LOADER.MESSAGES.WELCOME' },
+    '/admin':                  { route: '/admin',                  requiredStores: ['userprofile.initLoadingState'], customMessage: 'LOADER.MESSAGES.ADMIN' },
     // `/search` : aucun store à attendre. `PublicDataResolver` dispatche
     // `FetchCountries()` puis retourne `of(true)` immédiatement — la navigation
     // ne bloque jamais — et la page possède déjà son propre état de chargement
     // (`SearchState.selectStateLoading` + `isLoading`/`isLoadingMore`).
     // Afficher l'overlay ici couvrait une page déjà interactive, pendant au
     // pire 6 s si `countries` était en échec. → pas d'overlay.
-    '/search':                 { route: '/search',                 requiredStores: [],                             customMessage: '', minLoadingTime: 0 },
-    '/auth':                   { route: '/auth',                   requiredStores: [],                              customMessage: '',                                minLoadingTime: 0 },
-    '/payment':                { route: '/payment',                requiredStores: [],                              customMessage: '',                                minLoadingTime: 0 },
+    '/search':                 { route: '/search',                 requiredStores: [],                             customMessage: '' },
+    '/auth':                   { route: '/auth',                   requiredStores: [],                              customMessage: '' },
+    '/payment':                { route: '/payment',                requiredStores: [],                              customMessage: '' },
   };
 
   constructor(
@@ -100,7 +103,6 @@ private _overlayVisible = new BehaviorSubject<boolean>(false);
     this.cancelSub();
     clearTimeout(this.hideTimer);
     this.hideTimer = null;
-    this.loadingStartTime = Date.now();
 
     const config = this.findConfig(url);
     // Routes sans stores (auth, payment) → pas d'overlay, pas de budget.
@@ -110,11 +112,20 @@ private _overlayVisible = new BehaviorSubject<boolean>(false);
       // Le budget est armé dès NavigationStart : le temps passé dans les
       // resolvers compte dans la durée totale de l'overlay.
       this.armSafetyTimer();
-      this.show(config.customMessage || 'Chargement…', 0);
+      this.show(config.customMessage || 'LOADER.MESSAGES.DEFAULT', 0);
+      return;
     }
+
+    // Pages publiques, connexion et paiement : le loader ne couvre que le
+    // chargement du code de la page, s'il se fait sentir.
+    clearTimeout(this.slowPageTimer);
+    if (/^\/([a-z]{2}\/)?(app|admin)(\/|\?|#|$)/.test(url)) return;
+    this.slowPageTimer = setTimeout(() => this.show('LOADER.MESSAGES.DEFAULT', 0), SLOW_PAGE_DELAY_MS);
   }
 
   private onEnd(url: string): void {
+    clearTimeout(this.slowPageTimer);
+
     const config = this.findConfig(url);
 
     if (!config || config.requiredStores.length === 0) {
@@ -132,7 +143,7 @@ private _overlayVisible = new BehaviorSubject<boolean>(false);
     // Un resolver a lancé une requête pendant la navigation alors que tout
     // semblait prêt au démarrage : on affiche maintenant, avant d'attendre.
     if (!this._overlayVisible.value) {
-      this.show(config.customMessage || 'Chargement…', 0);
+      this.show(config.customMessage || 'LOADER.MESSAGES.DEFAULT', 0);
     }
 
     // Garantie qu'un budget existe dès qu'on va attendre — couvre le premier
@@ -263,6 +274,7 @@ private _overlayVisible = new BehaviorSubject<boolean>(false);
   }
 
   private hide(): void {
+    clearTimeout(this.slowPageTimer);
     clearTimeout(this.hideTimer);
     this.hideTimer = null;
     this._overlayVisible.next(false);
@@ -292,7 +304,7 @@ private _overlayVisible = new BehaviorSubject<boolean>(false);
     }
 
     if (clean.startsWith('/app/')) {
-      return { route: clean, requiredStores: ['userprofile.initLoadingState'], customMessage: 'Chargement…', minLoadingTime: 0 };
+      return { route: clean, requiredStores: ['userprofile.initLoadingState'], customMessage: 'LOADER.MESSAGES.DEFAULT' };
     }
     return null;
   }

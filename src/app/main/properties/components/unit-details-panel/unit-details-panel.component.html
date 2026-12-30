@@ -173,8 +173,9 @@
                 <p class="text-lg text-carbon-secondary">{{ getRoomTypeLabel() }}</p>
               </div>
               <div class="text-right">
-                <div class="text-3xl font-bold text-custom-primary">{{ formatPrice(room?.price || 0) }}</div>
+                <div class="text-3xl font-bold text-custom-primary">{{ formatPrice(monthlyRent) }}</div>
                 <div class="text-sm text-carbon-secondary">{{ 'PROPERTY_DETAILS.UNIT_CARD.PER_MONTH' | translate }}</div>
+                <app-upcoming-rent [lease]="unitData?.location"></app-upcoming-rent>
               </div>
             </div>
 
@@ -573,7 +574,7 @@
                   </div>
                   <div class="flex items-center justify-between py-2 border-b border-carbon-subtle">
                     <span class="text-sm text-carbon-secondary">{{ 'UNIT_DETAILS_PANEL.MONTHLY_RENT' | translate }}</span>
-                    <span class="text-sm font-bold text-custom-primary">{{ formatPrice(room?.price || 0) }}</span>
+                    <span class="text-sm font-bold text-custom-primary">{{ formatPrice(monthlyRent) }}</span>
                   </div>
                   <div class="flex items-center justify-between py-2">
                     <span class="text-sm text-carbon-secondary">{{ 'UNIT_DETAILS_PANEL.DEPOSIT' | translate }}</span>
@@ -655,7 +656,7 @@
               <div class="bg-carbon-layer-01 rounded-lg p-4 mb-6">
                 <div class="grid grid-cols-2 gap-4 text-sm">
                   <div class="text-center">
-                    <div class="font-semibold text-custom-primary">{{ formatPrice(room?.price || 0) }}</div>
+                    <div class="font-semibold text-custom-primary">{{ formatPrice(monthlyRent) }}</div>
                     <div class="text-carbon-secondary">{{ 'PROPERTY_DETAILS.UNIT_DETAILS.MONTHLY_RENT' | translate }}</div>
                   </div>
                   <div class="text-center">

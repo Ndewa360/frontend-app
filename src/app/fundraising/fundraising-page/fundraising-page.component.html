@@ -49,27 +49,7 @@
             <div class="text-base sm:text-lg opacity-90 font-medium">{{ 'FUNDRAISING.HERO.FUNDING_GOAL' | translate }}</div>
           </div>
           
-          <div class="lg:col-span-2">
-            <div class="mb-4">
-              <div class="flex justify-between items-center mb-3">
-                <span class="text-sm font-semibold text-white/90">{{ 'FUNDRAISING.HERO.PROGRESS' | translate }}</span>
-                <span class="text-sm font-bold bg-white/20 px-3 py-1 rounded-full">{{ progressPercentage.toFixed(1) }}%</span>
-              </div>
-              <div class="w-full bg-white/25 rounded-full h-4 overflow-hidden shadow-inner">
-                <div class="bg-gradient-to-r from-green-400 via-emerald-500 to-teal-400 h-full rounded-full progress-animated shadow-lg animate-pulse" 
-                     [style.width.%]="progressPercentage"></div>
-              </div>
-            </div>
-            
-            <div class="flex justify-between text-sm">
-              <span *ngIf="campaignStats" class="opacity-90 flex items-center">
-                <i class="fas fa-users mr-2 text-yellow-200"></i>{{ campaignStats.donorsCount }} {{ 'FUNDRAISING.HERO.DONORS' | translate }}
-              </span>
-              <span *ngIf="campaignStats && currentAmount > 0" class="font-semibold text-green-200 flex items-center">
-                <i class="fas fa-coins mr-2"></i>{{ formatCurrency(currentAmount) }} {{ 'FUNDRAISING.HERO.COLLECTED' | translate }}
-              </span>
-            </div>
-          </div>
+          <p class="lg:col-span-2 text-base sm:text-lg text-white/90">{{ 'FUNDRAISING.HERO.GOAL_NOTE' | translate }}</p>
         </div>
       </div>
     </div>
@@ -747,21 +727,6 @@
         </div>
       </div>
       
-      <!-- Statistiques d'engagement -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12 fade-in-on-scroll">
-        <div class="text-center">
-          <div class="text-3xl sm:text-4xl font-bold text-yellow-200 mb-2 animate-bounce">2,500+</div>
-          <div class="text-base sm:text-lg opacity-90">{{ 'FUNDRAISING.NEWSLETTER.STATS.SUBSCRIBERS' | translate }}</div>
-        </div>
-        <div class="text-center">
-          <div class="text-3xl sm:text-4xl font-bold text-yellow-200 mb-2 animate-bounce">95%</div>
-          <div class="text-base sm:text-lg opacity-90">{{ 'FUNDRAISING.NEWSLETTER.STATS.OPEN_RATE' | translate }}</div>
-        </div>
-        <div class="text-center">
-          <div class="text-3xl sm:text-4xl font-bold text-yellow-200 mb-2 animate-bounce">{{ 'FUNDRAISING.NEWSLETTER.STATS.WEEKLY' | translate }}</div>
-          <div class="text-base sm:text-lg opacity-90">{{ 'FUNDRAISING.NEWSLETTER.STATS.FREQUENCY' | translate }}</div>
-        </div>
-      </div>
     </div>
   </div>
 </section>
@@ -785,11 +750,11 @@
         {{ 'FUNDRAISING.CTA.SUBTITLE' | translate }}
       </p>
       <div class="flex flex-col sm:flex-row gap-6 justify-center">
-        <button class="group bg-white text-orange-600 px-8 py-4 rounded-2xl font-bold text-lg hover:bg-yellow-200 hover:text-orange-800 transition-all duration-300 transform hover:scale-105 shadow-xl">
+        <button type="button" (click)="scrollToDonation()" class="group bg-white text-orange-600 px-8 py-4 rounded-2xl font-bold text-lg hover:bg-yellow-200 hover:text-orange-800 transition-all duration-300 transform hover:scale-105 shadow-xl">
           <i class="fas fa-heart mr-2 group-hover:text-red-500 transition-colors"></i>
           {{ 'FUNDRAISING.CTA.DONATE_BUTTON' | translate }}
         </button>
-        <button class="group border-2 border-white text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-white hover:text-orange-600 transition-all duration-300 transform hover:scale-105">
+        <button type="button" (click)="shareCampaign()" class="group border-2 border-white text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-white hover:text-orange-600 transition-all duration-300 transform hover:scale-105">
           <i class="fas fa-share-alt mr-2"></i>
           {{ 'FUNDRAISING.CTA.SHARE_BUTTON' | translate }}
         </button>

@@ -123,7 +123,7 @@ export class UserProfileState {
             catchError((error) => {
                 ctx.patchState({
                     loadingUserProfile: false,
-                    lastError: error?.error?.message || "Erreur de connexion"
+                    lastError: error?.error?.message || this._translateService.instant('APP_ERRORS.LOGIN')
                 });
                 return throwError(() => error);
             })
@@ -154,7 +154,7 @@ export class UserProfileState {
             catchError((error) => {
                 ctx.patchState({
                     loadingUserProfile: false,
-                    lastError: error?.error?.message || 'Erreur de connexion Google'
+                    lastError: error?.error?.message || this._translateService.instant('APP_ERRORS.LOGIN_GOOGLE')
                 });
                 return throwError(() => error);
             })
@@ -213,7 +213,7 @@ export class UserProfileState {
                 }
             }),
             catchError((error) => {
-                const rawMessage = error?.error?.message || 'Erreur lors de la création du compte';
+                const rawMessage = error?.error?.message || this._translateService.instant('APP_ERRORS.ACCOUNT_CREATE');
                 const message = Array.isArray(rawMessage) ? rawMessage[0] : rawMessage;
                 ctx.patchState({
                     loadingUserProfile: false,
@@ -248,7 +248,7 @@ export class UserProfileState {
             catchError((error) => {
                 ctx.patchState({
                     loadingUserProfile: false,
-                    lastError: error?.error?.message || "Erreur lors de la création du compte"
+                    lastError: error?.error?.message || this._translateService.instant('APP_ERRORS.ACCOUNT_CREATE')
                 });
                 return throwError(() => error);
             })
@@ -377,7 +377,7 @@ export class UserProfileState {
             catchError((error) => {
                 ctx.patchState({
                     waitingForUserProfilSaved: false,
-                    lastError: error?.error?.message || "Erreur lors de la mise à jour du profil"
+                    lastError: error?.error?.message || this._translateService.instant('APP_ERRORS.PROFILE_UPDATE')
                 });
                 let message = error?.error?.message;
                 if (!message) message = this._translateService.instant('NOTIFICATIONS.GENERIC_ERROR_RETRY');
@@ -426,7 +426,7 @@ export class UserProfileState {
                 ctx.patchState({
                     loadingUserProfile: false,
                     initLoadingState: "ERROR",
-                    lastError: error?.error?.message || "Erreur lors du chargement du profil"
+                    lastError: error?.error?.message || this._translateService.instant('APP_ERRORS.PROFILE_LOAD')
                 });
                 
                 // Si erreur 401, rediriger vers la page de connexion avec langue
@@ -480,7 +480,7 @@ export class UserProfileState {
             catchError((error) => {
                 ctx.patchState({
                     waitingForUserProfilSaved: false,
-                    lastError: error?.error?.message || "Erreur lors de la mise à jour de la langue"
+                    lastError: error?.error?.message || this._translateService.instant('APP_ERRORS.LANGUAGE_UPDATE')
                 });
                 this._toastrService.error(this._translateService.instant('NOTIFICATIONS.LANGUAGE_UPDATE_ERROR'), 'Ndewa360°');
                 return throwError(() => error);
@@ -517,7 +517,7 @@ export class UserProfileState {
             catchError((error) => {
                 ctx.patchState({
                     waitingForUserProfilSaved: false,
-                    lastError: error?.error?.message || "Erreur lors de la mise à jour de la devise"
+                    lastError: error?.error?.message || this._translateService.instant('APP_ERRORS.CURRENCY_UPDATE')
                 });
                 this._toastrService.error(this._translateService.instant('NOTIFICATIONS.CURRENCY_UPDATE_ERROR'), 'Ndewa360°');
                 return throwError(() => error);
@@ -554,7 +554,7 @@ export class UserProfileState {
             catchError((error) => {
                 ctx.patchState({
                     waitingForUserProfilSaved: false,
-                    lastError: error?.error?.message || "Erreur lors de la mise à jour des préférences"
+                    lastError: error?.error?.message || this._translateService.instant('APP_ERRORS.PREFERENCES_UPDATE')
                 });
                 this._toastrService.error(this._translateService.instant('NOTIFICATIONS.LOCALIZATION_UPDATE_ERROR'), 'Ndewa360°');
                 return throwError(() => error);
@@ -581,7 +581,7 @@ export class UserProfileState {
             }),
             catchError((error) => {
                 ctx.patchState({ loadingUserProfile: false, lastError: error?.error?.message });
-                this._toastrService.error(error?.error?.message || 'Erreur lors de la suppression du compte.', 'Ndewa360°');
+                this._toastrService.error(error?.error?.message || this._translateService.instant('APP_ERRORS.ACCOUNT_DELETE'), 'Ndewa360°');
                 return throwError(() => error);
             })
         );
@@ -651,7 +651,7 @@ export class UserProfileState {
                 ctx.patchState({
                     loadingUserProfile: false,
                     initLoadingState: "ERROR",
-                    lastError: error?.error?.message || "Erreur lors du chargement du profil"
+                    lastError: error?.error?.message || this._translateService.instant('APP_ERRORS.PROFILE_LOAD')
                 });
 
                 // Redirection conditionnelle selon le paramètre

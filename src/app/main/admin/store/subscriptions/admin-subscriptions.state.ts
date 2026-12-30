@@ -110,7 +110,7 @@ export class AdminSubscriptionsState {
       catchError((error) => {
         ctx.patchState({
           loading: false,
-          error: error.message || 'Erreur lors du chargement des souscriptions'
+          error: error.message || this.translateService.instant('APP_ERRORS.SUBSCRIPTIONS_LOAD')
         });
         this.toastrService.error(this.translateService.instant('ADMIN.TOASTS.SUBSCRIPTIONS_LOAD_FAILED'));
         return throwError(error);
@@ -126,7 +126,7 @@ export class AdminSubscriptionsState {
       }),
       catchError((error) => {
         ctx.patchState({
-          error: error.message || 'Erreur lors du chargement des statistiques'
+          error: error.message || this.translateService.instant('APP_ERRORS.STATS_LOAD')
         });
         return throwError(error);
       })

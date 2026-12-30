@@ -1,3 +1,4 @@
+import { TranslateService } from '@ngx-translate/core';
 import { Component, OnInit, Input, Output, EventEmitter, Inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser, NgIf, NgFor } from '@angular/common';
 import { Router } from '@angular/router';
@@ -46,6 +47,7 @@ export class SmartNotificationsComponent extends BaseComponent implements OnInit
   ];
 
   constructor(
+    private translate: TranslateService,
     private notificationManager: NotificationManagerService,
     private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object
@@ -164,15 +166,9 @@ export class SmartNotificationsComponent extends BaseComponent implements OnInit
     }
   }
 
-  toggleReadStatus(notification: SmartNotification, event: Event): void {
+  markAsRead(notification: SmartNotification, event: Event): void {
     event.stopPropagation();
-    
-    if (notification.isRead) {
-      // Marquer comme non lu (fonctionnalité à implémenter dans le service)
-      // this.notificationManager.markAsUnread(notification.id);
-    } else {
-      this.notificationManager.markAsRead(notification.id);
-    }
+    this.notificationManager.markAsRead(notification.id);
   }
 
   removeNotification(notification: SmartNotification, event: Event): void {
@@ -258,7 +254,7 @@ export class SmartNotificationsComponent extends BaseComponent implements OnInit
 
   getEmptyStateMessage(): string {
     if (this.activeFilter === 'all') {
-      return 'Vous n\'avez aucune notification pour le moment.';
+      return this.translate.instant('APP_ERRORS.NO_NOTIFICATION');
     }
     
     const filterLabel = this.quickFilters.find(f => f.type === this.activeFilter)?.label || '';

@@ -1,9 +1,10 @@
+import { adjustForInitialBalance, anniversaryDate, coveredMonths, leaseRentSchedule, rentAt } from 'src/app/shared/utils/lease-rent';
 import { Component, Inject, OnInit } from '@angular/core';
 import { escapeHtml } from 'src/app/shared/utils/html-escape';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { LocationPaymentType } from 'src/app/shared/store';
+import { LocationModel, LocationPaymentType } from 'src/app/shared/store';
 import { LocationPaymentService } from 'src/app/shared/store/payment-location/location-payment.service';
 import { NgIf } from '@angular/common';
 
@@ -35,12 +36,7 @@ export interface PaymentReceiptData {
   } | null;
   propertyName?: string;
   /** Contrat de location pour calculer la période exacte */
-  location?: {
-    startedAt?: Date | string;
-    createdAt?: Date | string;
-    isKnowExactDateEntry?: boolean;
-    endedAt?: Date | string;
-  } | null;
+  location?: LocationModel | null;
   /** Tous les paiements du locataire dans cette chambre (pour calculer les mois déjà couverts) */
   allPayments?: Array<{ _id?: string; locationPaymentPrice: number; datePayment: Date | string }> | null;
 }
@@ -121,60 +117,46 @@ export class PaymentReceiptModalComponent implements OnInit {
    * - anniversaryDate pour éviter le débordement JS sur les mois courts (28/29/30 jours)
    */
   getPeriodLabel(): string {
-    const monthlyRent = this.data.room?.price || 0;
-    const payments    = this.data.allPayments || [];
-
-    // Date d'entrée depuis le contrat — jamais depuis datePayment
     const loc = this.data.location;
-    if (!loc?.startedAt || !monthlyRent) {
+    const rent = leaseRentSchedule(loc, this.data.room);
+    if (!loc?.startedAt || !rentAt(rent, new Date())) {
       return new Date(this.data.payment.datePayment)
         .toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
     }
+    // Date d'entrée depuis le contrat — jamais depuis datePayment
     const entryDate = new Date(loc.startedAt);
-
-    // Ajustement état financier initial (cohérent avec projectPaymentsOnYear)
-    const initialState = (loc as any).initialFinancialState;
-    const initialSolde = (loc as any).initialSolde || 0;
-    const adjust = (amount: number) => {
-      if (initialState === 'AVEC_ARRIERE') return Math.max(0, amount - initialSolde);
-      if (initialState === 'EN_AVANCE')    return amount + initialSolde;
-      return amount;
-    };
 
     // Total payé AVANT ce paiement
     const refTime = new Date(this.data.payment.datePayment).getTime();
     const refId   = this.data.payment._id;
-    const totalAvant = payments
+    const totalAvant = this.rentPayments()
       .filter(p => {
         const t = new Date(p.datePayment).getTime();
         return t < refTime || (t === refTime && p._id !== refId);
       })
       .reduce((s, p) => s + (p.locationPaymentPrice || 0), 0);
 
-    // floor : mois entiers couverts avant et après ce paiement
-    const moisAvant  = Math.floor(adjust(totalAvant) / monthlyRent);
-    const moisApres  = Math.floor(adjust(totalAvant + this.data.payment.locationPaymentPrice) / monthlyRent);
+    // Mois entiers couverts avant et après ce paiement, chacun à son loyer
+    const moisAvant = coveredMonths(entryDate, rent, adjustForInitialBalance(loc, totalAvant));
+    const moisApres = coveredMonths(
+      entryDate, rent, adjustForInitialBalance(loc, totalAvant + this.data.payment.locationPaymentPrice)
+    );
 
     if (moisApres <= moisAvant) {
       // Paiement partiel qui ne complète pas encore un mois entier
       return 'Paiement partiel (mois non encore couvert)';
     }
 
-    // anniversaryDate : gère les mois courts (28/29/30 jours) sans débordement JS
-    const anniversaryDate = (offset: number): Date => {
-      const targetMonth = entryDate.getMonth() + offset;
-      const targetYear  = entryDate.getFullYear();
-      const lastDay     = new Date(targetYear, targetMonth + 1, 0).getDate();
-      const day         = Math.min(entryDate.getDate(), lastDay);
-      return new Date(targetYear, targetMonth, day, 0, 0, 0, 0);
-    };
-
-    const debutCouverture  = anniversaryDate(moisAvant);
-    const endOfLastCovered = anniversaryDate(moisApres);
-    const finCouverture    = new Date(endOfLastCovered.getTime() - 1);
+    const debutCouverture = anniversaryDate(entryDate, moisAvant);
+    const finCouverture   = new Date(anniversaryDate(entryDate, moisApres).getTime() - 1);
 
     const fmt = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
     return `${fmt(debutCouverture)} au ${fmt(finCouverture)}`;
+  }
+
+  /** Paiements de loyer du bail : la caution ne couvre aucun mois. */
+  private rentPayments(): any[] {
+    return (this.data.allPayments || []).filter((p: any) => p.paymentLocationType !== LocationPaymentType.CAUTION);
   }
 
   /**
@@ -182,33 +164,20 @@ export class PaymentReceiptModalComponent implements OnInit {
    * Même logique que le backend (projectPaymentsOnYear via floor).
    */
   getTenantStatusLabel(): string {
-    const monthlyRent = this.data.room?.price || 0;
-    const loc         = this.data.location as any;
-    if (!loc?.startedAt || !monthlyRent) return '';
+    const loc  = this.data.location;
+    const rent = leaseRentSchedule(loc, this.data.room);
+    if (!loc?.startedAt || !rentAt(rent, new Date())) return '';
 
-    const entryDate    = new Date(loc.startedAt);
-    const payments     = this.data.allPayments || [];
-    const totalPaye    = payments.reduce((s, p) => s + (p.locationPaymentPrice || 0), 0);
-    const initialState = loc.initialFinancialState;
-    const initialSolde = loc.initialSolde || 0;
-
-    // Ajustement
-    let adjusted = totalPaye;
-    if (initialState === 'AVEC_ARRIERE') adjusted = Math.max(0, adjusted - initialSolde);
-    else if (initialState === 'EN_AVANCE') adjusted += initialSolde;
-
-    const fullMonthsCovered = Math.floor(adjusted / monthlyRent);
+    const entryDate = new Date(loc.startedAt);
+    const totalPaye = this.rentPayments().reduce((s, p) => s + (p.locationPaymentPrice || 0), 0);
+    const adjusted  = adjustForInitialBalance(loc, totalPaye);
+    const fullMonthsCovered = coveredMonths(entryDate, rent, adjusted);
 
     // Mois dus depuis l'entrée jusqu'à aujourd'hui (règle d'anniversaire)
-    const anniversaryDate = (offset: number): Date => {
-      const targetMonth = entryDate.getMonth() + offset;
-      const lastDay     = new Date(entryDate.getFullYear(), targetMonth + 1, 0).getDate();
-      return new Date(entryDate.getFullYear(), targetMonth, Math.min(entryDate.getDate(), lastDay), 0, 0, 0, 0);
-    };
     const now = new Date();
     let monthsDue = 0;
     for (let offset = 0; ; offset++) {
-      const d = anniversaryDate(offset);
+      const d = anniversaryDate(entryDate, offset);
       if (d > now) break;
       monthsDue++;
       if (offset > 600) break; // sécurité

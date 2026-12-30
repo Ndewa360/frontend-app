@@ -146,9 +146,7 @@
       <!-- Onglet Unités locatives -->
       <div *ngIf="activeTab === 'units'" class="tab-panel">
         <app-property-units-list
-          [propertyId]="propertyId"
-          (unitAction)="onUnitAction($event)"
-          (addUnit)="onAddUnit()">
+          [propertyId]="propertyId">
         </app-property-units-list>
       </div>
 
@@ -220,24 +218,3 @@
     </div>
   </div>
 </div>
-
-<!-- Actions flottantes (optionnel) -->
-<!-- <div class="floating-actions fixed bottom-6 right-6 z-50">
-  <div class="flex flex-col space-y-3"> -->
-    <!-- Bouton d'actualisation -->
-    <!-- <button ibmButton="ghost" 
-            size="lg"
-            (click)="refreshData()"
-            class="rounded-full shadow-lg bg-white border border-gray-200 hover:shadow-xl transition-shadow">
-      <youpez-ibm-icon iconName="refresh" iconSize="20"></youpez-ibm-icon>
-    </button> -->
-    
-    <!-- Bouton d'export -->
-    <!-- <button ibmButton="secondary" 
-            size="lg"
-            (click)="exportData('pdf')"
-            class="rounded-full shadow-lg hover:shadow-xl transition-shadow">
-      <youpez-ibm-icon iconName="download" iconSize="20"></youpez-ibm-icon>
-    </button>
-  </div>
-</div> -->
