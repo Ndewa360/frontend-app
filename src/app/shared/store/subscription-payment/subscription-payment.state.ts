@@ -68,7 +68,7 @@ export class SubscriptionPaymentState {
       catchError((error: any) => {
         ctx.patchState({
           stripeLoading: false,
-          stripeError: error.error?.message || 'Erreur lors de l\'initiation du paiement',
+          stripeError: error.error?.message || this.translateService.instant('APP_ERRORS.PAYMENT_INIT'),
         });
         this.toastrService.error(error.error?.message || this.translateService.instant('NOTIFICATIONS.STRIPE_SESSION_ERROR'), 'Ndewa360°');
         return throwError(error);

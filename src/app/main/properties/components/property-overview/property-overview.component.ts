@@ -1,3 +1,4 @@
+import { withLeaseRents } from 'src/app/shared/utils/lease-rent';
 import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges } from '@angular/core';
 import { PropertyModel, RoomModel, LocataireModel, LocationModel } from 'src/app/shared/store';
 import { PropertyMetrics, FinancialSummary, PropertyMetricsService } from '../../services/property-metrics.service';
@@ -32,6 +33,9 @@ export class PropertyOverviewComponent implements OnInit, OnChanges {
   propertyAmenities: string[] = [];
   importantDates: any = null;
 
+  /** Unités au loyer réellement dû par leur locataire. */
+  private leasedUnits: RoomModel[] = [];
+
   // Propriété Math pour les templates
   Math = Math;
 
@@ -43,11 +47,13 @@ export class PropertyOverviewComponent implements OnInit, OnChanges {
   ) { }
 
   ngOnInit(): void {
+    this.leasedUnits = withLeaseRents(this.units, this.locations);
     this.initializeData();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['property'] || changes['units'] || changes['tenants'] || changes['history']) {
+    this.leasedUnits = withLeaseRents(this.units, this.locations);
+    if (changes['property'] || changes['units'] || changes['locations'] || changes['tenants'] || changes['history']) {
       this.initializeData();
     }
   }
@@ -56,7 +62,7 @@ export class PropertyOverviewComponent implements OnInit, OnChanges {
     if (!this.property) return;
 
     // Calculer les métriques directement
-    this.metrics=this.propertyMetricsService.calculatePropertyMetrics(this.property,this.units,this.tenants,[],this.history);
+    this.metrics=this.propertyMetricsService.calculatePropertyMetrics(this.property,this.leasedUnits,this.tenants,[],this.history);
 
     // Calculer le résumé financier
     this.financialSummary=this.propertyMetricsService.calculateFinancialSummary(this.metrics);
@@ -202,7 +208,7 @@ export class PropertyOverviewComponent implements OnInit, OnChanges {
   }
 
   getSecurityDeposits(): number {
-    return this.propertyMetricsService.getSecurityDeposits(this.tenants,this.units);
+    return this.propertyMetricsService.getSecurityDeposits(this.tenants,this.leasedUnits);
   }
 
   getMonthlyExpenses(): number {
@@ -278,7 +284,7 @@ export class PropertyOverviewComponent implements OnInit, OnChanges {
 
   // Nouvelles méthodes pour des données réelles et non redondantes
   getActualMonthlyRevenue(): number {
-    return this.propertyMetricsService.getActualMonthlyRevenue(this.units);
+    return this.propertyMetricsService.getActualMonthlyRevenue(this.leasedUnits);
   }
 
   getRevenueGrowth(): number {
@@ -353,15 +359,15 @@ export class PropertyOverviewComponent implements OnInit, OnChanges {
 
   // Méthodes pour les données financières réelles (non redondantes)
   getActualMonthlyExpenses(): number {
-    return this.propertyMetricsService.getActualMonthlyExpenses(this.property,this.units);
+    return this.propertyMetricsService.getActualMonthlyExpenses(this.property,this.leasedUnits);
   }
 
   getActualManagementFees(): number {
-    return this.propertyMetricsService.getActualManagementFees(this.units);
+    return this.propertyMetricsService.getActualManagementFees(this.leasedUnits);
   }
 
   getActualNetProfit(): number {
-    return this.propertyMetricsService.getActualNetProfit(this.property,this.units);
+    return this.propertyMetricsService.getActualNetProfit(this.property,this.leasedUnits);
   }
 
   getRentRange(){
@@ -517,45 +523,6 @@ export class PropertyOverviewComponent implements OnInit, OnChanges {
   // Méthode pour gérer les erreurs d'images
   onImageError(event: any): void {
     event.target.src = 'assets/images/properties/property-placeholder-1.svg';
-  }
-
-  getQuickActions(): Array<{
-    label: string;
-    icon: string;
-    action: string;
-    color: string;
-    description: string;
-  }> {
-    return [
-      {
-        label: 'Ajouter unité',
-        icon: 'add',
-        action: 'add_unit',
-        color: 'primary',
-        description: 'Créer une nouvelle unité locative'
-      },
-      {
-        label: 'Nouveau locataire',
-        icon: 'userAdd',
-        action: 'add_tenant',
-        color: 'secondary',
-        description: 'Enregistrer un nouveau locataire'
-      },
-      {
-        label: 'Rapport financier',
-        icon: 'document',
-        action: 'financial_report',
-        color: 'tertiary',
-        description: 'Générer un rapport détaillé'
-      },
-      {
-        label: 'Planifier maintenance',
-        icon: 'calendar',
-        action: 'schedule_maintenance',
-        color: 'ghost',
-        description: 'Programmer des travaux'
-      }
-    ];
   }
 
   onEditProperty()

@@ -102,7 +102,7 @@ export class PropertyFinancialManagerService {
     const roomDetails: RoomFinancialDetail[] = rooms.map((roomData: any) => ({
       roomId:        roomData.room._id,
       roomCode:      roomData.room.code,
-      monthlyRent:   roomData.room.price,
+      monthlyRent:   roomData.rent || roomData.room.price,
       monthsDue:     roomData.monthsDue,
       totalReceived: roomData.totalReceived,
       expectedAmount: roomData.expectedAmount,

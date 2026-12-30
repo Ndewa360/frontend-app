@@ -1,6 +1,6 @@
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Subject, throwError, timer } from 'rxjs';
 import { retry, takeUntil } from 'rxjs/operators';
@@ -19,20 +19,22 @@ import { LocationPaymentService } from 'src/app/shared/store/payment-location/lo
 import { RealtimeService } from 'src/app/core/realtime';
 import { NgIf, NgClass, NgSwitch, NgSwitchCase, NgFor, UpperCasePipe, SlicePipe, DatePipe, DecimalPipe } from '@angular/common';
 import { isAllowedRedirect } from 'src/app/shared/utils/safe-redirect';
+import { currentRouteLang } from '../../route-lang';
 
 @Component({
   selector: 'app-payment-page',
   templateUrl: './payment-page.component.html',
   styleUrls: ['./payment-page.component.scss'],
   standalone: true,
-  imports: [NgIf, NgClass, NgSwitch, NgSwitchCase, FormsModule, ReactiveFormsModule, NgFor, UpperCasePipe, SlicePipe, DatePipe, DecimalPipe, TranslatePipe]
+  imports: [NgIf, NgClass, NgSwitch, NgSwitchCase, FormsModule, ReactiveFormsModule, NgFor, UpperCasePipe, SlicePipe, DatePipe, DecimalPipe, TranslatePipe, RouterLink]
 })
 export class PaymentPageComponent implements OnInit, OnDestroy {
   trackByFn = trackByFn;
 
 
   private destroy$ = new Subject<void>();
-  private lang = 'fr';
+  readonly currentYear = new Date().getFullYear();
+  lang = 'fr';
 
   token = '';
   paymentDetails: PaymentLinkDetails | null = null;
@@ -98,12 +100,12 @@ export class PaymentPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.lang = this.route.snapshot.paramMap.get('lang') || 'fr';
+    this.lang = currentRouteLang(this.route);
     this.token = this.route.snapshot.paramMap.get('token') || '';
 
     const qp = this.route.snapshot.queryParams;
-    if (qp['payment'] === 'success' && qp['session_id']) {
-      this.handleStripeReturn(qp['session_id']);
+    if (qp['payment'] === 'success') {
+      this.handleStripeReturn();
       return;
     }
     if (qp['payment'] === 'cancelled' && this.token === 'stripe-return') {
@@ -461,7 +463,7 @@ export class PaymentPageComponent implements OnInit, OnDestroy {
 
   // ─── Retour Stripe ────────────────────────────────────────────────────────
 
-  private handleStripeReturn(sessionId: string): void {
+  private handleStripeReturn(): void {
     this.pageLoading = false;
     this.currentStep = 'processing';
     this.paymentStatus = 'processing';

@@ -468,7 +468,7 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
     case EtapeAssistant.SELECTION_TYPE:
       isValid = this.typeForm.valid;
       if (!isValid) {
-        errors.push('Veuillez sélectionner un type d\'assignation');
+        errors.push(this.translate.instant('APP_ERRORS.SELECT_ASSIGNMENT_TYPE'));
       }
       break;
 
@@ -477,17 +477,17 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
       // se charger. On valide uniquement la selection effective.
       isValid = this.locataireForm.valid && !!this.assistantState.configuration.locataireId;
       if (!this.locataireForm.valid) {
-        errors.push('Veuillez selectionner un locataire');
+        errors.push(this.translate.instant('APP_ERRORS.SELECT_TENANT'));
       }
       break;
 
     case EtapeAssistant.SELECTION_CHAMBRE:
       isValid = this.chambreForm.valid && this.roomsList.length > 0;
       if (!this.chambreForm.valid) {
-        errors.push('Veuillez sélectionner une chambre');
+        errors.push(this.translate.instant('APP_ERRORS.SELECT_UNIT'));
       }
       if (this.roomsList.length === 0) {
-        errors.push('Aucune chambre libre disponible');
+        errors.push(this.translate.instant('APP_ERRORS.NO_FREE_UNIT'));
       }
       break;
 
@@ -502,24 +502,24 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
         // Nouveau locataire : date toujours obligatoire
         if (!dateEntree) {
           isValid = false;
-          errors.push('La date d\'entrée est obligatoire pour un nouveau locataire');
+          errors.push(this.translate.instant('APP_ERRORS.ENTRY_DATE_NEW'));
         }
         const montantPercu = this.configFinanciereForm.get('paiementMontant')?.value;
         if (montantPercu === null || montantPercu === undefined || montantPercu < 0) {
           isValid = false;
-          errors.push('Veuillez saisir le montant effectivement perçu (0 ou plus)');
+          errors.push(this.translate.instant('APP_ERRORS.AMOUNT_RECEIVED'));
         }
       } else {
         // Locataire existant : date obligatoire SEULEMENT si la case "date connue" est cochée
         if (dateEntreeConnue === true && !dateEntree) {
           isValid = false;
-          errors.push('La date d\'entrée est obligatoire quand "Je connais la date d\'entrée exacte" est coché');
+          errors.push(this.translate.instant('APP_ERRORS.ENTRY_DATE_KNOWN'));
         }
         // Solde peut être 0, null/undefined seulement invalide
         const soldeActuel = this.configFinanciereForm.get('soldeActuel')?.value;
         if (soldeActuel === null || soldeActuel === undefined) {
           isValid = false;
-          errors.push('Veuillez saisir le solde actuel du locataire');
+          errors.push(this.translate.instant('APP_ERRORS.CURRENT_BALANCE'));
         }
       }
 
@@ -609,8 +609,8 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
         error: (error) => {
           this.assistantState.isLoading = false;
           this.toastr.error(
-            error?.error?.message || 'Erreur lors de la création de l\'assignation',
-            'Erreur'
+            error?.error?.message || this.translate.instant('APP_ERRORS.ASSIGNMENT_CREATE'),
+            'Ndewa360°'
           );
         }
       });
@@ -819,8 +819,8 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
 
       // Afficher l'erreur à l'utilisateur
       this.toastr.error(
-        error.message || 'Impossible de générer les écritures comptables',
-        'Erreur de calcul'
+        error.message || this.translate.instant('APP_ERRORS.ENTRIES_GENERATE'),
+        'Ndewa360°'
       );
     }
   }

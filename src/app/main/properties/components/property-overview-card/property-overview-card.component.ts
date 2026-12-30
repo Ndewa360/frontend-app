@@ -38,7 +38,6 @@ export class PropertyOverviewCardComponent extends BaseComponent implements OnIn
   @Output() propertyViewed = new EventEmitter<PropertyModel>();
   @Output() propertyEdited = new EventEmitter<PropertyModel>();
   @Output() favoriteToggled = new EventEmitter<PropertyModel>();
-  @Output() quickActionClicked = new EventEmitter<PropertyModel>();
 
   hasAlerts: boolean = false;
 
@@ -138,10 +137,6 @@ export class PropertyOverviewCardComponent extends BaseComponent implements OnIn
 
   toggleFavorite(): void {
     this.favoriteToggled.emit(this.property);
-  }
-
-  quickAction(): void {
-    this.quickActionClicked.emit(this.property);
   }
 
   getStatusLabel(): string {

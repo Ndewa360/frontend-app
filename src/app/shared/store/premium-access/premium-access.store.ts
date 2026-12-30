@@ -1,3 +1,4 @@
+import { TranslateService } from '@ngx-translate/core';
 import { Action, Selector, State, StateContext } from '@ngxs/store';
 import { Injectable } from '@angular/core';
 import { catchError, tap } from 'rxjs/operators';
@@ -22,7 +23,7 @@ const defaults: PremiumAccessStateModel = {
 @Injectable()
 export class PremiumAccessState {
 
-  constructor(private premiumAccessService: PremiumAccessService) {}
+  constructor(private translate: TranslateService, private premiumAccessService: PremiumAccessService) {}
 
   // ─── Sélecteurs ────────────────────────────────────────────────────────────
 
@@ -149,7 +150,7 @@ export class PremiumAccessState {
         // Accès expiré ou inexistant → retirer de la liste active
         ctx.patchState({
           loading: false,
-          error: error.error?.message || 'Accès requis pour voir les informations de ce propriétaire',
+          error: error.error?.message || this.translate.instant('APP_ERRORS.OWNER_ACCESS'),
           activeOwnerIds: current.activeOwnerIds.filter(id => id !== action.ownerId),
         });
         return of(null);
@@ -188,7 +189,7 @@ export class PremiumAccessState {
       catchError((error: any) => {
         ctx.patchState({
           loading: false,
-          error: error.error?.message || 'Erreur lors de la récupération de l\'historique',
+          error: error.error?.message || this.translate.instant('APP_ERRORS.HISTORY_LOAD'),
         });
         return of(null);
       }),

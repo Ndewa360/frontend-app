@@ -4,21 +4,14 @@ import {Inject} from "@angular/core"
 import {BehaviorSubject} from 'rxjs'
 
 import {environment} from "../../environments/environment"
-import {getLightEchartsTheme, getDarkEchartsTheme, appThemes, headerThemes, sideBarThemes} from "../helpers"
+import {appThemes, headerThemes, sideBarThemes} from "../helpers"
 
-// echarts est chargé en différé : les composants `youpez-echarts` ne sont
-// utilisés dans aucun template de l'application (ChartsModule a été retiré de
-// l'arbre de modules). L'import statique de `registerTheme` tirait pourtant
-// toute la lib echarts (~1,5 Mo) dans le bundle critique, car SettingsService
-// est injecté dans AppComponent (racine, chargée en premier). Le chargement
-// différé ne coûte qu'un petit chunk envoyé uniquement si besoin.
-let _echartsModule: Promise<any> | null = null
-const getEchartsModule = (): Promise<any> => {
-  if (!_echartsModule) {
-    _echartsModule = import('echarts/lib/echarts')
-  }
-  return _echartsModule
-}
+// echarts a été entièrement retiré : les composants `youpez-echarts` ne sont
+// utilisés dans aucun template (ChartsModule absent de l'arbre de modules).
+// À chaque démarrage, `loadLightTheme`/`loadDarkTheme` déclenchaient pourtant
+// `import('echarts/lib/echarts')` pour enregistrer des thèmes jamais consommés :
+// ~380 Ko de JS (~110 Ko compressés) téléchargés inutilement sur CHAQUE page,
+// y compris la landing et le paiement. Plus aucun import echarts ici.
 
 const checkClass = (arr: any[], name: any) => {
   return arr.some(el => el.name === name)
@@ -199,7 +192,6 @@ export class SettingsService {
   }
 
   private loadLightTheme() {
-    this.registerEchartsThemes(getDarkEchartsTheme(), getLightEchartsTheme())
     this.removeTheme('app-theme--dark')
     this.removeTheme('dark')
     this.setClass('app-theme--light')
@@ -207,7 +199,6 @@ export class SettingsService {
   }
 
   private loadDarkTheme() {
-    this.registerEchartsThemes(getLightEchartsTheme(), getDarkEchartsTheme())
     this.removeTheme('app-theme--light')
     this.setClass('app-theme--dark')
     // Classe attendue par Tailwind (darkMode: 'class') : active les variantes dark:.
@@ -215,29 +206,43 @@ export class SettingsService {
     this.loadStyle('theme-dark.css')
   }
 
-  private registerEchartsThemes(inverseTheme: any, defaultTheme: any) {
-    getEchartsModule()
-      .then((echarts: any) => {
-        echarts.registerTheme('inverse', inverseTheme)
-        echarts.registerTheme('default', defaultTheme)
-      })
-      .catch(() => {})
-  }
-
   private loadStyle(styleName: string) {
     const head = this.document.getElementsByTagName('head')[0]
-    let themeLink = this.document.getElementById('client-theme') as HTMLLinkElement
+    const themeLink = this.document.getElementById('client-theme') as HTMLLinkElement | null
 
+    // Changement de thème à la volée (panneau d'apparence / profil) : immédiat.
     if (themeLink) {
       themeLink.href = styleName
+      return
     }
-    else {
+
+    // Premier chargement : on diffère l'injection après la première peinture /
+    // l'inactivité du navigateur. Ce CSS legacy (Carbon v10, ~554 Ko / ~40 Ko
+    // compressés) ne doit pas disputer la bande passante aux appels API de
+    // démarrage. La classe de thème est déjà posée sur <html> juste avant, et
+    // les variables de thème clair/sombre vivent déjà dans le bundle global
+    // (`app.themes.scss`), donc pas de flash de thème.
+    const inject = () => {
+      if (this.document.getElementById('client-theme')) return
       const style = this.document.createElement('link')
       style.id = 'client-theme'
       style.type = 'text/css'
       style.rel = 'stylesheet'
-      style.href = `${styleName}`
-      head.prepend(style)
+      style.href = styleName
+      head.appendChild(style)
+    }
+
+    // SSR : pas de bande passante cliente à préserver, injection immédiate
+    // (et on évite de planifier un timer qui retarderait la stabilité du rendu).
+    const w: any = typeof window !== 'undefined' ? window : null
+    if (!w) {
+      inject()
+      return
+    }
+    if (w.requestIdleCallback) {
+      w.requestIdleCallback(inject, { timeout: 1500 })
+    } else {
+      setTimeout(inject, 0)
     }
   }
 }

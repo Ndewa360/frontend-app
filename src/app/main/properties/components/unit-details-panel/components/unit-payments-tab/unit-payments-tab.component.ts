@@ -1,3 +1,4 @@
+import { currentRent } from 'src/app/shared/utils/lease-rent';
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { UnitDetailsData, UnitDetailsService } from '../../../../services/unit-details.service';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -5,7 +6,7 @@ import { NgIf, NgFor } from '@angular/common';
 import { toLocalIsoDate } from 'src/app/shared/utils/local-date';
 
 export interface PaymentAction {
-  type: 'add' | 'view' | 'edit' | 'delete' | 'export' | 'receipt';
+  type: 'add' | 'edit' | 'delete' | 'receipt';
   data?: any;
 }
 
@@ -22,6 +23,10 @@ export class UnitPaymentsTabComponent {
   @Output() paymentAction = new EventEmitter<PaymentAction>();
 
   constructor(private unitDetailsService: UnitDetailsService) {}
+
+  get monthlyRent(): number {
+    return currentRent(this.unitData?.location, this.unitData?.room);
+  }
 
   getFormattedPayments(): any[] {
     if (!this.unitData) return [];
@@ -113,10 +118,6 @@ export class UnitPaymentsTabComponent {
     this.paymentAction.emit({ type: 'receipt', data: payment });
   }
 
-  viewPaymentDetails(payment: any): void {
-    this.paymentAction.emit({ type: 'view', data: payment });
-  }
-
   editPayment(payment: any): void {
     this.paymentAction.emit({ type: 'edit', data: payment });
   }
@@ -140,10 +141,20 @@ export class UnitPaymentsTabComponent {
       payment.transaction.reason || ''
     ]);
 
-    const csvContent = [
-      csvHeaders.join(','),
-      ...csvData.map(row => row.map(cell => `"${cell}"`).join(','))
-    ].join('\n');
+    const escape = (value: any): string => {
+      if (value === null || value === undefined) return '';
+      const text = String(value);
+      return /[",\n\r;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+
+    const csvContent = `\uFEFF${[
+      csvHeaders.map(escape).join(','),
+      ...csvData.map(row => row.map(escape).join(',')),
+      '',
+      [escape('Total encaissé'), escape(this.formatPrice(this.getTotalPayments()))].join(','),
+      [escape('Nombre de paiements'), escape(payments.length)].join(','),
+      [escape('Généré le'), escape(new Date().toLocaleString('fr-FR'))].join(',')
+    ].join('\r\n')}`;
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -154,7 +165,6 @@ export class UnitPaymentsTabComponent {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-
-    this.paymentAction.emit({ type: 'export' });
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }

@@ -89,7 +89,6 @@
     "BACK_TO_SEARCH": "Retour à la page de recherche",
     "OR_SIGN_IN_WITH": "Ou se connectez avec",
     "GOOGLE": "Google",
-    "FACEBOOK": "Facebook",
     "PROFILE_TYPE": "Type de profil",
     "SELECT_PROFILE_TYPE": "Veuillez sélectionner un type de profil",
     "AGENT_REGISTRATION": "Inscription Agent Immobilier",
@@ -537,7 +536,12 @@
       "MISSING_DEPOSITS": "Cautions manquantes",
       "MISSING_DEPOSITS_DESC": "{{count}} unité(s) concernées",
       "MISSING_COUNT": "Manquantes:",
-      "PARTIAL_COUNT": "Partielles:"
+      "PARTIAL_COUNT": "Partielles:",
+      "REQUIRING": "{{count}} unité(s) avec caution requise",
+      "RECEIVED_BREAKDOWN": "{{complete}} complètes · {{partial}} partielles",
+      "TO_REFUND": "À rembourser",
+      "TO_REFUND_DESC": "{{count}} bail(s) terminé(s) avec caution à rembourser",
+      "MISSING_BREAKDOWN": "{{missing}} non payées · {{partial}} partielles"
     },
     "STATUS_LABELS": {
       "EXCELLENT": "Excellent",
@@ -556,7 +560,10 @@
       "PARTIAL": "Partielles",
       "MISSING": "Manquantes",
       "NO_TENANT": "Sans locataire",
-      "SEARCH_PLACEHOLDER": "Code chambre ou nom locataire..."
+      "SEARCH_PLACEHOLDER": "Code chambre ou nom locataire...",
+      "SEARCH_UNIT": "Rechercher une unité...",
+      "BY_STATUS": "Filtrer par statut",
+      "ALL": "Tous"
     },
     "TABLE": {
       "TITLE": "Détail par unité",
@@ -569,17 +576,41 @@
         "RECEIVED_DEPOSIT": "Caution reçue",
         "RATE": "Taux",
         "TENANT": "Locataire",
-        "STATUS": "Statut"
+        "STATUS": "Statut",
+        "DEPOSIT_STATUS": "Statut de la caution"
       },
       "UNIT_ID": "ID:",
       "PER_MONTH": "/ mois",
       "NO_TENANT": "Aucun locataire",
-      "UNIT_FREE": "Unité libre"
+      "UNIT_FREE": "Unité libre",
+      "ENDS_ON": "Fin prévue le {{date}}",
+      "COUNT": "{{count}} unité(s)",
+      "SINCE": "Depuis le {{date}}"
     },
     "EMPTY_STATE": {
       "TITLE": "Aucune caution trouvée",
       "MESSAGE": "Aucune caution ne correspond à vos critères de filtrage.",
-      "RESET_FILTERS": "Réinitialiser les filtres"
+      "RESET_FILTERS": "Réinitialiser les filtres",
+      "NONE": "Aucune unité ne nécessite de caution, ou aucun résultat pour ce filtre."
+    },
+    "HEADER": "Cautions — {{year}}",
+    "HEADER_DESC": "État des cautions versées · remboursables à la fin du bail",
+    "EXPORT": "Exporter",
+    "ALERTS": "Alertes cautions",
+    "LOADING": "Chargement des cautions...",
+    "REFUND": {
+      "TITLE": "Cautions à restituer",
+      "SUBTITLE": "Baux terminés dont la caution n'est pas encore entièrement rendue ou conservée.",
+      "LEASE_END": "Fin du bail",
+      "REMAINING": "Reste à restituer",
+      "RECORD": "Enregistrer la restitution",
+      "REFUNDED": "Montant rendu au locataire",
+      "RETAINED": "Montant conservé (dégâts, impayés)",
+      "DATE": "Date de restitution",
+      "NOTE": "Motif ou remarque",
+      "ERROR_TOTAL": "Le total rendu et conservé doit être supérieur à 0 et ne pas dépasser la caution reçue ({{amount}}).",
+      "SAVED": "Restitution de la caution enregistrée",
+      "FAILED": "La restitution n'a pas pu être enregistrée."
     }
   },
   "FINANCIAL_OVERVIEW": {
@@ -848,13 +879,6 @@
     }
   },
   "PROFILE": {
-    "WHATSAPP_NOTIFICATIONS": {
-      "LABEL": "Recevoir les notifications WhatsApp",
-      "HINT": "Reçus de loyer, résumé mensuel et factures d'abonnement impayées. Envoyés à votre numéro WhatsApp, sinon à votre téléphone. Vous pouvez aussi répondre STOP sur WhatsApp.",
-      "DISABLED": "Vous ne recevrez aucun message WhatsApp de Ndewa360 (emails et notifications de l'application inchangés).",
-      "ON": "Notifications WhatsApp activées",
-      "OFF": "Notifications WhatsApp désactivées"
-    },
     "TITLE": "Profil utilisateur",
     "SUBTITLE": "Gérez vos informations personnelles et préférences",
     "PERSONAL_INFO": "Informations personnelles",
@@ -2397,8 +2421,8 @@
           "TITLE": "30 minutes de prise en main",
           "DESCRIPTION": "Par WhatsApp ou en visio, avec vous et votre proche ou votre gardien."
         },
-        "WHATSAPP_SUMMARY": {
-          "TITLE": "Un résumé WhatsApp chaque mois",
+        "MONTHLY_SUMMARY": {
+          "TITLE": "Un résumé par e-mail chaque mois",
           "DESCRIPTION": "Qui a payé, qui est en retard, ce qui a été encaissé pour vous."
         },
         "ANNUAL_STATEMENT": {
@@ -3252,9 +3276,7 @@
       "TITLE": "Révolutionnons l'immobilier au Cameroun",
       "SUBTITLE": "Aidez-nous à créer la plateforme leader en Afrique pour la gestion immobilière intelligente et la location avec des visites 360° immersives",
       "FUNDING_GOAL": "Objectif de financement",
-      "PROGRESS": "Progression",
-      "DONORS": "donateurs",
-      "COLLECTED": "collectés"
+      "GOAL_NOTE": "Chaque contribution sert directement à faire connaître, développer et héberger la plateforme."
     },
     "VISION": {
       "OUR_VISION": "Notre Vision",
@@ -3287,7 +3309,7 @@
         "DIGITAL_CONTRACTS": "Contrats numériques",
         "DIGITAL_CONTRACTS_DESC": "Génération automatique de contrats de location avec signature électronique et gestion centralisée.",
         "AUTOMATED_BILLING": "Facturation automatisée",
-        "AUTOMATED_BILLING_DESC": "Facturation automatique, envoi email/WhatsApp et synchronisation avec les paiements mobiles.",
+        "AUTOMATED_BILLING_DESC": "Facturation automatique, envoi par e-mail et synchronisation avec les paiements mobiles.",
         "DIRECT_CONTACT": "Contact direct",
         "DIRECT_CONTACT_DESC": "Communication sécurisée entre locataires et propriétaires avec système de vérification intégré."
       }
@@ -3353,9 +3375,9 @@
       "NAME_PLACEHOLDER": "Votre nom",
       "EMAIL_PLACEHOLDER": "votre@email.com",
       "MESSAGE_PLACEHOLDER": "Votre message de soutien...",
-      "DONATE_NOW": "Faire un don maintenant",
-      "PROCESSING": "Traitement...",
-      "SECURITY_NOTE": "🔒 Paiement sécurisé • Reçu fiscal disponible",
+      "DONATE_NOW": "Envoyer ma promesse de don",
+      "PROCESSING": "Envoi...",
+      "SECURITY_NOTE": "Aucun paiement n'est effectué sur cette page : nous vous recontactons par e-mail pour finaliser votre don.",
       "TIERS": {
         "SUPPORTER": "Supporter",
         "SUPPORTER_DESC": "Soutenez notre mission",
@@ -3424,12 +3446,6 @@
         "FINANCIAL_NEWS": "Actualités financières",
         "EVENTS": "Événements",
         "PARTNERSHIPS": "Partenariats"
-      },
-      "STATS": {
-        "SUBSCRIBERS": "Abonnés newsletter",
-        "OPEN_RATE": "Taux d'ouverture",
-        "FREQUENCY": "Fréquence d'envoi",
-        "WEEKLY": "Hebdomadaire"
       }
     },
     "CTA": {
@@ -3442,9 +3458,10 @@
       "SHARE_BUTTON": "Partager la campagne"
     },
     "ALERTS": {
-      "DONATION_SUCCESS": "Merci pour votre don ! Votre contribution fait la différence.",
-      "DONATION_ERROR": "Une erreur s'est produite. Veuillez réessayer.",
-      "NEWSLETTER_SUCCESS": "Merci ! Vous êtes maintenant abonné à notre newsletter."
+      "DONATION_SUCCESS": "Merci ! Votre promesse de don est bien enregistrée. Notre équipe vous recontacte par e-mail pour la suite.",
+      "DONATION_ERROR": "L'envoi n'a pas abouti. Veuillez réessayer.",
+      "NEWSLETTER_SUCCESS": "Merci ! Votre demande d'inscription à la newsletter est bien transmise.",
+      "LINK_COPIED": "Lien de la campagne copié"
     }
   },
   "UNIT_DETAIL": {
@@ -3547,7 +3564,7 @@
     "NOT_MODIFIABLE_OCCUPIED": "Non modifiable (occupée)",
     "PRICE_REQUIRED": "Le prix est obligatoire",
     "PRICE_MIN_ERROR": "Le prix minimum est de 1000 FCFA",
-    "PRICE_MODIFICATION_INFO": "Le prix ne peut pas être modifié tant que l'unité est occupée",
+    "PRICE_MODIFICATION_INFO": "Unité occupée : le locataire garde son loyer actuel ce mois-ci. Le nouveau prix s'appliquera dès le mois prochain.",
     "UNIT_CODE": "Code de l'unité",
     "AUTO_GENERATED": "Généré automatiquement",
     "CODE_PLACEHOLDER": "Sera généré automatiquement",
@@ -3579,7 +3596,8 @@
     "CREATING": "Création...",
     "UPDATING": "Mise à jour...",
     "CREATE_UNIT": "Créer l'unité",
-    "UPDATE_UNIT": "Mettre à jour l'unité"
+    "UPDATE_UNIT": "Mettre à jour l'unité",
+    "UPCOMING_RENT": "Nouveau loyer : {{price}} FCFA à partir de {{month}}"
   },
   "ASSIGNMENT": {
     "ASSIGN_UNIT": "Assigner une unité locative",
@@ -4367,6 +4385,7 @@
       "MULTIMEDIA_GALLERY": "Galerie multimédia",
       "PHOTOS_VIDEOS_TOURS": "Photos, vidéos et visites virtuelles de l'unité",
       "EDIT_GALLERY": "Modifier la galerie",
+      "CONFIRM_DELETE_MEDIA": "Supprimer définitivement ce média ?",
       "PHOTOS": "Photos",
       "VIDEOS": "Vidéos",
       "VIRTUAL_TOURS": "Visites 360°",
@@ -4760,8 +4779,6 @@
     "CONTRACT_NOT_AVAILABLE_PRINT": "Contrat non disponible pour l'impression",
     "PRINT_ERROR": "Erreur lors de l'impression",
     "TENANT_EMAIL_NOT_AVAILABLE": "Adresse email du locataire non disponible",
-    "EMAIL_SENT_SUCCESS": "Email envoyé avec succès",
-    "EMAIL_SUBJECT": "Contrat de location",
     "TEMPLATES_LOADING_ERROR": "Erreur lors du chargement des templates",
     "LOCATION_DATA_MISSING": "Données de location manquantes",
     "CONTRACT_REGENERATED_SUCCESS": "Contrat régénéré avec succès",
@@ -4771,7 +4788,9 @@
     "TEMPLATE_TYPE_CUSTOM": "Personnalisé",
     "TEMPLATE_TYPE_DUPLICATED": "Dupliqué",
     "TEMPLATE_TYPE_UNKNOWN": "Inconnu",
-    "NO_ACTIVE_LOCATION_FOUND": "Aucune location active trouvée pour cette unité"
+    "NO_ACTIVE_LOCATION_FOUND": "Aucune location active trouvée pour cette unité",
+    "EMAIL_SENT_TO": "Contrat envoyé à {{email}}",
+    "EMAIL_SEND_ERROR": "Le contrat n'a pas pu être envoyé. Réessayez dans quelques instants."
   },
   "PAYMENT_MANAGEMENT": {
     "ADD_PAYMENT": "Ajouter un paiement",
@@ -4939,7 +4958,7 @@
       "FEATURE_REMINDERS": "Rappels de paiement",
       "FEATURE_CONTRACTS": "Gestion des contrats",
       "FEATURE_FINANCES": "Suivi de chaque locataire : à jour, en retard, en avance",
-      "FEATURE_WHATSAPP_SUMMARY": "Résumé WhatsApp chaque mois",
+      "FEATURE_MONTHLY_SUMMARY": "Résumé par e-mail chaque mois",
       "FEATURE_OCCUPIED_ONLY": "Seuls les logements occupés comptent",
       "FEATURE_FIXED_PRICE": "Prix fixe de 3 000 à 20 000 FCFA / mois",
       "FEATURE_UNLIMITED_PROPERTIES": "Biens et logements illimités",
@@ -5820,7 +5839,8 @@
     "FOOTER": {
       "TERMS": "Conditions",
       "PRIVACY": "Confidentialité",
-      "SUPPORT": "Support"
+      "SUPPORT": "Support",
+      "RIGHTS": "Tous droits réservés."
     },
     "METHODS": {
       "ORANGE_MONEY": "Orange Money",
@@ -5839,6 +5859,10 @@
       "REFUSED": "Le paiement a été refusé ou annulé.",
       "MISSING_REF": "Référence de paiement manquante. Contactez le support si votre paiement a été débité.",
       "RECEIPT_DOWNLOAD": "Impossible de télécharger le reçu. Réessayez dans quelques instants."
+    },
+    "ERROR_PAGE": {
+      "TITLE": "Le paiement n'a pas abouti",
+      "HELP": "Si le problème persiste, contactez votre propriétaire ou notre support."
     }
   },
   "LOADER": {
@@ -5847,7 +5871,19 @@
     "TIMEOUT_WARNING": "Le chargement prend plus de temps que prévu.",
     "OFFLINE_ERROR": "Connexion internet perdue pendant le chargement.",
     "OFFLINE_WARNING": "Vous êtes hors ligne.",
-    "ONLINE_SUCCESS": "Connexion rétablie."
+    "ONLINE_SUCCESS": "Connexion rétablie.",
+    "MESSAGES": {
+      "DEFAULT": "Chargement…",
+      "PROPERTIES": "Chargement de vos propriétés…",
+      "DETAILS": "Chargement des détails…",
+      "CONTRACTS": "Chargement des contrats…",
+      "TEMPLATES": "Chargement des modèles…",
+      "BILLING": "Chargement de la facturation…",
+      "WALLET": "Chargement du portefeuille…",
+      "PROFILE": "Chargement du profil…",
+      "WELCOME": "Bienvenue sur Ndewa360°…",
+      "ADMIN": "Chargement de l'administration…"
+    }
   },
   "PRICING": {
     "CURRENT_TIER": "Votre palier :",
@@ -6036,5 +6072,220 @@
       "GENERIC": "Une erreur est survenue pendant le chargement. Réessayez dans un instant.",
       "RETRY": "Réessayer"
     }
+  },
+  "AGENT_SPACE": {
+    "LOADING": "Chargement de votre tableau de bord...",
+    "LOAD_ERROR": "Impossible de charger votre tableau de bord.",
+    "DASHBOARD_TITLE": "Tableau de bord agent",
+    "HELLO": "Bonjour",
+    "OVERVIEW": "voici un aperçu de votre activité",
+    "VERIFIED": "Vérifié",
+    "MANAGED_PROPERTIES": "Biens gérés",
+    "UNITS": "Unités",
+    "FREE_UNITS": "Libres",
+    "UNITS_BREAKDOWN": "{{occupied}} occupée(s), {{free}} libre(s)",
+    "OCCUPANCY_RATE": "Taux d'occupation",
+    "MONTHLY_RENTS": "Loyers mensuels",
+    "SEE_ALL": "Voir tous",
+    "DETAILS": "Détails",
+    "QUICK_ACTIONS": "Actions rapides",
+    "MY_PROPERTIES": "Mes biens gérés",
+    "MY_PROPERTIES_DESC": "Consulter les biens et en ajouter",
+    "MY_PROFILE": "Mon profil",
+    "MY_PROFILE_DESC": "Mettre à jour mes informations",
+    "STATS_TITLE": "Mes statistiques",
+    "STATS_SUBTITLE": "Occupation et loyers de chaque bien géré",
+    "PENDING_TITLE": "Validation en cours",
+    "PENDING_TEXT": "Votre profil est en cours de validation par notre équipe. Vous recevrez une notification dès que ce sera terminé.",
+    "BACK_TO_DASHBOARD": "Retour au tableau de bord",
+    "PROPERTY": "Bien",
+    "NO_PROPERTY": "Vous ne gérez encore aucun bien.",
+    "STATUS": {
+      "PENDING": "En attente",
+      "ADMIN_REVIEW": "En cours de vérification",
+      "APPROVED": "Certifié",
+      "REJECTED": "Refusé",
+      "SUSPENDED": "Suspendu"
+    },
+    "REQUEST_TITLE": "Demande en cours de traitement",
+    "REQUEST_TEXT": "Votre demande d'inscription en tant qu'agent immobilier est en cours d'examen par notre équipe.",
+    "AGENCY": "Agence :",
+    "STATUS_LABEL": "Statut :",
+    "SUBMITTED_ON": "Soumis le :",
+    "NEXT_STEPS": "Prochaines étapes",
+    "STEP_DOCUMENTS": "Vérification de vos documents",
+    "STEP_IDENTITY": "Validation de votre identité",
+    "STEP_ACTIVITY": "Contrôle de votre activité professionnelle",
+    "DELAY_TITLE": "Délai de traitement",
+    "DELAY_TEXT": "Nous traitons généralement les demandes sous 2 à 3 jours ouvrables.",
+    "EMAIL_WHEN_DONE": "Vous recevrez un e-mail dès que votre demande sera traitée."
+  },
+  "PARK_DASHBOARD": {
+    "REFUND_COUNT": "{{count}} bail(s) terminé(s) — en attente de restitution",
+    "REFUND_NONE": "Aucun bail terminé avec caution à restituer",
+    "DUE_TO_DATE": "Loyers échus en {{year}} à ce jour",
+    "DUE_IN": "Loyers échus en {{year}}",
+    "LEVEL": {
+      "EXCELLENT": "Excellent",
+      "GOOD": "Bon",
+      "FAIR": "Moyen",
+      "POOR": "Faible"
+    },
+    "TITLE": "Tableau de bord financier — Parc immobilier",
+    "SUBTITLE": "Vue consolidée de l'ensemble de vos biens pour {{year}}",
+    "YEAR": "Année",
+    "LOADING": "Chargement des données...",
+    "PERFORMANCE_TITLE": "Performance financière — {{year}}",
+    "PERFORMANCE_SUBTITLE": "Ce que votre parc a encaissé et ce qu'il aurait dû encaisser",
+    "RECEIVED": "Total encaissé",
+    "RECEIVED_IN": "Paiements reçus en {{year}}",
+    "EXPECTED": "Total attendu",
+    "COLLECTION_RATE": "Taux de recouvrement",
+    "COVERED": "Couvert : {{amount}} (paiements depuis l'entrée)",
+    "SHORTFALL": "Manque à gagner",
+    "SHORTFALL_DESC": "Attendu non couvert",
+    "AVERAGE_REVENUE": "Revenu moyen / bien",
+    "OVER_PROPERTIES": "Sur {{count}} bien(s)",
+    "BEST_MONTH": "Meilleur mois",
+    "BEST_MONTH_DESC": "{{amount}} encaissés",
+    "WORST_MONTH": "Mois le plus faible",
+    "WORST_MONTH_DESC": "{{rate}} de recouvrement",
+    "PARK_TITLE": "État du parc immobilier",
+    "PARK_SUBTITLE": "Occupation et exploitation de vos unités",
+    "PROPERTIES": "Biens",
+    "ACTIVE": "{{count}} actifs",
+    "VACANT": "{{count}} vacants",
+    "OCCUPANCY_RATE": "Taux d'occupation",
+    "UNITS_RATIO": "{{occupied}} / {{total}} unités",
+    "FREE_UNITS": "Unités libres",
+    "OF_TOTAL_UNITS": "Sur {{count}} unités au total",
+    "POTENTIAL": "Potentiel annuel non exploité",
+    "POTENTIAL_DESC": "{{count}} unité(s) libre(s) × loyer moyen × 12 mois",
+    "AVERAGE_RENT": "Loyer moyen par unité occupée",
+    "PER_MONTH": "{{amount}} / mois",
+    "TENANTS_TITLE": "Situation des locataires",
+    "TENANTS_SUBTITLE": "Profil global de paiement sur l'ensemble du parc",
+    "ACTIVE_TENANTS": "Total locataires actifs",
+    "UP_TO_DATE": "{{count}} à jour",
+    "AHEAD": "{{count}} en avance",
+    "LATE_TENANTS": "Locataires en retard",
+    "OF_TOTAL": "{{rate}} du total",
+    "ARREARS_TOTAL": "Total arriérés",
+    "ARREARS_DESC": "Dettes cumulées tous biens",
+    "ADVANCES_TOTAL": "Total avances",
+    "ADVANCES_DESC": "Trésorerie anticipée",
+    "DEPOSITS_TITLE": "Cautions",
+    "DEPOSITS_SUBTITLE": "État des garanties sur l'ensemble du parc",
+    "DEPOSITS_RECEIVED": "Total cautions reçues",
+    "DEPOSITS_RECEIVED_DESC": "Garanties encaissées",
+    "DEPOSITS_UNPAID": "Cautions non soldées",
+    "DEPOSITS_UNPAID_DESC": "Unités avec caution absente ou partielle",
+    "DEPOSITS_TO_REFUND": "Cautions à rembourser",
+    "MONTHLY_TITLE": "Évolution mensuelle — {{year}}",
+    "MONTHLY_SUBTITLE": "Projection (mois couverts par le cumul des paiements) et revenus réellement encaissés",
+    "PROJECTION": "Projection",
+    "PROJECTION_DESC": "Mois couverts par le cumul des paiements",
+    "COLLECTED": "Encaissé",
+    "COLLECTED_DESC": "Paiements reçus dans le mois (date réelle)",
+    "COVERAGE_RATE": "Taux de couverture",
+    "COVERAGE_DESC": "Projection / attendu (mois couverts)",
+    "BY_PROPERTY_TITLE": "Performance par bien",
+    "BY_PROPERTY_SUBTITLE": "Cumul des paiements depuis l'entrée de chaque locataire — {{year}}",
+    "SORT_REVENUE": "Par revenus",
+    "SORT_RATE": "Par taux",
+    "SORT_NAME": "Par nom",
+    "PROPERTY": "Bien",
+    "COVERED_HEADER": "Couvert (projection)",
+    "EXPECTED_HEADER": "Attendu",
+    "OCCUPANCY": "Occupation",
+    "ARREARS": "Arriérés",
+    "SHARE": "Part encaissée",
+    "LEVEL_HEADER": "Niveau",
+    "COLLECTED_AMOUNT": "encaissé : {{amount}}",
+    "NO_DATA_YEAR": "Aucune donnée disponible pour {{year}}",
+    "EMPTY_TITLE": "Aucune donnée pour {{year}}",
+    "EMPTY_TEXT": "Aucun paiement enregistré sur votre parc pour cette année."
+  },
+  "STATISTICS_ERRORS": {
+    "PROPERTY": "Erreur lors du chargement des statistiques",
+    "RECAP": "Erreur lors du chargement du récapitulatif",
+    "TENANTS": "Erreur lors du chargement des statistiques des locataires",
+    "TENANT_PAYMENTS": "Erreur lors du chargement des paiements des locataires"
+  },
+  "PROPERTY_DETAILS_ERRORS": {
+    "TENANTS_PDF": "Impossible de générer l'état des locataires.",
+    "UNIT_PDF": "Impossible de générer l'état PDF de cette unité."
+  },
+  "APP_ERRORS": {
+    "CONFIG_LOAD": "Erreur chargement configuration",
+    "SUBSCRIPTIONS_LOAD": "Erreur lors du chargement des souscriptions",
+    "STATS_LOAD": "Erreur lors du chargement des statistiques",
+    "ASSIGNMENT_CREATE": "Erreur lors de la création de l'assignation",
+    "ENTRIES_GENERATE": "Impossible de générer les écritures comptables",
+    "SELECT_ASSIGNMENT_TYPE": "Veuillez sélectionner un type d'assignation",
+    "SELECT_UNIT": "Veuillez sélectionner une chambre",
+    "NO_FREE_UNIT": "Aucune chambre libre disponible",
+    "ENTRY_DATE_NEW": "La date d'entrée est obligatoire pour un nouveau locataire",
+    "AMOUNT_RECEIVED": "Veuillez saisir le montant effectivement perçu (0 ou plus)",
+    "ENTRY_DATE_KNOWN": "La date d'entrée est obligatoire quand \"Je connais la date d'entrée exacte\" est coché",
+    "CURRENT_BALANCE": "Veuillez saisir le solde actuel du locataire",
+    "SELECT_TENANT": "Veuillez sélectionner un locataire",
+    "ASSIGNMENT": "Une erreur est survenue lors de l'assignation",
+    "LEASE_NOT_FOUND": "La location n'a pas pu être trouvée. Veuillez réessayer dans quelques instants.",
+    "UNIT_TAKEN": "Cette chambre n'est plus disponible. Veuillez en choisir une autre.",
+    "TENANT_NOT_FOUND": "Le locataire sélectionné n'a pas été trouvé. Veuillez vérifier votre sélection.",
+    "PROPERTY_NOT_FOUND": "La propriété n'a pas été trouvée. Veuillez actualiser la page.",
+    "TEMPLATE_CONTENT_LOAD": "Impossible de charger le contenu du modèle",
+    "LOADING": "Erreur de chargement",
+    "TEMPLATE_LOAD": "Impossible de charger le modèle de contrat",
+    "UNSAVED": "Vous avez des modifications non sauvegardées. Êtes-vous sûr de vouloir quitter ?",
+    "CONTRACT_REGENERATE": "Erreur lors de la régénération du contrat",
+    "UNEXPECTED": "Une erreur inattendue s'est produite",
+    "ACCESS_UNCONFIRMED": "Accès non confirmé après plusieurs tentatives. Contactez le support.",
+    "ACCESS_CHECK": "Impossible de vérifier votre accès. Veuillez réessayer.",
+    "PDF": "Impossible de générer le PDF. Veuillez réessayer.",
+    "GENERIC": "Une erreur est survenue.",
+    "PAYMENT_SESSION": "Impossible de créer la session de paiement. Vérifiez votre connexion.",
+    "PAYMENT_FREE_UNIT": "Impossible d'ajouter un paiement : cette unité est libre et n'a pas de locataire assigné.",
+    "NO_NOTIFICATION": "Vous n'avez aucune notification pour le moment.",
+    "OWNER_ACCESS": "Accès requis pour voir les informations de ce propriétaire",
+    "HISTORY_LOAD": "Erreur lors de la récupération de l'historique",
+    "CHECK": "Erreur lors de la vérification",
+    "STATUS_LOAD": "Erreur lors du chargement du statut",
+    "REACTIVATE": "Erreur lors de la réactivation",
+    "CALCULATE": "Erreur lors du calcul",
+    "VALIDATION": "Validation échouée",
+    "PAYMENT_INIT": "Erreur lors de l'initiation du paiement",
+    "LOGIN": "Erreur de connexion",
+    "LOGIN_GOOGLE": "Erreur de connexion Google",
+    "ACCOUNT_CREATE": "Erreur lors de la création du compte",
+    "PROFILE_UPDATE": "Erreur lors de la mise à jour du profil",
+    "PROFILE_LOAD": "Erreur lors du chargement du profil",
+    "LANGUAGE_UPDATE": "Erreur lors de la mise à jour de la langue",
+    "CURRENCY_UPDATE": "Erreur lors de la mise à jour de la devise",
+    "PREFERENCES_UPDATE": "Erreur lors de la mise à jour des préférences",
+    "ACCOUNT_DELETE": "Erreur lors de la suppression du compte.",
+    "TEMPLATES_LOAD": "Erreur lors du chargement des modèles",
+    "TEMPLATE_LOAD_ONE": "Erreur lors du chargement du modèle",
+    "TEMPLATES_RECENT": "Erreur lors du chargement des modèles récents",
+    "TEMPLATE_CREATE": "Erreur lors de la création du modèle",
+    "TEMPLATE_UPDATE": "Erreur lors de la mise à jour du modèle",
+    "TEMPLATE_DELETE": "Erreur lors de la suppression du modèle",
+    "TEMPLATE_SET_DEFAULT": "Erreur lors de la définition du modèle par défaut",
+    "TEMPLATE_STATUS": "Erreur lors du changement de statut",
+    "TEMPLATE_DUPLICATE": "Erreur lors de la duplication du modèle",
+    "TEMPLATE_DEFAULT_LOAD": "Erreur lors du chargement du modèle par défaut",
+    "TEMPLATE_REINDEX": "Erreur lors de la réindexation",
+    "TEMPLATE_CONTENT": "Erreur lors de la mise à jour du contenu",
+    "GENERIC_RETRY": "Une erreur est survenue. Veuillez réessayer.",
+    "OFFLINE": "Aucune connexion internet. Vérifiez votre connexion.",
+    "INVALID_DATA": "Données invalides",
+    "SESSION_EXPIRED": "Session expirée. Veuillez vous reconnecter.",
+    "FORBIDDEN": "Accès refusé. Vous n'avez pas les permissions nécessaires.",
+    "NOT_FOUND": "Ressource non trouvée",
+    "CONFLICT": "Conflit de données",
+    "INVALID_FORM": "Données de validation incorrectes",
+    "SERVER": "Erreur serveur. Veuillez réessayer plus tard.",
+    "UNAVAILABLE": "Service temporairement indisponible"
   }
 }

@@ -3,13 +3,13 @@
   <!-- ═══ HEADER ═══ -->
   <div class="park-header">
     <div class="park-header__left">
-      <h2 class="park-header__title">Dashboard financier — Parc immobilier</h2>
+      <h2 class="park-header__title">{{ 'PARK_DASHBOARD.TITLE' | translate }}</h2>
       <p class="park-header__subtitle">
-        Vue consolidée de l'ensemble de vos biens pour {{ selectedYear }}
+        {{ 'PARK_DASHBOARD.SUBTITLE' | translate:{ year: selectedYear } }}
       </p>
     </div>
     <div class="park-header__controls">
-      <label class="park-header__label">Année</label>
+      <label class="park-header__label">{{ 'PARK_DASHBOARD.YEAR' | translate }}</label>
       <select class="park-header__select" [value]="selectedYear" (change)="onYearChange($event)">
         <option *ngFor="let y of yearOptions" [value]="y.value">{{ y.label }}</option>
       </select>
@@ -19,7 +19,7 @@
   <!-- ═══ LOADING ═══ -->
   <div *ngIf="isLoading" class="park-loading">
     <div class="park-loading__spinner"></div>
-    <span>Chargement des données...</span>
+    <span>{{ 'PARK_DASHBOARD.LOADING' | translate }}</span>
   </div>
 
   <ng-container *ngIf="!isLoading && globalMetrics">
@@ -29,8 +29,8 @@
       <div class="park-section__header">
         <div class="park-section__badge">1</div>
         <div>
-          <h3 class="park-section__title">Performance financière — {{ selectedYear }}</h3>
-          <p class="park-section__subtitle">Ce que votre parc a encaissé vs ce qu'il aurait dû encaisser</p>
+          <h3 class="park-section__title">{{ 'PARK_DASHBOARD.PERFORMANCE_TITLE' | translate:{ year: selectedYear } }}</h3>
+          <p class="park-section__subtitle">{{ 'PARK_DASHBOARD.PERFORMANCE_SUBTITLE' | translate }}</p>
         </div>
       </div>
 
@@ -45,9 +45,9 @@
             </svg>
           </div>
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Total encaissé</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.RECEIVED' | translate }}</p>
             <p class="kpi-card__value">{{ formatPrice(globalMetrics.totalReceived) }}</p>
-            <p class="kpi-card__sub">Paiements reçus en {{ selectedYear }}</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.RECEIVED_IN' | translate:{ year: selectedYear } }}</p>
           </div>
         </div>
 
@@ -60,9 +60,9 @@
             </svg>
           </div>
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Total attendu</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.EXPECTED' | translate }}</p>
             <p class="kpi-card__value">{{ formatPrice(globalMetrics.totalExpected) }}</p>
-            <p class="kpi-card__sub">Loyers échus en {{ selectedYear }}{{ selectedYear === currentYear ? ' à ce jour' : '' }}</p>
+            <p class="kpi-card__sub">{{ (selectedYear === currentYear ? 'PARK_DASHBOARD.DUE_TO_DATE' : 'PARK_DASHBOARD.DUE_IN') | translate:{ year: selectedYear } }}</p>
           </div>
         </div>
 
@@ -79,9 +79,9 @@
             </svg>
           </div>
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Taux de recouvrement</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.COLLECTION_RATE' | translate }}</p>
             <p class="kpi-card__value">{{ formatPercent(globalMetrics.collectionRate) }}</p>
-            <p class="kpi-card__sub">Couvert : {{ formatPrice(globalMetrics.totalCovered) }} (paiements depuis l'entrée)</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.COVERED' | translate:{ amount: formatPrice(globalMetrics.totalCovered) } }}</p>
             <div class="kpi-card__bar">
               <div class="kpi-card__bar-fill"
                 [style.width.%]="Math.min(globalMetrics.collectionRate, 100)"
@@ -100,9 +100,9 @@
             </svg>
           </div>
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Manque à gagner</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.SHORTFALL' | translate }}</p>
             <p class="kpi-card__value">{{ formatPrice(globalMetrics.shortfall) }}</p>
-            <p class="kpi-card__sub">Attendu non couvert</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.SHORTFALL_DESC' | translate }}</p>
           </div>
         </div>
 
@@ -113,29 +113,29 @@
 
         <div class="kpi-card kpi-card--gray">
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Revenu moyen / bien</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.AVERAGE_REVENUE' | translate }}</p>
             <p class="kpi-card__value kpi-card__value--md">{{ formatPrice(globalMetrics.averageRevenuePerProperty) }}</p>
-            <p class="kpi-card__sub">Sur {{ globalMetrics.totalProperties }} bien(s)</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.OVER_PROPERTIES' | translate:{ count: globalMetrics.totalProperties } }}</p>
           </div>
         </div>
 
         <div class="kpi-card kpi-card--gray">
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Meilleur mois</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.BEST_MONTH' | translate }}</p>
             <p class="kpi-card__value kpi-card__value--md">
               {{ getBestMonth()?.monthName || '—' }}
             </p>
-            <p class="kpi-card__sub">{{ formatPrice(getBestMonth()?.totalReceived || 0) }} encaissés</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.BEST_MONTH_DESC' | translate:{ amount: formatPrice(getBestMonth()?.totalReceived || 0) } }}</p>
           </div>
         </div>
 
         <div class="kpi-card kpi-card--gray">
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Mois le plus faible</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.WORST_MONTH' | translate }}</p>
             <p class="kpi-card__value kpi-card__value--md">
               {{ getWorstMonth()?.monthName || '—' }}
             </p>
-            <p class="kpi-card__sub">{{ formatPercent(getWorstMonth()?.collectionRate || 0) }} de recouvrement</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.WORST_MONTH_DESC' | translate:{ rate: formatPercent(getWorstMonth()?.collectionRate || 0) } }}</p>
           </div>
         </div>
 
@@ -147,8 +147,8 @@
       <div class="park-section__header">
         <div class="park-section__badge">2</div>
         <div>
-          <h3 class="park-section__title">État du parc immobilier</h3>
-          <p class="park-section__subtitle">Occupation et exploitation de vos unités</p>
+          <h3 class="park-section__title">{{ 'PARK_DASHBOARD.PARK_TITLE' | translate }}</h3>
+          <p class="park-section__subtitle">{{ 'PARK_DASHBOARD.PARK_SUBTITLE' | translate }}</p>
         </div>
       </div>
 
@@ -163,11 +163,11 @@
             </svg>
           </div>
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Biens</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.PROPERTIES' | translate }}</p>
             <p class="kpi-card__value">{{ globalMetrics.totalProperties }}</p>
             <div class="kpi-card__tags">
-              <span class="tag tag--green">{{ globalMetrics.activeProperties }} actifs</span>
-              <span class="tag tag--gray">{{ globalMetrics.vacantProperties }} vacants</span>
+              <span class="tag tag--green">{{ 'PARK_DASHBOARD.ACTIVE' | translate:{ count: globalMetrics.activeProperties } }}</span>
+              <span class="tag tag--gray">{{ 'PARK_DASHBOARD.VACANT' | translate:{ count: globalMetrics.vacantProperties } }}</span>
             </div>
           </div>
         </div>
@@ -185,9 +185,9 @@
             </svg>
           </div>
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Taux d'occupation</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.OCCUPANCY_RATE' | translate }}</p>
             <p class="kpi-card__value">{{ formatPercent(globalMetrics.occupancyRate) }}</p>
-            <p class="kpi-card__sub">{{ globalMetrics.occupiedUnits }} / {{ globalMetrics.totalUnits }} unités</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.UNITS_RATIO' | translate:{ occupied: globalMetrics.occupiedUnits, total: globalMetrics.totalUnits } }}</p>
             <div class="kpi-card__bar">
               <div class="kpi-card__bar-fill"
                 [style.width.%]="Math.min(globalMetrics.occupancyRate, 100)"
@@ -206,9 +206,9 @@
             </svg>
           </div>
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Unités libres</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.FREE_UNITS' | translate }}</p>
             <p class="kpi-card__value">{{ globalMetrics.vacantUnits }}</p>
-            <p class="kpi-card__sub">Sur {{ globalMetrics.totalUnits }} unités totales</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.OF_TOTAL_UNITS' | translate:{ count: globalMetrics.totalUnits } }}</p>
           </div>
         </div>
 
@@ -221,9 +221,9 @@
             </svg>
           </div>
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Potentiel annuel non exploité</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.POTENTIAL' | translate }}</p>
             <p class="kpi-card__value">{{ formatPrice(globalMetrics.potentialUnexploitedRevenue) }}</p>
-            <p class="kpi-card__sub">{{ globalMetrics.vacantUnits }} unité(s) libre(s) × loyer moyen × 12 mois</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.POTENTIAL_DESC' | translate:{ count: globalMetrics.vacantUnits } }}</p>
           </div>
         </div>
 
@@ -233,8 +233,8 @@
       <div class="kpi-grid kpi-grid--1 mt-4">
         <div class="kpi-card kpi-card--gray kpi-card--inline">
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Loyer moyen par unité occupée</p>
-            <p class="kpi-card__value kpi-card__value--md">{{ formatPrice(globalMetrics.averageRentPerUnit) }} / mois</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.AVERAGE_RENT' | translate }}</p>
+            <p class="kpi-card__value kpi-card__value--md">{{ 'PARK_DASHBOARD.PER_MONTH' | translate:{ amount: formatPrice(globalMetrics.averageRentPerUnit) } }}</p>
           </div>
         </div>
       </div>
@@ -245,8 +245,8 @@
       <div class="park-section__header">
         <div class="park-section__badge">3</div>
         <div>
-          <h3 class="park-section__title">Situation des locataires</h3>
-          <p class="park-section__subtitle">Profil global de paiement sur l'ensemble du parc</p>
+          <h3 class="park-section__title">{{ 'PARK_DASHBOARD.TENANTS_TITLE' | translate }}</h3>
+          <p class="park-section__subtitle">{{ 'PARK_DASHBOARD.TENANTS_SUBTITLE' | translate }}</p>
         </div>
       </div>
 
@@ -255,11 +255,11 @@
         <!-- Total locataires -->
         <div class="kpi-card kpi-card--blue">
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Total locataires actifs</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.ACTIVE_TENANTS' | translate }}</p>
             <p class="kpi-card__value">{{ globalMetrics.totalTenants }}</p>
             <div class="kpi-card__tags">
-              <span class="tag tag--green">{{ globalMetrics.upToDateTenants }} à jour</span>
-              <span class="tag tag--blue">{{ globalMetrics.advanceTenants }} en avance</span>
+              <span class="tag tag--green">{{ 'PARK_DASHBOARD.UP_TO_DATE' | translate:{ count: globalMetrics.upToDateTenants } }}</span>
+              <span class="tag tag--blue">{{ 'PARK_DASHBOARD.AHEAD' | translate:{ count: globalMetrics.advanceTenants } }}</span>
             </div>
           </div>
         </div>
@@ -271,9 +271,9 @@
           'kpi-card--red': globalMetrics.lateTenantsRate > 20
         }">
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Locataires en retard</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.LATE_TENANTS' | translate }}</p>
             <p class="kpi-card__value">{{ globalMetrics.lateTenants }}</p>
-            <p class="kpi-card__sub">{{ formatPercent(globalMetrics.lateTenantsRate) }} du total</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.OF_TOTAL' | translate:{ rate: formatPercent(globalMetrics.lateTenantsRate) } }}</p>
             <div class="kpi-card__bar">
               <div class="kpi-card__bar-fill"
                 [style.width.%]="Math.min(globalMetrics.lateTenantsRate, 100)"
@@ -286,18 +286,18 @@
         <!-- Montant total des arriérés -->
         <div class="kpi-card kpi-card--red">
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Total arriérés</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.ARREARS_TOTAL' | translate }}</p>
             <p class="kpi-card__value">{{ formatPrice(globalMetrics.totalArrears) }}</p>
-            <p class="kpi-card__sub">Dettes cumulées tous biens</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.ARREARS_DESC' | translate }}</p>
           </div>
         </div>
 
         <!-- Montant total des avances -->
         <div class="kpi-card kpi-card--green">
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Total avances</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.ADVANCES_TOTAL' | translate }}</p>
             <p class="kpi-card__value">{{ formatPrice(globalMetrics.totalAdvances) }}</p>
-            <p class="kpi-card__sub">Trésorerie anticipée</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.ADVANCES_DESC' | translate }}</p>
           </div>
         </div>
 
@@ -309,8 +309,8 @@
       <div class="park-section__header">
         <div class="park-section__badge">4</div>
         <div>
-          <h3 class="park-section__title">Cautions</h3>
-          <p class="park-section__subtitle">État des garanties sur l'ensemble du parc</p>
+          <h3 class="park-section__title">{{ 'PARK_DASHBOARD.DEPOSITS_TITLE' | translate }}</h3>
+          <p class="park-section__subtitle">{{ 'PARK_DASHBOARD.DEPOSITS_SUBTITLE' | translate }}</p>
         </div>
       </div>
 
@@ -318,28 +318,25 @@
 
         <div class="kpi-card kpi-card--green">
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Total cautions reçues</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.DEPOSITS_RECEIVED' | translate }}</p>
             <p class="kpi-card__value">{{ formatPrice(globalMetrics.totalCautionsReceived) }}</p>
-            <p class="kpi-card__sub">Garanties encaissées</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.DEPOSITS_RECEIVED_DESC' | translate }}</p>
           </div>
         </div>
 
         <div class="kpi-card" [ngClass]="globalMetrics.totalCautionsMissing > 0 ? 'kpi-card--red' : 'kpi-card--green'">
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Cautions non soldées</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.DEPOSITS_UNPAID' | translate }}</p>
             <p class="kpi-card__value">{{ globalMetrics.totalCautionsMissing }}</p>
-            <p class="kpi-card__sub">Unités avec caution absente ou partielle</p>
+            <p class="kpi-card__sub">{{ 'PARK_DASHBOARD.DEPOSITS_UNPAID_DESC' | translate }}</p>
           </div>
         </div>
 
         <div class="kpi-card kpi-card--yellow">
           <div class="kpi-card__body">
-            <p class="kpi-card__label">Cautions à rembourser</p>
+            <p class="kpi-card__label">{{ 'PARK_DASHBOARD.DEPOSITS_TO_REFUND' | translate }}</p>
             <p class="kpi-card__value">{{ formatPrice(globalMetrics.totalCautionsToRefund) }}</p>
-            <p class="kpi-card__sub">Contrats terminés — en attente de restitution</p>
-            <p class="kpi-card__note" *ngIf="globalMetrics.totalCautionsToRefund === 0" style="font-size:11px;color:#9ca3af;margin-top:4px;">
-              Aucun contrat terminé avec caution à restituer
-            </p>
+            <p class="kpi-card__sub">{{ (globalMetrics.cautionsToRefundCount ? 'PARK_DASHBOARD.REFUND_COUNT' : 'PARK_DASHBOARD.REFUND_NONE') | translate:{ count: globalMetrics.cautionsToRefundCount } }}</p>
           </div>
         </div>
 
@@ -351,9 +348,9 @@
       <div class="park-section__header">
         <div class="park-section__badge">5</div>
         <div>
-          <h3 class="park-section__title">Évolution mensuelle — {{ selectedYear }}</h3>
+          <h3 class="park-section__title">{{ 'PARK_DASHBOARD.MONTHLY_TITLE' | translate:{ year: selectedYear } }}</h3>
           <p class="park-section__subtitle">
-            Projection (mois couverts par cumul) vs Revenus effectivement encaissés
+            {{ 'PARK_DASHBOARD.MONTHLY_SUBTITLE' | translate }}
           </p>
         </div>
         <!-- Légende déplacée en haut à droite -->
@@ -361,22 +358,22 @@
           <div class="legend-item">
             <span class="legend-swatch legend-swatch--projected"></span>
             <span class="legend-item__text">
-              <span class="legend-item__label">Projection</span>
-              <span class="legend-item__desc">Mois couverts par le cumul des paiements</span>
+              <span class="legend-item__label">{{ 'PARK_DASHBOARD.PROJECTION' | translate }}</span>
+              <span class="legend-item__desc">{{ 'PARK_DASHBOARD.PROJECTION_DESC' | translate }}</span>
             </span>
           </div>
           <div class="legend-item">
             <span class="legend-swatch legend-swatch--received"></span>
             <span class="legend-item__text">
-              <span class="legend-item__label">Encaissé</span>
-              <span class="legend-item__desc">Paiements reçus dans le mois (date réelle)</span>
+              <span class="legend-item__label">{{ 'PARK_DASHBOARD.COLLECTED' | translate }}</span>
+              <span class="legend-item__desc">{{ 'PARK_DASHBOARD.COLLECTED_DESC' | translate }}</span>
             </span>
           </div>
           <div class="legend-item">
             <span class="legend-swatch legend-swatch--rate"></span>
             <span class="legend-item__text">
-              <span class="legend-item__label">Taux couverture</span>
-              <span class="legend-item__desc">Projection / Attendu (mois couverts)</span>
+              <span class="legend-item__label">{{ 'PARK_DASHBOARD.COVERAGE_RATE' | translate }}</span>
+              <span class="legend-item__desc">{{ 'PARK_DASHBOARD.COVERAGE_DESC' | translate }}</span>
             </span>
           </div>
         </div>
@@ -422,35 +419,35 @@
       <div class="park-section__header">
         <div class="park-section__badge">6</div>
         <div>
-          <h3 class="park-section__title">Performance par bien</h3>
+          <h3 class="park-section__title">{{ 'PARK_DASHBOARD.BY_PROPERTY_TITLE' | translate }}</h3>
           <p class="park-section__subtitle">
-            Projection cumul des paiements depuis l'entrée de chaque locataire — {{ selectedYear }}
+            {{ 'PARK_DASHBOARD.BY_PROPERTY_SUBTITLE' | translate:{ year: selectedYear } }}
           </p>
         </div>
         <!-- Tri -->
         <div class="sort-controls">
           <button class="sort-btn" [class.sort-btn--active]="sortBy === 'revenue'" (click)="onSortChange('revenue')">
-            Par revenus
+            {{ 'PARK_DASHBOARD.SORT_REVENUE' | translate }}
           </button>
           <button class="sort-btn" [class.sort-btn--active]="sortBy === 'rate'" (click)="onSortChange('rate')">
-            Par taux
+            {{ 'PARK_DASHBOARD.SORT_RATE' | translate }}
           </button>
           <button class="sort-btn" [class.sort-btn--active]="sortBy === 'name'" (click)="onSortChange('name')">
-            Par nom
+            {{ 'PARK_DASHBOARD.SORT_NAME' | translate }}
           </button>
         </div>
       </div>
 
       <div class="property-table">
         <div class="property-table__header">
-          <span>Bien</span>
-          <span>Couvert (projection)</span>
-          <span>Attendu</span>
-          <span>Taux couverture</span>
-          <span>Occupation</span>
-          <span>Arriérés</span>
-          <span>Part encaissée</span>
-          <span>Niveau</span>
+          <span>{{ 'PARK_DASHBOARD.PROPERTY' | translate }}</span>
+          <span>{{ 'PARK_DASHBOARD.COVERED_HEADER' | translate }}</span>
+          <span>{{ 'PARK_DASHBOARD.EXPECTED_HEADER' | translate }}</span>
+          <span>{{ 'PARK_DASHBOARD.COVERAGE_RATE' | translate }}</span>
+          <span>{{ 'PARK_DASHBOARD.OCCUPANCY' | translate }}</span>
+          <span>{{ 'PARK_DASHBOARD.ARREARS' | translate }}</span>
+          <span>{{ 'PARK_DASHBOARD.SHARE' | translate }}</span>
+          <span>{{ 'PARK_DASHBOARD.LEVEL_HEADER' | translate }}</span>
         </div>
 
         <div *ngFor="let p of sortedProperties; trackBy: trackByPropertyId"
@@ -463,14 +460,14 @@
             </div>
             <div>
               <div class="property-table__property-name">{{ p.propertyName }}</div>
-              <div class="property-table__units">{{ p.occupiedUnits }}/{{ p.totalUnits }} unités</div>
+              <div class="property-table__units">{{ 'PARK_DASHBOARD.UNITS_RATIO' | translate:{ occupied: p.occupiedUnits, total: p.totalUnits } }}</div>
             </div>
           </div>
 
           <!-- Couvert (projection) -->
           <div class="property-table__cell">
             <span class="property-table__amount">{{ formatPrice(p.totalCoveredInYear) }}</span>
-            <span class="property-table__sub-label">encaissé : {{ formatPrice(p.totalReceived) }}</span>
+            <span class="property-table__sub-label">{{ 'PARK_DASHBOARD.COLLECTED_AMOUNT' | translate:{ amount: formatPrice(p.totalReceived) } }}</span>
           </div>
 
           <!-- Attendu -->
@@ -516,7 +513,7 @@
           <!-- Niveau de performance -->
           <div class="property-table__cell">
             <span class="badge" [ngClass]="getPerformanceClass(p.performanceLevel)">
-              {{ getPerformanceLabel(p.performanceLevel) }}
+              {{ getPerformanceLabel(p.performanceLevel) | translate }}
             </span>
           </div>
 
@@ -524,7 +521,7 @@
 
         <!-- État vide -->
         <div *ngIf="sortedProperties.length === 0" class="property-table__empty">
-          Aucune donnée disponible pour {{ selectedYear }}
+          {{ 'PARK_DASHBOARD.NO_DATA_YEAR' | translate:{ year: selectedYear } }}
         </div>
       </div>
     </div>
@@ -537,8 +534,8 @@
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
         d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
     </svg>
-    <h3>Aucune donnée pour {{ selectedYear }}</h3>
-    <p>Aucun paiement enregistré sur votre parc pour cette année.</p>
+    <h3>{{ 'PARK_DASHBOARD.EMPTY_TITLE' | translate:{ year: selectedYear } }}</h3>
+    <p>{{ 'PARK_DASHBOARD.EMPTY_TEXT' | translate }}</p>
   </div>
 
 </div>

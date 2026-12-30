@@ -1,3 +1,4 @@
+import { TranslateService } from '@ngx-translate/core';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
@@ -29,6 +30,7 @@ export class DepositModalComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   constructor(
+    private translate: TranslateService,
     private dialogRef: MatDialogRef<DepositModalComponent>,
     private fb: FormBuilder,
     private store: Store,
@@ -74,7 +76,7 @@ export class DepositModalComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.loading = false;
-        this.error = err?.error?.message?.[0] || err?.error?.message || 'Impossible de créer la session de paiement. Vérifiez votre connexion.';
+        this.error = err?.error?.message?.[0] || err?.error?.message || this.translate.instant('APP_ERRORS.PAYMENT_SESSION');
       }
     });
   }

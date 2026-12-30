@@ -1,7 +1,7 @@
 Je veux que tu te rassure de corriger les fautes d'orthographe et ensuite que tous les message passe par le translate service pour etre sur que tout est correctement fait
 
 [✓] Phase 1: Fix all spelling/grammar errors in toastr messages
-[•] Phase 2: Find translation files and add missing keys for all hardcoded messages
-[ ] Phase 3: Convert all hardcoded FR messages to use TranslateService
+[✓] Phase 2: Find translation files and add missing keys for all hardcoded messages
+[✓] Phase 3: Convert all hardcoded FR messages to use TranslateService
 [ ] Phase 4: Standardize toast titles to 'Ndewa360°'
-[ ] Phase 5: Verify frontend build compiles clean
+[✓] Phase 5: Verify frontend build compiles clean

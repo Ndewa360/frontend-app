@@ -130,11 +130,6 @@ export class HomePropertyComponent implements OnInit, OnDestroy {
     return this.currentView === 'dashboard';
   }
 
-  navigateToManagedProperty(propertyId: string): void {
-    const lang = this.languageUrlService.getCurrentLanguage();
-    this.router.navigate([`/${lang}/app/properties`, propertyId]);
-  }
-
   // Méthode pour rafraîchir les données
   refreshData(): void {
     this._store.dispatch(new PropertyAction.FetchProperties());

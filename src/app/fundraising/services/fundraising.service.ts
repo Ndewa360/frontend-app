@@ -1,69 +1,54 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, BehaviorSubject } from 'rxjs';
+import { Observable } from 'rxjs';
+import { environment } from 'src/environments/environment';
 
-export interface DonationData {
+export interface DonationPledge {
   amount: number;
   name: string;
   email: string;
   message?: string;
 }
 
-export interface CampaignStats {
-  totalRaised: number;
-  donorsCount: number;
-  daysLeft: number;
-  percentageReached: number;
+export interface NewsletterRequest {
+  name: string;
+  email: string;
+  interests?: string[];
 }
 
+/**
+ * Campagne de financement. Aucun paiement en ligne n'est branché ici : la
+ * promesse de don et l'inscription à la newsletter sont transmises à l'équipe
+ * par le formulaire de contact, qui recontacte la personne.
+ */
 @Injectable({
   providedIn: 'root'
 })
 export class FundraisingService {
-  private campaignStatsSubject = new BehaviorSubject<CampaignStats>({
-    totalRaised: 0,
-    donorsCount: 0,
-    daysLeft: 30,
-    percentageReached: 0
-  });
+  private readonly url = `${environment.apiUrl}/prospection/new-contact`;
 
-  public campaignStats$ = this.campaignStatsSubject.asObservable();
+  constructor(private http: HttpClient) {}
 
-  constructor(private http: HttpClient) {
-    this.loadCampaignStats();
-  }
-
-  private loadCampaignStats(): void {
-    const mockStats: CampaignStats = {
-      totalRaised: 0,
-      donorsCount: 0,
-      daysLeft: 30,
-      percentageReached: 0
-    };
-    this.campaignStatsSubject.next(mockStats);
-  }
-
-  submitDonation(donationData: DonationData): Observable<any> {
-    return new Observable(observer => {
-      setTimeout(() => {
-        observer.next({
-          success: true,
-          transactionId: 'TXN_' + Date.now(),
-          message: 'Donation processed successfully'
-        });
-        observer.complete();
-      }, 2000);
+  sendDonationPledge(pledge: DonationPledge, lang: string): Observable<unknown> {
+    return this.http.post(this.url, {
+      name: pledge.name,
+      email: pledge.email,
+      tel: '',
+      object: `Promesse de don : ${pledge.amount} FCFA`,
+      message: `Montant proposé : ${pledge.amount} FCFA\n\n${pledge.message?.trim() || 'Aucun message.'}`,
+      lang
     });
   }
 
-  updateStatsAfterDonation(amount: number): void {
-    const currentStats = this.campaignStatsSubject.value;
-    const newStats: CampaignStats = {
-      ...currentStats,
-      totalRaised: currentStats.totalRaised + amount,
-      donorsCount: currentStats.donorsCount + 1,
-      percentageReached: ((currentStats.totalRaised + amount) / 5000000) * 100
-    };
-    this.campaignStatsSubject.next(newStats);
+  requestNewsletter(request: NewsletterRequest, lang: string): Observable<unknown> {
+    const interests = Array.isArray(request.interests) ? request.interests.join(', ') : '';
+    return this.http.post(this.url, {
+      name: request.name,
+      email: request.email,
+      tel: '',
+      object: 'Inscription à la newsletter',
+      message: `Demande d'inscription à la newsletter.\nCentres d'intérêt : ${interests || 'non précisés'}`,
+      lang
+    });
   }
 }

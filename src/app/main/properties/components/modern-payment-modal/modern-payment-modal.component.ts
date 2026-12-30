@@ -1,3 +1,4 @@
+import { currentRent } from 'src/app/shared/utils/lease-rent';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { Component, Inject, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -68,6 +69,11 @@ export class ModernPaymentModalComponent implements OnInit, OnDestroy {
   ];
   
   private destroy$ = new Subject<void>();
+
+  /** Loyer du bail ce mois-ci (prix de l'unité à défaut de bail connu). */
+  get monthlyRent(): number {
+    return currentRent(this.data.location, this.data.room);
+  }
 
   constructor(
     private formBuilder: FormBuilder,
@@ -146,7 +152,7 @@ export class ModernPaymentModalComponent implements OnInit, OnDestroy {
     // Définir le prix par défaut basé sur le type de chambre et le locataire
     if (this.data.room) {
       this.formGroup.patchValue({
-        locationPaymentPrice: this.data.room.price || 0
+        locationPaymentPrice: this.monthlyRent
       });
     }
     
@@ -183,7 +189,7 @@ export class ModernPaymentModalComponent implements OnInit, OnDestroy {
   private updatePriceBasedOnType(type: LocationPaymentType): void {
     if (type === LocationPaymentType.LOCATION && this.data.room) {
       this.formGroup.patchValue({
-        locationPaymentPrice: this.data.room.price
+        locationPaymentPrice: this.monthlyRent
       });
     } else if (type === LocationPaymentType.CAUTION && this.data.room?.cautionPrice) {
       this.formGroup.patchValue({
@@ -278,7 +284,7 @@ export class ModernPaymentModalComponent implements OnInit, OnDestroy {
     if (typeof error === 'string') {
       return error;
     }
-    return 'Une erreur inattendue est survenue';
+    return this.translate.instant('APP_ERRORS.UNEXPECTED');
   }
 
   onSubmit(): void {
@@ -469,7 +475,7 @@ export class ModernPaymentModalComponent implements OnInit, OnDestroy {
 
   getRoomInfo(): string {
     if (this.data.room) {
-      return `${this.data.room.code} - ${this.formatPrice(this.data.room.price)}`;
+      return `${this.data.room.code} - ${this.formatPrice(this.monthlyRent)}`;
     }
     return this.translate.instant('PAYMENT_MANAGEMENT.NO_UNIT');
   }

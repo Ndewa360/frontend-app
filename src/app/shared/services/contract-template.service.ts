@@ -322,4 +322,12 @@ export class ContractTemplateService {
       })
     );
   }
+
+  /** Envoie le contrat en PDF au locataire du bail ; retourne l'adresse utilisée. */
+  sendContractToTenant(locationId: string, templateId?: string): Observable<string | undefined> {
+    const params = templateId ? new HttpParams().set('templateId', templateId) : undefined;
+    return this.http.post<{ data?: { email?: string } }>(
+      `${environment.apiUrl}/contract/send/${locationId}`, {}, { params }
+    ).pipe(map((response) => response.data?.email));
+  }
 }

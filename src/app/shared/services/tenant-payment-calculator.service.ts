@@ -84,7 +84,7 @@ export class TenantPaymentCalculatorService {
   ): TenantPaymentCalculation | null {
     if (!paymentStat.locataire || !paymentStat.room) return null;
 
-    const monthlyRent = paymentStat.room.price || 0;
+    const monthlyRent = (paymentStat as any).unitLocationPaymentPrice || paymentStat.room.price || 0;
     if (monthlyRent <= 0) return null;
 
     // ✅ Utiliser les métriques pré-calculées par le backend si disponibles

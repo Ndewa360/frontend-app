@@ -29,20 +29,20 @@
 
           <!-- Contenu d'erreur -->
           <div class="error-content">
-            <h1>Paiement annulé</h1>
-            <p class="error-message">{{ errorMessage }}</p>
+            <h1>{{ 'PAYMENT_PAGE.ERROR_PAGE.TITLE' | translate }}</h1>
+            <p class="error-message">{{ serverMessage || ('PAYMENT_PAGE.RESULT.FAILED_DEFAULT_MESSAGE' | translate) }}</p>
 
             <!-- Actions -->
             <div class="error-actions">
               <button class="btn-retry" (click)="retryPayment()">
-                <i class="fa fa-refresh"></i>
-                Réessayer le paiement
+                <i class="fa" [class.fa-refresh]="hasPaymentLink" [class.fa-arrow-left]="!hasPaymentLink"></i>
+                {{ (hasPaymentLink ? 'PAYMENT_PAGE.RESULT.RETRY_BUTTON' : 'PAYMENT_PAGE.RESULT.BACK_BUTTON') | translate }}
               </button>
               
               <div class="contact-info">
                 <p>
                   <i class="fa fa-info-circle"></i>
-                  En cas de problème persistant, contactez votre propriétaire ou notre support client.
+                  {{ 'PAYMENT_PAGE.ERROR_PAGE.HELP' | translate }}
                 </p>
               </div>
             </div>
@@ -55,11 +55,11 @@
   <!-- Footer -->
   <div class="payment-footer">
     <div class="container">
-      <p>&copy; 2024 Ndewa360°. Tous droits réservés.</p>
+      <p>&copy; {{ currentYear }} Ndewa360°. {{ 'PAYMENT_PAGE.FOOTER.RIGHTS' | translate }}</p>
       <div class="footer-links">
-        <a href="#">Conditions d'utilisation</a>
-        <a href="#">Politique de confidentialité</a>
-        <a href="#">Support</a>
+        <a [routerLink]="['/', lang, 'home', 'terms']">{{ 'PAYMENT_PAGE.FOOTER.TERMS' | translate }}</a>
+        <a [routerLink]="['/', lang, 'home', 'privacy-policy']">{{ 'PAYMENT_PAGE.FOOTER.PRIVACY' | translate }}</a>
+        <a [routerLink]="['/', lang, 'support']">{{ 'PAYMENT_PAGE.FOOTER.SUPPORT' | translate }}</a>
       </div>
     </div>
   </div>

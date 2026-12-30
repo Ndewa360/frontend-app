@@ -127,8 +127,8 @@ export class TenantPaymentTrackingComponent implements OnInit, OnChanges {
       .map(tenant => {
         const fa = tenant.financialAnalysis;
 
-        // Loyer réel = room.price (plus fiable que fa.monthlyRent / locationPriceUnit)
-        const roomPrice = (tenant.room as any)?.price || fa.monthlyRent;
+        // Loyer du bail ce mois-ci (le prix de l'unité peut déjà être celui du mois prochain)
+        const roomPrice = fa.monthlyRent || (tenant.room as any)?.price || 0;
 
         // Projection sur l'année sélectionnée
         const coveredMonthsInYear = (fa as any).coveredMonthsInYear ?? 0;
@@ -461,6 +461,38 @@ export class TenantPaymentTrackingComponent implements OnInit, OnChanges {
 
   selectTenant(tenant: TenantTrackingData): void {
     // Logique pour sélectionner un locataire (ouvrir un modal de détails par exemple)
+  }
+
+  // ── Balayage horizontal du tableau (souris / pavé tactile) ────────────────
+  // Le tableau compte trop de colonnes pour un écran étroit : on permet de le
+  // faire glisser de gauche à droite, en plus de la molette et du scroll natif.
+  isDraggingTable = false;
+  private tableDragStartX = 0;
+  private tableDragStartScroll = 0;
+
+  onTablePointerDown(event: PointerEvent): void {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    const el = event.currentTarget as HTMLElement;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    this.isDraggingTable = true;
+    this.tableDragStartX = event.clientX;
+    this.tableDragStartScroll = el.scrollLeft;
+    el.setPointerCapture?.(event.pointerId);
+  }
+
+  onTablePointerMove(event: PointerEvent): void {
+    if (!this.isDraggingTable) return;
+    const el = event.currentTarget as HTMLElement;
+    const delta = event.clientX - this.tableDragStartX;
+    if (Math.abs(delta) > 3) event.preventDefault();
+    el.scrollLeft = this.tableDragStartScroll - delta;
+  }
+
+  onTablePointerUp(event: PointerEvent): void {
+    if (!this.isDraggingTable) return;
+    this.isDraggingTable = false;
+    const el = event.currentTarget as HTMLElement;
+    el.releasePointerCapture?.(event.pointerId);
   }
 
   Math = Math; // Exposer Math pour le template

@@ -1,116 +1,79 @@
 import { Component, OnInit } from '@angular/core';
+import { AsyncPipe, DecimalPipe, NgIf } from '@angular/common';
 import { Router } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { Select, Store } from '@ngxs/store';
+import { Observable, map } from 'rxjs';
 import { AgentService } from '../../../shared/services/agent.service';
-import { AgentProfile, AgentStats, AgentStatus } from '../../../shared/models/agent.model';
-import { NotificationService } from 'carbon-components-angular';
+import { AgentProfile, AgentStatus } from '../../../shared/models/agent.model';
 import { LanguageUrlService } from '../../../shared/services/language-url.service';
-import { NgIf, NgFor } from '@angular/common';
+import { PropertyAction, PropertyModel, PropertyState } from '../../../shared/store';
+import { AgentPortfolio, computePortfolio } from '../agent-portfolio';
 
 @Component({
   selector: 'app-agent-dashboard',
   templateUrl: './agent-dashboard.component.html',
   styleUrls: ['./agent-dashboard.component.scss'],
   standalone: true,
-  imports: [NgIf, NgFor]
+  imports: [AsyncPipe, DecimalPipe, NgIf, TranslatePipe]
 })
 export class AgentDashboardComponent implements OnInit {
-  agentProfile: AgentProfile | null = null;
-  agentStats: AgentStats | null = null;
-  loading = true;
-  error: string | null = null;
+  @Select(PropertyState.selectStateProperties) properties$: Observable<PropertyModel[]>;
+  portfolio$: Observable<AgentPortfolio>;
 
-  // Données pour les graphiques
-  chartData: any = null;
-  
+  agentProfile: AgentProfile | null = null;
+  loading = true;
+  error = false;
+
   // Status enum pour le template
   AgentStatus = AgentStatus;
 
   constructor(
     private agentService: AgentService,
-    private notificationService: NotificationService,
+    private store: Store,
     private router: Router,
     private languageUrlService: LanguageUrlService
   ) {}
 
   ngOnInit(): void {
+    this.portfolio$ = this.properties$.pipe(map(computePortfolio));
     this.loadDashboardData();
   }
 
   loadDashboardData(): void {
     this.loading = true;
-    this.error = null;
+    this.error = false;
+    this.store.dispatch(new PropertyAction.FetchProperties());
 
     this.agentService.getMyProfile().subscribe({
       next: (response) => {
         this.agentProfile = response.data.profile;
-        this.agentStats = response.data.stats;
-        this.prepareChartData();
         this.loading = false;
       },
-      error: (error) => {
-        this.error = 'Erreur lors du chargement des données';
+      error: () => {
+        this.error = true;
         this.loading = false;
-        this.notificationService.showNotification({
-          type: 'error',
-          title: 'Erreur',
-          message: 'Impossible de charger les données du tableau de bord'
-        });
       }
     });
-  }
-
-  prepareChartData(): void {
-    if (!this.agentStats) return;
-
-    this.chartData = {
-      propertiesChart: {
-        datasets: [{
-          data: [
-            this.agentStats.totalPropertiesValidated,
-            this.agentStats.totalPropertiesRejected,
-            this.agentStats.totalPropertiesManaged - this.agentStats.totalPropertiesValidated - this.agentStats.totalPropertiesRejected
-          ],
-          backgroundColor: ['#42be65', '#da1e28', '#f1c21b'],
-          borderWidth: 0
-        }],
-        labels: ['Validés', 'Rejetés', 'En attente']
-      }
-    };
   }
 
   getStatusBadgeType(status: AgentStatus): string {
     return this.agentService.getStatusColor(status);
   }
 
-  getStatusLabel(status: AgentStatus): string {
-    return this.agentService.getStatusLabel(status);
-  }
-
-  getValidationRateColor(rate: number): string {
-    return this.agentService.getValidationRateColor(rate);
-  }
-
-  getRatingStars(rating: number): string[] {
-    return this.agentService.getRatingStars(rating);
-  }
-
-  refreshData(): void {
-    this.loadDashboardData();
-  }
-
-  // Actions rapides
   navigateToProperties(): void {
-    const lang = this.languageUrlService.getCurrentLanguage();
-    this.router.navigate([`/${lang}/app/agent/properties`]);
+    this.go('properties/home');
   }
 
   navigateToProfile(): void {
-    const lang = this.languageUrlService.getCurrentLanguage();
-    this.router.navigate([`/${lang}/app/profile`]);
+    this.go('profile');
   }
 
   navigateToStats(): void {
-    const lang = this.languageUrlService.getCurrentLanguage();
-    this.router.navigate([`/${lang}/app/agent/stats`]);
+    this.go('agent/stats');
+  }
+
+  private go(path: string): void {
+    this.router.navigateByUrl(`/${this.languageUrlService.getCurrentLanguage()}/app/${path}`);
   }
 }

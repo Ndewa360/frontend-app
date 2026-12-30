@@ -5,9 +5,9 @@
   <div class="header-section">
     <div class="header-content">
       <div class="header-text">
-        <h2 class="header-title">Cautions — {{ selectedYear }}</h2>
+        <h2 class="header-title">{{ 'DEPOSITS_SUMMARY.HEADER' | translate:{ year: selectedYear } }}</h2>
         <p class="header-subtitle">
-          État des cautions versées · Remboursables à la fin du contrat de location
+          {{ 'DEPOSITS_SUMMARY.HEADER_DESC' | translate }}
         </p>
       </div>
       <div class="header-actions">
@@ -15,7 +15,7 @@
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
           </svg>
-          <span>Exporter</span>
+          <span>{{ 'DEPOSITS_SUMMARY.EXPORT' | translate }}</span>
         </button>
       </div>
     </div>
@@ -34,9 +34,9 @@
             </svg>
           </div>
           <div class="metric-info">
-            <p class="metric-label">Cautions attendues</p>
+            <p class="metric-label">{{ 'DEPOSITS_SUMMARY.METRICS.EXPECTED_DEPOSITS' | translate }}</p>
             <p class="metric-value">{{ formatPrice(globalStats.totalExpectedDeposits) }}</p>
-            <p class="metric-description">{{ globalStats.roomsRequiringCaution }} unité(s) avec caution requise</p>
+            <p class="metric-description">{{ 'DEPOSITS_SUMMARY.METRICS.REQUIRING' | translate:{ count: globalStats.roomsRequiringCaution } }}</p>
           </div>
         </div>
       </div>
@@ -50,10 +50,10 @@
             </svg>
           </div>
           <div class="metric-info">
-            <p class="metric-label">Cautions reçues</p>
+            <p class="metric-label">{{ 'DEPOSITS_SUMMARY.METRICS.RECEIVED_DEPOSITS' | translate }}</p>
             <p class="metric-value">{{ formatPrice(globalStats.totalReceivedDeposits) }}</p>
             <p class="metric-description">
-              {{ globalStats.completeDeposits }} complètes · {{ globalStats.partialDeposits }} partielles
+              {{ 'DEPOSITS_SUMMARY.METRICS.RECEIVED_BREAKDOWN' | translate:{ complete: globalStats.completeDeposits, partial: globalStats.partialDeposits } }}
             </p>
             <div class="metric-progress">
               <div class="progress-bar">
@@ -74,10 +74,10 @@
             </svg>
           </div>
           <div class="metric-info">
-            <p class="metric-label">À rembourser</p>
+            <p class="metric-label">{{ 'DEPOSITS_SUMMARY.METRICS.TO_REFUND' | translate }}</p>
             <p class="metric-value">{{ formatPrice(toRefundAmount) }}</p>
             <p class="metric-description">
-              {{ toRefundCount }} contrat(s) terminé(s) avec caution à rembourser
+              {{ 'DEPOSITS_SUMMARY.METRICS.TO_REFUND_DESC' | translate:{ count: toRefund.length } }}
             </p>
           </div>
         </div>
@@ -92,10 +92,10 @@
             </svg>
           </div>
           <div class="metric-info">
-            <p class="metric-label">Cautions manquantes</p>
+            <p class="metric-label">{{ 'DEPOSITS_SUMMARY.METRICS.MISSING_DEPOSITS' | translate }}</p>
             <p class="metric-value">{{ formatPrice(Math.max(0, globalStats.totalExpectedDeposits - globalStats.totalReceivedDeposits)) }}</p>
             <p class="metric-description">
-              {{ globalStats.missingDeposits }} non payées · {{ globalStats.partialDeposits }} partielles
+              {{ 'DEPOSITS_SUMMARY.METRICS.MISSING_BREAKDOWN' | translate:{ missing: globalStats.missingDeposits, partial: globalStats.partialDeposits } }}
             </p>
           </div>
         </div>
@@ -106,10 +106,75 @@
   <!-- Alertes cautions -->
   <div *ngIf="cautionAlerts && cautionAlerts.length > 0" class="alerts-section mb-6">
     <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
-      <h4 class="text-sm font-semibold text-yellow-800 mb-2">⚠️ Alertes cautions</h4>
+      <h4 class="text-sm font-semibold text-yellow-800 mb-2">⚠️ {{ 'DEPOSITS_SUMMARY.ALERTS' | translate }}</h4>
       <ul class="space-y-1">
         <li *ngFor="let alert of cautionAlerts" class="text-sm text-yellow-700">{{ alert }}</li>
       </ul>
+    </div>
+  </div>
+
+  <!-- Baux terminés : cautions à restituer -->
+  <div *ngIf="toRefund.length" class="content-section mb-6">
+    <div class="table-header">
+      <div>
+        <h3 class="table-title">{{ 'DEPOSITS_SUMMARY.REFUND.TITLE' | translate }}</h3>
+        <p class="text-sm text-gray-600">{{ 'DEPOSITS_SUMMARY.REFUND.SUBTITLE' | translate }}</p>
+      </div>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ 'DEPOSITS_SUMMARY.TABLE.HEADERS.UNIT' | translate }}</th>
+            <th>{{ 'DEPOSITS_SUMMARY.TABLE.HEADERS.TENANT' | translate }}</th>
+            <th>{{ 'DEPOSITS_SUMMARY.REFUND.LEASE_END' | translate }}</th>
+            <th>{{ 'DEPOSITS_SUMMARY.TABLE.HEADERS.RECEIVED_DEPOSIT' | translate }}</th>
+            <th>{{ 'DEPOSITS_SUMMARY.REFUND.REMAINING' | translate }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let lease of toRefund; trackBy: trackByLeaseId">
+            <tr>
+              <td>{{ lease.room?.code || '—' }}</td>
+              <td>{{ lease.tenant?.fullName || '—' }}</td>
+              <td>{{ lease.endedAt | date:'dd/MM/yyyy' }}</td>
+              <td>{{ formatPrice(lease.cautionReceived) }}</td>
+              <td class="font-semibold text-orange-700">{{ formatPrice(lease.amountToRefund) }}</td>
+              <td class="text-right">
+                <button *ngIf="canRecordRefund && refundForm?.locationId !== lease.locationId" type="button" class="btn-reset" (click)="openRefund(lease)">
+                  {{ 'DEPOSITS_SUMMARY.REFUND.RECORD' | translate }}
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="refundForm && refundForm.locationId === lease.locationId">
+              <td colspan="6">
+                <form class="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded-lg" (ngSubmit)="submitRefund(lease)">
+                  <label class="text-sm">{{ 'DEPOSITS_SUMMARY.REFUND.REFUNDED' | translate }}
+                    <input type="number" min="0" name="refunded" class="search-input w-full" [(ngModel)]="refundForm.refunded">
+                  </label>
+                  <label class="text-sm">{{ 'DEPOSITS_SUMMARY.REFUND.RETAINED' | translate }}
+                    <input type="number" min="0" name="retained" class="search-input w-full" [(ngModel)]="refundForm.retained">
+                  </label>
+                  <label class="text-sm">{{ 'DEPOSITS_SUMMARY.REFUND.DATE' | translate }}
+                    <input type="date" name="date" class="search-input w-full" [max]="today" [(ngModel)]="refundForm.date">
+                  </label>
+                  <label class="text-sm">{{ 'DEPOSITS_SUMMARY.REFUND.NOTE' | translate }}
+                    <input type="text" name="note" maxlength="500" class="search-input w-full" [(ngModel)]="refundForm.note">
+                  </label>
+                  <p *ngIf="refundError(lease) as key" class="md:col-span-4 text-sm text-red-600">
+                    {{ key | translate:{ amount: formatPrice(lease.cautionReceived) } }}
+                  </p>
+                  <div class="md:col-span-4 flex gap-3 justify-end">
+                    <button type="button" class="btn-reset" [disabled]="savingRefund" (click)="refundForm = null">{{ 'COMMON.CANCEL' | translate }}</button>
+                    <button type="submit" class="btn-export" [disabled]="savingRefund || !!refundError(lease)">{{ 'COMMON.SAVE' | translate }}</button>
+                  </div>
+                </form>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+      </table>
     </div>
   </div>
 
@@ -117,18 +182,18 @@
   <div class="filters-section">
     <div class="filters-container">
       <div class="filters-group">
-        <label class="filter-label">Filtrer par statut</label>
+        <label class="filter-label">{{ 'DEPOSITS_SUMMARY.FILTERS.BY_STATUS' | translate }}</label>
         <select [(ngModel)]="statusFilter" (ngModelChange)="onStatusFilterChange()" class="filter-select">
-          <option value="all">Tous</option>
-          <option value="complete">Payée complètement</option>
-          <option value="partial">Partielle</option>
-          <option value="missing">Non payée</option>
-          <option value="overpaid">Surpayée</option>
+          <option value="all">{{ 'DEPOSITS_SUMMARY.FILTERS.ALL' | translate }}</option>
+          <option value="complete">{{ 'DEPOSITS_SUMMARY.STATUS_LABELS.COMPLETE' | translate }}</option>
+          <option value="partial">{{ 'DEPOSITS_SUMMARY.STATUS_LABELS.PARTIAL' | translate }}</option>
+          <option value="missing">{{ 'DEPOSITS_SUMMARY.STATUS_LABELS.MISSING' | translate }}</option>
+          <option value="overpaid">{{ 'DEPOSITS_SUMMARY.STATUS_LABELS.OVERPAID' | translate }}</option>
         </select>
       </div>
       <div class="search-container">
         <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()"
-               placeholder="Rechercher une unité..." class="search-input">
+               [placeholder]="'DEPOSITS_SUMMARY.FILTERS.SEARCH_UNIT' | translate" class="search-input">
         <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
         </svg>
@@ -139,9 +204,9 @@
   <!-- Tableau des cautions -->
   <div class="content-section">
     <div class="table-header">
-      <h3 class="table-title">Détail par unité</h3>
+      <h3 class="table-title">{{ 'DEPOSITS_SUMMARY.TABLE.TITLE' | translate }}</h3>
       <div class="table-summary">
-        <span class="summary-text">{{ filteredSummaries.length }} unité(s)</span>
+        <span class="summary-text">{{ 'DEPOSITS_SUMMARY.TABLE.COUNT' | translate:{ count: filteredSummaries.length } }}</span>
       </div>
     </div>
 
@@ -149,21 +214,18 @@
       <table>
         <thead>
           <tr>
-            <th>Unité</th>
-            <th>Locataire</th>
-            <th>Loyer</th>
-            <th>Caution attendue</th>
-            <th>Caution reçue</th>
-            <th>Taux</th>
-            <th>Statut caution</th>
-            <th>Fin de contrat</th>
-            <th>À rembourser</th>
+            <th>{{ 'DEPOSITS_SUMMARY.TABLE.HEADERS.UNIT' | translate }}</th>
+            <th>{{ 'DEPOSITS_SUMMARY.TABLE.HEADERS.TENANT' | translate }}</th>
+            <th>{{ 'DEPOSITS_SUMMARY.TABLE.HEADERS.RENT' | translate }}</th>
+            <th>{{ 'DEPOSITS_SUMMARY.TABLE.HEADERS.EXPECTED_DEPOSIT' | translate }}</th>
+            <th>{{ 'DEPOSITS_SUMMARY.TABLE.HEADERS.RECEIVED_DEPOSIT' | translate }}</th>
+            <th>{{ 'DEPOSITS_SUMMARY.TABLE.HEADERS.RATE' | translate }}</th>
+            <th>{{ 'DEPOSITS_SUMMARY.TABLE.HEADERS.DEPOSIT_STATUS' | translate }}</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let deposit of filteredSummaries; trackBy: trackByRoomId; let i = index"
-              [style.animation-delay.ms]="i * 50"
-              [ngClass]="{ 'bg-orange-50': isContractEnded(deposit) && deposit.receivedDeposit > 0 }">
+              [style.animation-delay.ms]="i * 50">
 
             <!-- Unité -->
             <td>
@@ -176,13 +238,16 @@
             <!-- Locataire -->
             <td>
               <div class="tenant-info">
-                <div class="tenant-avatar" *ngIf="deposit.tenantName && deposit.tenantName !== 'Aucun locataire'">
+                <div class="tenant-avatar" *ngIf="deposit.tenantName">
                   {{ deposit.tenantName.charAt(0).toUpperCase() }}
                 </div>
                 <div class="tenant-details">
-                  <span class="tenant-name">{{ deposit.tenantName || 'Aucun locataire' }}</span>
+                  <span class="tenant-name">{{ deposit.tenantName || ('DEPOSITS_SUMMARY.TABLE.NO_TENANT' | translate) }}</span>
                   <span *ngIf="deposit.locationStartDate" class="text-xs text-gray-400">
-                    Depuis {{ deposit.locationStartDate | date:'dd/MM/yyyy' }}
+                    {{ 'DEPOSITS_SUMMARY.TABLE.SINCE' | translate:{ date: deposit.locationStartDate | date:'dd/MM/yyyy' } }}
+                  </span>
+                  <span *ngIf="deposit.locationEndDate" class="text-xs text-orange-600">
+                    {{ 'DEPOSITS_SUMMARY.TABLE.ENDS_ON' | translate:{ date: deposit.locationEndDate | date:'dd/MM/yyyy' } }}
                   </span>
                 </div>
               </div>
@@ -191,7 +256,7 @@
             <!-- Loyer -->
             <td>
               <span class="price-amount">{{ formatPrice(deposit.roomPrice) }}</span>
-              <span class="price-label text-xs text-gray-400">/mois</span>
+              <span class="price-label text-xs text-gray-400">{{ 'DEPOSITS_SUMMARY.TABLE.PER_MONTH' | translate }}</span>
             </td>
 
             <!-- Caution attendue -->
@@ -236,55 +301,6 @@
               </span>
             </td>
 
-            <!-- Fin de contrat -->
-            <td>
-              <div *ngIf="deposit.locationEndDate; else noEndDate">
-                <span class="text-sm font-medium" [ngClass]="{
-                  'text-red-600':    isContractEnded(deposit),
-                  'text-orange-600': isContractEndingSoon(deposit),
-                  'text-gray-600':   !isContractEnded(deposit) && !isContractEndingSoon(deposit)
-                }">
-                  {{ deposit.locationEndDate | date:'dd/MM/yyyy' }}
-                </span>
-                <div class="text-xs mt-0.5" [ngClass]="{
-                  'text-red-500':    isContractEnded(deposit),
-                  'text-orange-500': isContractEndingSoon(deposit)
-                }">
-                  {{ isContractEnded(deposit) ? 'Terminé' : isContractEndingSoon(deposit) ? 'Bientôt' : '' }}
-                </div>
-              </div>
-              <ng-template #noEndDate>
-                <span class="text-xs text-gray-400">En cours</span>
-              </ng-template>
-            </td>
-
-            <!-- À rembourser -->
-            <td>
-              <div *ngIf="deposit.receivedDeposit > 0">
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold"
-                      [ngClass]="{
-                        'bg-orange-100 text-orange-800': isContractEnded(deposit),
-                        'bg-blue-100  text-blue-800':   !isContractEnded(deposit)
-                      }">
-                  <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          [attr.d]="isContractEnded(deposit)
-                            ? 'M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6'
-                            : 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z'">
-                    </path>
-                  </svg>
-                  {{ isContractEnded(deposit) ? 'À rembourser' : 'En garantie' }}
-                </span>
-                <div class="text-xs font-medium mt-1" [ngClass]="{
-                  'text-orange-700': isContractEnded(deposit),
-                  'text-blue-700':   !isContractEnded(deposit)
-                }">
-                  {{ formatPrice(deposit.receivedDeposit) }}
-                </div>
-              </div>
-              <span *ngIf="deposit.receivedDeposit === 0" class="text-xs text-gray-400">—</span>
-            </td>
-
           </tr>
         </tbody>
       </table>
@@ -295,10 +311,10 @@
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
       </svg>
-      <h3>Aucune caution trouvée</h3>
-      <p>Aucune unité ne nécessite de caution ou aucun résultat pour ce filtre.</p>
+      <h3>{{ 'DEPOSITS_SUMMARY.EMPTY_STATE.TITLE' | translate }}</h3>
+      <p>{{ 'DEPOSITS_SUMMARY.EMPTY_STATE.NONE' | translate }}</p>
       <button (click)="statusFilter = 'all'; searchTerm = ''; applyFilters()" class="btn-reset">
-        Réinitialiser les filtres
+        {{ 'DEPOSITS_SUMMARY.EMPTY_STATE.RESET_FILTERS' | translate }}
       </button>
     </div>
   </div>
@@ -307,7 +323,7 @@
   <div *ngIf="isLoading" class="loading-overlay">
     <div class="loading-content">
       <div class="loading-spinner"></div>
-      <span class="loading-text">Chargement des cautions...</span>
+      <span class="loading-text">{{ 'DEPOSITS_SUMMARY.LOADING' | translate }}</span>
     </div>
   </div>
 </div>

@@ -1,3 +1,4 @@
+import { TranslateService } from '@ngx-translate/core';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { Component, Inject, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -74,19 +75,10 @@ export class WithdrawalModalComponent implements OnInit, OnDestroy {
       placeholder: '6XXXXXXXX',
       inputType:   'phone'
     }
-    // Virement bancaire désactivé — non implémenté côté provider
-    // {
-    //   value:       'BANK',
-    //   label:       'Virement bancaire',
-    //   description: 'Retrait vers votre compte bancaire',
-    //   badge:       '🏦',
-    //   badgeClass:  'badge--bank',
-    //   placeholder: 'IBAN ou numéro de compte',
-    //   inputType:   'text',
-    // },
   ];
 
   constructor(
+    private translate: TranslateService,
     private dialogRef: MatDialogRef<WithdrawalModalComponent>,
     @Inject(MAT_DIALOG_DATA) public data: { balance: number },
     private fb: FormBuilder,
@@ -112,7 +104,7 @@ export class WithdrawalModalComponent implements OnInit, OnDestroy {
       .subscribe((ctx: any) => {
         this.error = ctx?.error?.error?.message?.[0]
           || ctx?.error?.error?.message
-          || 'Une erreur est survenue.';
+          || this.translate.instant('APP_ERRORS.GENERIC');
       });
   }
 
@@ -142,7 +134,7 @@ export class WithdrawalModalComponent implements OnInit, OnDestroy {
   }
 
   setMaxAmount(): void {
-    this.form.patchValue({ amount: this.data.balance });
+    this.form.patchValue({ amount: this.maxAmount });
   }
 
   private updateRecipientValidator(method: WithdrawalMethod): void {

@@ -17,7 +17,7 @@ import { ContractTemplateService } from '../../../shared/services/contract-templ
 import { DuplicateTemplateModalComponent } from '../components/duplicate-template-modal/duplicate-template-modal.component';
 import { DeleteConfirmationModalComponent } from '../components/delete-confirmation-modal/delete-confirmation-modal.component';
 import { LanguageUrlService } from '../../../shared/services/language-url.service';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ExtendedModule } from '@angular/flex-layout/extended';
 import { NgIf, NgClass, AsyncPipe, DatePipe } from '@angular/common';
 
@@ -48,6 +48,7 @@ export class ContractTemplateViewComponent implements OnInit, OnDestroy {
   ContractTemplateStatus = ContractTemplateStatus;
 
   constructor(
+    private translate: TranslateService,
     private route: ActivatedRoute,
     private router: Router,
     private store: Store,
@@ -107,7 +108,7 @@ export class ContractTemplateViewComponent implements OnInit, OnDestroy {
         this.isLoadingContent = false;
       },
       error: (error) => {
-        this.loadingError = 'Impossible de charger le contenu du modèle';
+        this.loadingError = this.translate.instant('APP_ERRORS.TEMPLATE_CONTENT_LOAD');
         this.content = '<p>Erreur lors du chargement du contenu</p>';
         this.iframeContent = this.sanitizer.bypassSecurityTrustHtml('<p>Erreur lors du chargement du contenu</p>');
         this.isLoadingContent = false;
@@ -132,7 +133,7 @@ export class ContractTemplateViewComponent implements OnInit, OnDestroy {
           this.isLoadingContent = false;
         },
         error: (error) => {
-          this.loadingError = 'Impossible de charger le contenu du modèle';
+          this.loadingError = this.translate.instant('APP_ERRORS.TEMPLATE_CONTENT_LOAD');
           this.content = '<p>Erreur lors du chargement du contenu</p>';
           this.iframeContent = this.sanitizer.bypassSecurityTrustHtml('<p>Erreur lors du chargement du contenu</p>');
           this.isLoadingContent = false;

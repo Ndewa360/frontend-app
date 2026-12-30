@@ -1595,14 +1595,6 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Gère le contact avec le propriétaire
-   */
-  onContactOwner(unit: SearchPropertyModel): void {
-    // TODO: Implémenter la logique de contact
-    // Peut ouvrir un modal de contact ou rediriger vers une page de contact
-  }
-
-  /**
    * Vérifie si une unité doit être ouverte depuis l'URL
    */
   private checkForUnitInUrl(): void {

@@ -1,3 +1,4 @@
+import { currentRent } from 'src/app/shared/utils/lease-rent';
 import { Component, Inject, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -20,6 +21,10 @@ export class GeneratePaymentLinkModalComponent implements OnInit {
   loading = false;
   generatedLink: string | null = null;
   copied = false;
+
+  get monthlyRent(): number {
+    return currentRent(this.data.location, this.data.room);
+  }
 
   constructor(
     private dialogRef: MatDialogRef<GeneratePaymentLinkModalComponent>,

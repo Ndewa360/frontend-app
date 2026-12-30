@@ -180,9 +180,6 @@
         "GOOGLE_SIGN_IN": "Sign in with Google",
         "ALLOWED_ORIGINS": "Allowed origins",
         "PUSH": "Push notifications (mobile)",
-        "WHATSAPP": "WhatsApp configured",
-        "WHATSAPP_WEBHOOK": "WhatsApp webhook signed",
-        "WHATSAPP_API_VERSION": "WhatsApp API version",
         "STORAGE": "File storage",
         "STORAGE_BUCKET": "Storage bucket",
         "REDIS": "Redis (cache and locks)",
@@ -434,7 +431,7 @@
       "EMPTY_TITLE": "No action recorded",
       "EMPTY_TEXT": "Administrator actions will appear here as soon as they happen.",
       "PAGINATION": "{{total}} action(s) — page {{page}} / {{pages}}",
-      "LOAD_ERROR": "Unable to load the audit log.",
+      "LOAD_ERROR": "The audit log could not be loaded.",
       "METHODS": {
         "POST": "Creation / action",
         "PUT": "Update",

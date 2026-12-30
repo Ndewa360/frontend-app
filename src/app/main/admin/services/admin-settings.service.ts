@@ -34,7 +34,7 @@ export interface EffectiveConfiguration {
     encryptionConfigured: boolean; googleSignInConfigured: boolean;
   };
   notifications: {
-    pushConfigured: boolean; whatsappConfigured: boolean; whatsappWebhookSecured: boolean; whatsappApiVersion: string;
+    pushConfigured: boolean;
   };
   integrations: {
     storageConfigured: boolean; storageBucket: string | null; redisConfigured: boolean;

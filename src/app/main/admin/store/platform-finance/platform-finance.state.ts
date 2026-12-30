@@ -1,3 +1,4 @@
+import { TranslateService } from '@ngx-translate/core';
 import { Injectable } from '@angular/core';
 import { State, Action, StateContext, Selector } from '@ngxs/store';
 import { tap, catchError } from 'rxjs/operators';
@@ -26,7 +27,7 @@ const DEFAULTS: PlatformFinanceStateModel = {
 @Injectable()
 export class PlatformFinanceState {
 
-  constructor(private service: AdminPlatformFinanceService) {}
+  constructor(private translate: TranslateService, private service: AdminPlatformFinanceService) {}
 
   @Selector() static balance(s: PlatformFinanceStateModel)           { return s.balance; }
   @Selector() static kpis(s: PlatformFinanceStateModel)              { return s.kpis; }
@@ -92,7 +93,7 @@ export class PlatformFinanceState {
     return this.service.getConfig().pipe(
       tap(config => ctx.patchState({ config, configError: null })),
       catchError((err) => {
-        const msg = err?.error?.message || 'Erreur chargement configuration';
+        const msg = err?.error?.message || this.translate.instant('APP_ERRORS.CONFIG_LOAD');
         ctx.patchState({ configError: msg });
         return of(null);
       }),

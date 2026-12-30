@@ -205,10 +205,26 @@ export interface CautionsAnalysisSummary {
   partialCautions: number;
   unpaidCautions: number;
   overpaidCautions: number;
+  totalCautionsToRefund?: number;
+  cautionsToRefundCount?: number;
+}
+
+/** Bail terminé dont la caution reste à rendre, en tout ou partie. */
+export interface CautionToRefund {
+  locationId: string;
+  room: { _id: string; code: string } | null;
+  tenant: { _id: string; fullName: string } | null;
+  startedAt: string;
+  endedAt: string;
+  cautionReceived: number;
+  cautionRefunded: number;
+  cautionRetained: number;
+  amountToRefund: number;
 }
 
 export interface CautionsAnalysis {
   roomsCautions: RoomCautionData[];
+  cautionsToRefund?: CautionToRefund[];
   summary: CautionsAnalysisSummary;
   alerts: string[];
 }

@@ -1,9 +1,10 @@
 import { Component, OnInit, OnDestroy, AfterViewInit, ElementRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { Subject, takeUntil } from 'rxjs';
+import { finalize, Subject, takeUntil } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
-import { FundraisingService, CampaignStats } from '../services/fundraising.service';
+import { ToastrService } from 'ngx-toastr';
+import { FundraisingService } from '../services/fundraising.service';
 import { ImageModalComponent } from '../image-modal/image-modal.component';
 import { NgIf, NgFor } from '@angular/common';
 
@@ -51,9 +52,6 @@ export class FundraisingPageComponent implements OnInit, OnDestroy, AfterViewIni
   
   // Objectifs de financement
   totalGoal = 5000000; // 5 millions FCFA
-  currentAmount = 0;
-  progressPercentage = 0;
-  campaignStats: CampaignStats | null = null;
   isSubmittingDonation = false;
   
   // Paliers de dons
@@ -70,7 +68,8 @@ export class FundraisingPageComponent implements OnInit, OnDestroy, AfterViewIni
     private fundraisingService: FundraisingService,
     private elementRef: ElementRef,
     private dialog: MatDialog,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private toastr: ToastrService
   ) {
     this.donationForm = this.fb.group({
       amount: ['', [Validators.required, Validators.min(1000)]],
@@ -88,8 +87,6 @@ export class FundraisingPageComponent implements OnInit, OnDestroy, AfterViewIni
 
   ngOnInit(): void {
     this.initializeData();
-    this.calculateProgress();
-    this.loadCampaignStats();
     this.setupAnimations();
     
     // Écouter les changements de langue
@@ -256,84 +253,56 @@ export class FundraisingPageComponent implements OnInit, OnDestroy, AfterViewIni
     }
   }
 
-  private loadCampaignStats(): void {
-    this.fundraisingService.campaignStats$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(stats => {
-        this.campaignStats = stats;
-        this.currentAmount = stats.totalRaised;
-        this.progressPercentage = stats.percentageReached;
-      });
-  }
-
-  private calculateProgress(): void {
-    this.progressPercentage = Math.min((this.currentAmount / this.totalGoal) * 100, 100);
-  }
-
   selectDonationTier(tier: DonationTier): void {
     this.donationForm.patchValue({ amount: tier.amount });
   }
 
+  /** Promesse de don : transmise à l'équipe, aucun paiement n'est effectué. */
   onSubmitDonation(): void {
-    if (this.donationForm.valid && !this.isSubmittingDonation) {
-      this.isSubmittingDonation = true;
-      const formData = this.donationForm.value;
-      
-      // Animation du bouton
-      const button = this.elementRef.nativeElement.querySelector('button[type="submit"]');
-      if (button) {
-        button.classList.add('animate-pulse');
-      }
-      
-      this.fundraisingService.submitDonation(formData)
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: (response) => {
-            this.fundraisingService.updateStatsAfterDonation(formData.amount);
-            this.donationForm.reset();
-            
-            // Animation de succès
-            if (button) {
-              button.classList.remove('animate-pulse');
-              button.classList.add('animate-bounce');
-            }
-            
-            alert(this.translate.instant('FUNDRAISING.ALERTS.DONATION_SUCCESS'));
-          },
-          error: (error) => {
-            // Animation d'erreur
-            if (button) {
-              button.classList.remove('animate-pulse');
-              button.classList.add('animate-wiggle');
-            }
-            
-            alert(this.translate.instant('FUNDRAISING.ALERTS.DONATION_ERROR'));
-          },
-          complete: () => {
-            this.isSubmittingDonation = false;
-            
-            // Nettoyer les animations
-            setTimeout(() => {
-              if (button) {
-                button.classList.remove('animate-bounce', 'animate-wiggle');
-              }
-            }, 1000);
-          }
-        });
-    }
+    if (!this.donationForm.valid || this.isSubmittingDonation) return;
+    this.isSubmittingDonation = true;
+    this.fundraisingService.sendDonationPledge(this.donationForm.value, this.translate.currentLang)
+      .pipe(takeUntil(this.destroy$), finalize(() => (this.isSubmittingDonation = false)))
+      .subscribe({
+        next: () => {
+          this.donationForm.reset();
+          this.toastr.success(this.translate.instant('FUNDRAISING.ALERTS.DONATION_SUCCESS'));
+        },
+        error: () => this.toastr.error(this.translate.instant('FUNDRAISING.ALERTS.DONATION_ERROR'))
+      });
   }
 
   onSubmitNewsletter(): void {
-    if (this.newsletterForm.valid && !this.isSubmittingNewsletter) {
-      this.isSubmittingNewsletter = true;
-      const formData = this.newsletterForm.value;
-      
-      // Simulation d'envoi
-      setTimeout(() => {
-        this.newsletterForm.reset();
-        this.isSubmittingNewsletter = false;
-        alert(this.translate.instant('FUNDRAISING.ALERTS.NEWSLETTER_SUCCESS'));
-      }, 1000);
+    if (!this.newsletterForm.valid || this.isSubmittingNewsletter) return;
+    this.isSubmittingNewsletter = true;
+    this.fundraisingService.requestNewsletter(this.newsletterForm.value, this.translate.currentLang)
+      .pipe(takeUntil(this.destroy$), finalize(() => (this.isSubmittingNewsletter = false)))
+      .subscribe({
+        next: () => {
+          this.newsletterForm.reset();
+          this.toastr.success(this.translate.instant('FUNDRAISING.ALERTS.NEWSLETTER_SUCCESS'));
+        },
+        error: () => this.toastr.error(this.translate.instant('FUNDRAISING.ALERTS.DONATION_ERROR'))
+      });
+  }
+
+  scrollToDonation(): void {
+    document.getElementById('don')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  /** Partage natif (mobile) ; à défaut, copie de l'adresse de la page. */
+  async shareCampaign(): Promise<void> {
+    const url = window.location.href.split('#')[0];
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Ndewa360°', url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      this.toastr.success(this.translate.instant('FUNDRAISING.ALERTS.LINK_COPIED'));
+    } catch (error) {
+      // Partage refermé par la personne : rien à signaler.
+      if ((error as DOMException)?.name !== 'AbortError') this.toastr.info(url);
     }
   }
 

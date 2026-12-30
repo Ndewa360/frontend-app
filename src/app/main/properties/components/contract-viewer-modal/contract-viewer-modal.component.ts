@@ -3,7 +3,7 @@ import { Component, Inject, OnInit, OnDestroy, HostListener } from '@angular/cor
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Store, Select } from '@ngxs/store';
 import { Observable, Subject, combineLatest } from 'rxjs';
-import { takeUntil, tap } from 'rxjs/operators';
+import { finalize, takeUntil, tap } from 'rxjs/operators';
 import {
   RoomModel,
   LocationModel,
@@ -46,6 +46,7 @@ export class ContractViewerModalComponent implements OnInit, OnDestroy {
   location: LocationModel | null = null;
   tenant: LocataireModel | null = null;
   isLoading = true;
+  isSendingEmail = false;
   hasError = false;
   errorMessage = '';
 
@@ -275,28 +276,25 @@ export class ContractViewerModalComponent implements OnInit, OnDestroy {
    * Envoie le contrat par email
    */
   sendContractByEmail(): void {
+    if (!this.location || this.isSendingEmail) return;
     if (!this.tenant?.email) {
       this.toastr.error(this.translate.instant('CONTRACT_VIEWER.TENANT_EMAIL_NOT_AVAILABLE'), this.translate.instant('NOTIFICATIONS.ERROR'));
       return;
     }
 
-    // Préparer les données pour l'envoi par email
-    const emailData = {
-      to: this.tenant.email,
-      subject: 'CONTRACT_VIEWER.EMAIL_SUBJECT',
-      contractPdfUrl: this.contractPdfSrc,
-      tenantName: this.tenant.fullName,
-      propertyAddress: this.data.room ? `Unité ${this.data.room.code}` : 'Propriété'
-    };
-
-    // Appeler le service d'email (à implémenter)
-    this.toastr.success(this.translate.instant('CONTRACT_VIEWER.EMAIL_SENT_SUCCESS'), this.translate.instant('NOTIFICATIONS.SUCCESS'));
-
-    // TODO: Remplacer par un vrai service d'email
-    // this.emailService.sendContract(emailData).subscribe({
-    //   next: () => this.toastr.success('Email envoyé avec succès', 'Succès'),
-    //   error: (error) => this.toastr.error('Erreur lors de l\'envoi de l\'email', 'Erreur')
-    // });
+    this.isSendingEmail = true;
+    this.contractTemplateService.sendContractToTenant(this.location._id, this.selectedTemplateId)
+      .pipe(finalize(() => (this.isSendingEmail = false)))
+      .subscribe({
+        next: (email) => this.toastr.success(
+          this.translate.instant('CONTRACT_VIEWER.EMAIL_SENT_TO', { email: email || this.tenant?.email }),
+          this.translate.instant('NOTIFICATIONS.SUCCESS')
+        ),
+        error: () => this.toastr.error(
+          this.translate.instant('CONTRACT_VIEWER.EMAIL_SEND_ERROR'),
+          this.translate.instant('NOTIFICATIONS.ERROR')
+        )
+      });
   }
 
   /**
@@ -404,7 +402,7 @@ export class ContractViewerModalComponent implements OnInit, OnDestroy {
         this.toastr.success(this.translate.instant('CONTRACT_VIEWER.CONTRACT_REGENERATED_SUCCESS'), this.translate.instant('NOTIFICATIONS.SUCCESS'));
       },
       error: (error) => {
-        this.handleError('Erreur lors de la régénération du contrat');
+        this.handleError(this.translate.instant('APP_ERRORS.CONTRACT_REGENERATE'));
         this.toastr.error(this.translate.instant('CONTRACT_VIEWER.REGENERATION_ERROR'), this.translate.instant('NOTIFICATIONS.ERROR'));
       }
     });

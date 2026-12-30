@@ -89,7 +89,6 @@
     "BACK_TO_SEARCH": "Return to search page",
     "OR_SIGN_IN_WITH": "Or log in with",
     "GOOGLE": "Google",
-    "FACEBOOK": "Facebook",
     "PROFILE_TYPE": "Profile type",
     "SELECT_PROFILE_TYPE": "Please select a profile type",
     "AGENT_REGISTRATION": "Real Estate Agent Registration",
@@ -527,7 +526,7 @@
     "EXPORT_DEPOSITS": "Export Deposits",
     "LOADING_MESSAGE": "Loading deposit data...",
     "METRICS": {
-      "EXPECTED_DEPOSITS": "Deposits expected",
+      "EXPECTED_DEPOSITS": "Expected deposits",
       "EXPECTED_DEPOSITS_DESC": "{{count}} unit(s) in total",
       "YEAR_TARGET": "Objective {{year}}",
       "RECEIVED_DEPOSITS": "Deposits received",
@@ -537,7 +536,12 @@
       "MISSING_DEPOSITS": "Missing deposits",
       "MISSING_DEPOSITS_DESC": "{{count}} unit(s) concerned",
       "MISSING_COUNT": "Missing:",
-      "PARTIAL_COUNT": "Partial:"
+      "PARTIAL_COUNT": "Partial:",
+      "REQUIRING": "{{count}} unit(s) requiring a deposit",
+      "RECEIVED_BREAKDOWN": "{{complete}} complete · {{partial}} partial",
+      "TO_REFUND": "To refund",
+      "TO_REFUND_DESC": "{{count}} ended lease(s) with a deposit to refund",
+      "MISSING_BREAKDOWN": "{{missing}} unpaid · {{partial}} partial"
     },
     "STATUS_LABELS": {
       "EXCELLENT": "Excellent",
@@ -556,30 +560,57 @@
       "PARTIAL": "Partial",
       "MISSING": "Missing",
       "NO_TENANT": "Without tenant",
-      "SEARCH_PLACEHOLDER": "Room code or tenant name..."
+      "SEARCH_PLACEHOLDER": "Room code or tenant name...",
+      "SEARCH_UNIT": "Search for a unit...",
+      "BY_STATUS": "Filter by status",
+      "ALL": "All"
     },
     "TABLE": {
-      "TITLE": "Detail per unit",
+      "TITLE": "Details by unit",
       "SUMMARY": "{{count}} displayed unit(s)",
       "HEADERS": {
         "UNIT": "Unit",
         "TYPE": "Kind",
         "RENT": "Rent",
-        "EXPECTED_DEPOSIT": "Deposit expected",
+        "EXPECTED_DEPOSIT": "Expected deposit",
         "RECEIVED_DEPOSIT": "Deposit received",
         "RATE": "Rate",
         "TENANT": "Tenant",
-        "STATUS": "Status"
+        "STATUS": "Status",
+        "DEPOSIT_STATUS": "Deposit status"
       },
       "UNIT_ID": "ID:",
       "PER_MONTH": "/ month",
       "NO_TENANT": "No tenant",
-      "UNIT_FREE": "Free unit"
+      "UNIT_FREE": "Free unit",
+      "ENDS_ON": "Ends on {{date}}",
+      "COUNT": "{{count}} unit(s)",
+      "SINCE": "Since {{date}}"
     },
     "EMPTY_STATE": {
       "TITLE": "No deposit found",
       "MESSAGE": "No guarantees match your filter criteria.",
-      "RESET_FILTERS": "Reset filters"
+      "RESET_FILTERS": "Reset filters",
+      "NONE": "No unit requires a deposit, or no result for this filter."
+    },
+    "HEADER": "Deposits — {{year}}",
+    "HEADER_DESC": "Status of deposits paid · refundable at the end of the lease",
+    "EXPORT": "Export",
+    "ALERTS": "Deposit alerts",
+    "LOADING": "Loading deposits...",
+    "REFUND": {
+      "TITLE": "Deposits to refund",
+      "SUBTITLE": "Ended leases whose deposit has not been fully refunded or retained yet.",
+      "LEASE_END": "Lease end",
+      "REMAINING": "Left to refund",
+      "RECORD": "Record refund",
+      "REFUNDED": "Amount refunded to the tenant",
+      "RETAINED": "Amount retained (damage, unpaid rent)",
+      "DATE": "Refund date",
+      "NOTE": "Reason or note",
+      "ERROR_TOTAL": "The refunded and retained total must be above 0 and must not exceed the deposit received ({{amount}}).",
+      "SAVED": "Deposit refund recorded",
+      "FAILED": "The refund could not be recorded."
     }
   },
   "FINANCIAL_OVERVIEW": {
@@ -848,13 +879,6 @@
     }
   },
   "PROFILE": {
-    "WHATSAPP_NOTIFICATIONS": {
-      "LABEL": "Receive WhatsApp notifications",
-      "HINT": "Rent receipts, monthly summary and unpaid subscription invoices. Sent to your WhatsApp number, otherwise to your phone. You can also reply STOP on WhatsApp.",
-      "DISABLED": "You will not receive any WhatsApp message from Ndewa360 (emails and app notifications unchanged).",
-      "ON": "WhatsApp notifications enabled",
-      "OFF": "WhatsApp notifications disabled"
-    },
     "TITLE": "User profile",
     "SUBTITLE": "Manage your personal information and preferences",
     "PERSONAL_INFO": "Personal information",
@@ -2397,8 +2421,8 @@
           "TITLE": "30-minute onboarding",
           "DESCRIPTION": "On WhatsApp or by video, with you and your relative or caretaker."
         },
-        "WHATSAPP_SUMMARY": {
-          "TITLE": "A WhatsApp summary every month",
+        "MONTHLY_SUMMARY": {
+          "TITLE": "An email summary every month",
           "DESCRIPTION": "Who paid, who is late, what was collected for you."
         },
         "ANNUAL_STATEMENT": {
@@ -3252,9 +3276,7 @@
       "TITLE": "Let's revolutionize real estate in Cameroon",
       "SUBTITLE": "Help us create Africa's leading platform for smart property management and leasing with immersive 360° tours",
       "FUNDING_GOAL": "Funding objective",
-      "PROGRESS": "Progress",
-      "DONORS": "donors",
-      "COLLECTED": "collected"
+      "GOAL_NOTE": "Every contribution goes directly towards promoting, developing and hosting the platform."
     },
     "VISION": {
       "OUR_VISION": "Our Vision",
@@ -3287,7 +3309,7 @@
         "DIGITAL_CONTRACTS": "Digital contracts",
         "DIGITAL_CONTRACTS_DESC": "Automatic generation of rental contracts with electronic signature and centralized management.",
         "AUTOMATED_BILLING": "Automated billing",
-        "AUTOMATED_BILLING_DESC": "Automatic billing, email/WhatsApp sending and synchronization with mobile payments.",
+        "AUTOMATED_BILLING_DESC": "Automatic billing, email sending and synchronization with mobile payments.",
         "DIRECT_CONTACT": "Direct contact",
         "DIRECT_CONTACT_DESC": "Secure communication between tenants and owners with integrated verification system."
       }
@@ -3353,9 +3375,9 @@
       "NAME_PLACEHOLDER": "Your name",
       "EMAIL_PLACEHOLDER": "your@email.com",
       "MESSAGE_PLACEHOLDER": "Your message of support...",
-      "DONATE_NOW": "Donate now",
-      "PROCESSING": "Treatment...",
-      "SECURITY_NOTE": "🔒 Secure payment • Tax receipt available",
+      "DONATE_NOW": "Send my donation pledge",
+      "PROCESSING": "Sending...",
+      "SECURITY_NOTE": "No payment is made on this page: we will contact you by email to complete your donation.",
       "TIERS": {
         "SUPPORTER": "Support",
         "SUPPORTER_DESC": "Support our mission",
@@ -3424,12 +3446,6 @@
         "FINANCIAL_NEWS": "Financial news",
         "EVENTS": "Events",
         "PARTNERSHIPS": "Partnerships"
-      },
-      "STATS": {
-        "SUBSCRIBERS": "Newsletter subscribers",
-        "OPEN_RATE": "Open rate",
-        "FREQUENCY": "Shipping frequency",
-        "WEEKLY": "Weekly"
       }
     },
     "CTA": {
@@ -3442,9 +3458,10 @@
       "SHARE_BUTTON": "Share the campaign"
     },
     "ALERTS": {
-      "DONATION_SUCCESS": "Thank you for your donation! Your contribution makes the difference.",
-      "DONATION_ERROR": "An error has occurred. Please try again.",
-      "NEWSLETTER_SUCCESS": "THANKS ! You are now subscribed to our newsletter."
+      "DONATION_SUCCESS": "Thank you! Your donation pledge has been recorded. Our team will contact you by email with the next steps.",
+      "DONATION_ERROR": "Your request could not be sent. Please try again.",
+      "NEWSLETTER_SUCCESS": "Thank you! Your newsletter request has been sent.",
+      "LINK_COPIED": "Campaign link copied"
     }
   },
   "UNIT_DETAIL": {
@@ -3547,7 +3564,7 @@
     "NOT_MODIFIABLE_OCCUPIED": "Not editable (busy)",
     "PRICE_REQUIRED": "The price is obligatory",
     "PRICE_MIN_ERROR": "The minimum price is 1000 FCFA",
-    "PRICE_MODIFICATION_INFO": "Price cannot be changed while unit is occupied",
+    "PRICE_MODIFICATION_INFO": "Occupied unit: the tenant keeps the current rent this month. The new price will apply from next month.",
     "UNIT_CODE": "Unit code",
     "AUTO_GENERATED": "Automatically generated",
     "CODE_PLACEHOLDER": "Will be generated automatically",
@@ -3579,7 +3596,8 @@
     "CREATING": "Creation...",
     "UPDATING": "Update...",
     "CREATE_UNIT": "Create the unit",
-    "UPDATE_UNIT": "Update unit"
+    "UPDATE_UNIT": "Update unit",
+    "UPCOMING_RENT": "New rent: {{price}} FCFA from {{month}}"
   },
   "ASSIGNMENT": {
     "ASSIGN_UNIT": "Assign a rental unit",
@@ -4367,6 +4385,7 @@
       "MULTIMEDIA_GALLERY": "Multimedia gallery",
       "PHOTOS_VIDEOS_TOURS": "Photos, videos and virtual tours of the unit",
       "EDIT_GALLERY": "Edit gallery",
+      "CONFIRM_DELETE_MEDIA": "Permanently delete this media?",
       "PHOTOS": "Photos",
       "VIDEOS": "Videos",
       "VIRTUAL_TOURS": "360° visits",
@@ -4760,8 +4779,6 @@
     "CONTRACT_NOT_AVAILABLE_PRINT": "Contract not available for printing",
     "PRINT_ERROR": "Error while printing",
     "TENANT_EMAIL_NOT_AVAILABLE": "Tenant email address not available",
-    "EMAIL_SENT_SUCCESS": "Email sent successfully",
-    "EMAIL_SUBJECT": "Rental contract",
     "TEMPLATES_LOADING_ERROR": "Error loading templates",
     "LOCATION_DATA_MISSING": "Missing rental data",
     "CONTRACT_REGENERATED_SUCCESS": "Contract regenerated successfully",
@@ -4771,7 +4788,9 @@
     "TEMPLATE_TYPE_CUSTOM": "Custom",
     "TEMPLATE_TYPE_DUPLICATED": "Duplicated",
     "TEMPLATE_TYPE_UNKNOWN": "Unknown",
-    "NO_ACTIVE_LOCATION_FOUND": "No active rentals found for this unit"
+    "NO_ACTIVE_LOCATION_FOUND": "No active rentals found for this unit",
+    "EMAIL_SENT_TO": "Contract sent to {{email}}",
+    "EMAIL_SEND_ERROR": "The contract could not be sent. Please try again in a moment."
   },
   "PAYMENT_MANAGEMENT": {
     "ADD_PAYMENT": "Add a payment",
@@ -4939,7 +4958,7 @@
       "FEATURE_REMINDERS": "Payment reminders",
       "FEATURE_CONTRACTS": "Contract management",
       "FEATURE_FINANCES": "Status of every tenant: up to date, late, ahead",
-      "FEATURE_WHATSAPP_SUMMARY": "A WhatsApp summary every month",
+      "FEATURE_MONTHLY_SUMMARY": "An email summary every month",
       "FEATURE_OCCUPIED_ONLY": "Only occupied units count",
       "FEATURE_FIXED_PRICE": "Fixed price from 3,000 to 20,000 FCFA / month",
       "FEATURE_UNLIMITED_PROPERTIES": "Unlimited properties and units",
@@ -5820,7 +5839,8 @@
     "FOOTER": {
       "TERMS": "Terms",
       "PRIVACY": "Privacy",
-      "SUPPORT": "Support"
+      "SUPPORT": "Support",
+      "RIGHTS": "All rights reserved."
     },
     "METHODS": {
       "ORANGE_MONEY": "Orange Money",
@@ -5839,6 +5859,10 @@
       "REFUSED": "The payment was declined or cancelled.",
       "MISSING_REF": "Missing payment reference. Contact support if you were charged.",
       "RECEIPT_DOWNLOAD": "Unable to download the receipt. Please try again shortly."
+    },
+    "ERROR_PAGE": {
+      "TITLE": "The payment did not go through",
+      "HELP": "If the problem persists, contact your landlord or our support team."
     }
   },
   "LOADER": {
@@ -5847,7 +5871,19 @@
     "TIMEOUT_WARNING": "Loading is taking longer than expected.",
     "OFFLINE_ERROR": "Internet connection lost while loading.",
     "OFFLINE_WARNING": "You are offline.",
-    "ONLINE_SUCCESS": "Connection restored."
+    "ONLINE_SUCCESS": "Connection restored.",
+    "MESSAGES": {
+      "DEFAULT": "Loading…",
+      "PROPERTIES": "Loading your properties…",
+      "DETAILS": "Loading details…",
+      "CONTRACTS": "Loading contracts…",
+      "TEMPLATES": "Loading templates…",
+      "BILLING": "Loading billing…",
+      "WALLET": "Loading your wallet…",
+      "PROFILE": "Loading your profile…",
+      "WELCOME": "Welcome to Ndewa360°…",
+      "ADMIN": "Loading administration…"
+    }
   },
   "PRICING": {
     "CURRENT_TIER": "Your tier:",
@@ -6036,5 +6072,220 @@
       "GENERIC": "Something went wrong while loading. Please try again in a moment.",
       "RETRY": "Try again"
     }
+  },
+  "AGENT_SPACE": {
+    "LOADING": "Loading your dashboard...",
+    "LOAD_ERROR": "Your dashboard could not be loaded.",
+    "DASHBOARD_TITLE": "Agent dashboard",
+    "HELLO": "Hello",
+    "OVERVIEW": "here is an overview of your activity",
+    "VERIFIED": "Verified",
+    "MANAGED_PROPERTIES": "Managed properties",
+    "UNITS": "Units",
+    "FREE_UNITS": "Vacant",
+    "UNITS_BREAKDOWN": "{{occupied}} occupied, {{free}} vacant",
+    "OCCUPANCY_RATE": "Occupancy rate",
+    "MONTHLY_RENTS": "Monthly rents",
+    "SEE_ALL": "See all",
+    "DETAILS": "Details",
+    "QUICK_ACTIONS": "Quick actions",
+    "MY_PROPERTIES": "My managed properties",
+    "MY_PROPERTIES_DESC": "View and add properties",
+    "MY_PROFILE": "My profile",
+    "MY_PROFILE_DESC": "Update my information",
+    "STATS_TITLE": "My statistics",
+    "STATS_SUBTITLE": "Occupancy and rents for each managed property",
+    "PENDING_TITLE": "Validation in progress",
+    "PENDING_TEXT": "Our team is reviewing your profile. You will be notified as soon as it is done.",
+    "BACK_TO_DASHBOARD": "Back to dashboard",
+    "PROPERTY": "Property",
+    "NO_PROPERTY": "You do not manage any property yet.",
+    "STATUS": {
+      "PENDING": "Pending",
+      "ADMIN_REVIEW": "Under review",
+      "APPROVED": "Certified",
+      "REJECTED": "Rejected",
+      "SUSPENDED": "Suspended"
+    },
+    "REQUEST_TITLE": "Your request is being processed",
+    "REQUEST_TEXT": "Our team is reviewing your application to become a real estate agent.",
+    "AGENCY": "Agency:",
+    "STATUS_LABEL": "Status:",
+    "SUBMITTED_ON": "Submitted on:",
+    "NEXT_STEPS": "Next steps",
+    "STEP_DOCUMENTS": "Review of your documents",
+    "STEP_IDENTITY": "Identity validation",
+    "STEP_ACTIVITY": "Check of your professional activity",
+    "DELAY_TITLE": "Processing time",
+    "DELAY_TEXT": "We usually process applications within 2 to 3 business days.",
+    "EMAIL_WHEN_DONE": "You will receive an email as soon as your request has been processed."
+  },
+  "PARK_DASHBOARD": {
+    "REFUND_COUNT": "{{count}} ended lease(s) awaiting refund",
+    "REFUND_NONE": "No ended lease with a deposit to refund",
+    "DUE_TO_DATE": "Rent due in {{year}} to date",
+    "DUE_IN": "Rent due in {{year}}",
+    "LEVEL": {
+      "EXCELLENT": "Excellent",
+      "GOOD": "Good",
+      "FAIR": "Fair",
+      "POOR": "Poor"
+    },
+    "TITLE": "Financial dashboard — Property portfolio",
+    "SUBTITLE": "Consolidated view of all your properties for {{year}}",
+    "YEAR": "Year",
+    "LOADING": "Loading data...",
+    "PERFORMANCE_TITLE": "Financial performance — {{year}}",
+    "PERFORMANCE_SUBTITLE": "What your portfolio collected versus what it should have collected",
+    "RECEIVED": "Total collected",
+    "RECEIVED_IN": "Payments received in {{year}}",
+    "EXPECTED": "Total expected",
+    "COLLECTION_RATE": "Collection rate",
+    "COVERED": "Covered: {{amount}} (payments since move-in)",
+    "SHORTFALL": "Shortfall",
+    "SHORTFALL_DESC": "Expected but not covered",
+    "AVERAGE_REVENUE": "Average revenue / property",
+    "OVER_PROPERTIES": "Across {{count}} properties",
+    "BEST_MONTH": "Best month",
+    "BEST_MONTH_DESC": "{{amount}} collected",
+    "WORST_MONTH": "Weakest month",
+    "WORST_MONTH_DESC": "{{rate}} collected",
+    "PARK_TITLE": "Portfolio status",
+    "PARK_SUBTITLE": "Occupancy and use of your units",
+    "PROPERTIES": "Properties",
+    "ACTIVE": "{{count}} active",
+    "VACANT": "{{count}} vacant",
+    "OCCUPANCY_RATE": "Occupancy rate",
+    "UNITS_RATIO": "{{occupied}} / {{total}} units",
+    "FREE_UNITS": "Vacant units",
+    "OF_TOTAL_UNITS": "Out of {{count}} units",
+    "POTENTIAL": "Unused annual potential",
+    "POTENTIAL_DESC": "{{count}} vacant unit(s) × average rent × 12 months",
+    "AVERAGE_RENT": "Average rent per occupied unit",
+    "PER_MONTH": "{{amount}} / month",
+    "TENANTS_TITLE": "Tenant status",
+    "TENANTS_SUBTITLE": "Overall payment profile across the portfolio",
+    "ACTIVE_TENANTS": "Active tenants",
+    "UP_TO_DATE": "{{count}} up to date",
+    "AHEAD": "{{count}} ahead",
+    "LATE_TENANTS": "Late tenants",
+    "OF_TOTAL": "{{rate}} of total",
+    "ARREARS_TOTAL": "Total arrears",
+    "ARREARS_DESC": "Cumulative debts, all properties",
+    "ADVANCES_TOTAL": "Total advances",
+    "ADVANCES_DESC": "Rent paid in advance",
+    "DEPOSITS_TITLE": "Deposits",
+    "DEPOSITS_SUBTITLE": "Status of deposits across the portfolio",
+    "DEPOSITS_RECEIVED": "Total deposits received",
+    "DEPOSITS_RECEIVED_DESC": "Deposits collected",
+    "DEPOSITS_UNPAID": "Outstanding deposits",
+    "DEPOSITS_UNPAID_DESC": "Units with a missing or partial deposit",
+    "DEPOSITS_TO_REFUND": "Deposits to refund",
+    "MONTHLY_TITLE": "Monthly trend — {{year}}",
+    "MONTHLY_SUBTITLE": "Projection (months covered by cumulative payments) versus revenue actually collected",
+    "PROJECTION": "Projection",
+    "PROJECTION_DESC": "Months covered by cumulative payments",
+    "COLLECTED": "Collected",
+    "COLLECTED_DESC": "Payments received during the month (actual date)",
+    "COVERAGE_RATE": "Coverage rate",
+    "COVERAGE_DESC": "Projection / expected (covered months)",
+    "BY_PROPERTY_TITLE": "Performance by property",
+    "BY_PROPERTY_SUBTITLE": "Cumulative payments since each tenant moved in — {{year}}",
+    "SORT_REVENUE": "By revenue",
+    "SORT_RATE": "By rate",
+    "SORT_NAME": "By name",
+    "PROPERTY": "Property",
+    "COVERED_HEADER": "Covered (projection)",
+    "EXPECTED_HEADER": "Expected",
+    "OCCUPANCY": "Occupancy",
+    "ARREARS": "Arrears",
+    "SHARE": "Share collected",
+    "LEVEL_HEADER": "Level",
+    "COLLECTED_AMOUNT": "collected: {{amount}}",
+    "NO_DATA_YEAR": "No data available for {{year}}",
+    "EMPTY_TITLE": "No data for {{year}}",
+    "EMPTY_TEXT": "No payment recorded in your portfolio for this year."
+  },
+  "STATISTICS_ERRORS": {
+    "PROPERTY": "Error while loading statistics",
+    "RECAP": "Error while loading the summary",
+    "TENANTS": "Error while loading tenant statistics",
+    "TENANT_PAYMENTS": "Error while loading tenant payments"
+  },
+  "PROPERTY_DETAILS_ERRORS": {
+    "TENANTS_PDF": "The tenant statement could not be generated.",
+    "UNIT_PDF": "The PDF statement for this unit could not be generated."
+  },
+  "APP_ERRORS": {
+    "CONFIG_LOAD": "Error while loading the configuration",
+    "SUBSCRIPTIONS_LOAD": "Error while loading subscriptions",
+    "STATS_LOAD": "Error while loading statistics",
+    "ASSIGNMENT_CREATE": "The assignment could not be created",
+    "ENTRIES_GENERATE": "The accounting entries could not be generated",
+    "SELECT_ASSIGNMENT_TYPE": "Please select an assignment type",
+    "SELECT_UNIT": "Please select a unit",
+    "NO_FREE_UNIT": "No vacant unit available",
+    "ENTRY_DATE_NEW": "The move-in date is required for a new tenant",
+    "AMOUNT_RECEIVED": "Please enter the amount actually received (0 or more)",
+    "ENTRY_DATE_KNOWN": "The move-in date is required when \"I know the exact move-in date\" is checked",
+    "CURRENT_BALANCE": "Please enter the tenant's current balance",
+    "SELECT_TENANT": "Please select a tenant",
+    "ASSIGNMENT": "An error occurred during the assignment",
+    "LEASE_NOT_FOUND": "The lease could not be found. Please try again in a moment.",
+    "UNIT_TAKEN": "This unit is no longer available. Please choose another one.",
+    "TENANT_NOT_FOUND": "The selected tenant was not found. Please check your selection.",
+    "PROPERTY_NOT_FOUND": "The property was not found. Please refresh the page.",
+    "TEMPLATE_CONTENT_LOAD": "The template content could not be loaded",
+    "LOADING": "Loading error",
+    "TEMPLATE_LOAD": "The contract template could not be loaded",
+    "UNSAVED": "You have unsaved changes. Are you sure you want to leave?",
+    "CONTRACT_REGENERATE": "The contract could not be regenerated",
+    "UNEXPECTED": "An unexpected error occurred",
+    "ACCESS_UNCONFIRMED": "Access not confirmed after several attempts. Please contact support.",
+    "ACCESS_CHECK": "Your access could not be checked. Please try again.",
+    "PDF": "The PDF could not be generated. Please try again.",
+    "GENERIC": "An error occurred.",
+    "PAYMENT_SESSION": "The payment session could not be created. Check your connection.",
+    "PAYMENT_FREE_UNIT": "A payment cannot be added: this unit is vacant and has no assigned tenant.",
+    "NO_NOTIFICATION": "You have no notifications at the moment.",
+    "OWNER_ACCESS": "Access is required to view this owner's details",
+    "HISTORY_LOAD": "Error while loading the history",
+    "CHECK": "Error during the check",
+    "STATUS_LOAD": "Error while loading the status",
+    "REACTIVATE": "Error during reactivation",
+    "CALCULATE": "Error during the calculation",
+    "VALIDATION": "Validation failed",
+    "PAYMENT_INIT": "The payment could not be started",
+    "LOGIN": "Sign-in error",
+    "LOGIN_GOOGLE": "Google sign-in error",
+    "ACCOUNT_CREATE": "The account could not be created",
+    "PROFILE_UPDATE": "The profile could not be updated",
+    "PROFILE_LOAD": "The profile could not be loaded",
+    "LANGUAGE_UPDATE": "The language could not be updated",
+    "CURRENCY_UPDATE": "The currency could not be updated",
+    "PREFERENCES_UPDATE": "The preferences could not be updated",
+    "ACCOUNT_DELETE": "The account could not be deleted.",
+    "TEMPLATES_LOAD": "Error while loading templates",
+    "TEMPLATE_LOAD_ONE": "Error while loading the template",
+    "TEMPLATES_RECENT": "Error while loading recent templates",
+    "TEMPLATE_CREATE": "The template could not be created",
+    "TEMPLATE_UPDATE": "The template could not be updated",
+    "TEMPLATE_DELETE": "The template could not be deleted",
+    "TEMPLATE_SET_DEFAULT": "The default template could not be set",
+    "TEMPLATE_STATUS": "The status could not be changed",
+    "TEMPLATE_DUPLICATE": "The template could not be duplicated",
+    "TEMPLATE_DEFAULT_LOAD": "Error while loading the default template",
+    "TEMPLATE_REINDEX": "Error during reindexing",
+    "TEMPLATE_CONTENT": "The content could not be updated",
+    "GENERIC_RETRY": "An error occurred. Please try again.",
+    "OFFLINE": "No internet connection. Check your connection.",
+    "INVALID_DATA": "Invalid data",
+    "SESSION_EXPIRED": "Session expired. Please sign in again.",
+    "FORBIDDEN": "Access denied. You do not have the required permissions.",
+    "NOT_FOUND": "Resource not found",
+    "CONFLICT": "Data conflict",
+    "INVALID_FORM": "Incorrect form data",
+    "SERVER": "Server error. Please try again later.",
+    "UNAVAILABLE": "Service temporarily unavailable"
   }
 }

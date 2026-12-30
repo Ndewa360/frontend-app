@@ -45,7 +45,7 @@ export class AdminAuditComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => this.isLoading = false), takeUntil(this.destroy$))
       .subscribe({
         next: result => this.page = result,
-        error: () => this.toastr.error('Impossible de charger le journal d\'audit.')
+        error: () => this.toastr.error(this.translate.instant('ADMIN.AUDIT.LOAD_ERROR'))
       });
   }
 

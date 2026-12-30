@@ -1,4 +1,66 @@
-<div class="agent-stats-container">
-  <h1>Mes Statistiques</h1>
-  <p>Composant en cours de développement...</p>
+<div class="p-6 max-w-7xl mx-auto">
+  <a [routerLink]="['/', lang, 'app', 'agent', 'dashboard']" class="text-sm text-gray-600 hover:text-gray-900">
+    <i class="fas fa-arrow-left mr-1"></i>{{ 'AGENT_SPACE.BACK_TO_DASHBOARD' | translate }}
+  </a>
+  <h1 class="text-2xl font-bold text-gray-900 mt-3">{{ 'AGENT_SPACE.STATS_TITLE' | translate }}</h1>
+  <p class="text-gray-600 mb-6">{{ 'AGENT_SPACE.STATS_SUBTITLE' | translate }}</p>
+
+  <ng-container *ngIf="portfolio$ | async as portfolio">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="bg-white border border-gray-200 rounded-lg p-5">
+        <p class="text-sm text-gray-600">{{ 'AGENT_SPACE.MANAGED_PROPERTIES' | translate }}</p>
+        <p class="text-2xl font-bold text-gray-900 mt-1">{{ portfolio.properties }}</p>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-lg p-5">
+        <p class="text-sm text-gray-600">{{ 'AGENT_SPACE.UNITS' | translate }}</p>
+        <p class="text-2xl font-bold text-gray-900 mt-1">{{ portfolio.units }}</p>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-lg p-5">
+        <p class="text-sm text-gray-600">{{ 'AGENT_SPACE.OCCUPANCY_RATE' | translate }}</p>
+        <p class="text-2xl font-bold text-gray-900 mt-1">{{ portfolio.occupancyRate + ' %' }}</p>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-lg p-5">
+        <p class="text-sm text-gray-600">{{ 'AGENT_SPACE.MONTHLY_RENTS' | translate }}</p>
+        <p class="text-2xl font-bold text-gray-900 mt-1">{{ (portfolio.monthlyRevenue | number:'1.0-0') + ' FCFA' }}</p>
+      </div>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="properties$ | async as properties">
+    <div *ngIf="properties.length; else empty" class="bg-white border border-gray-200 rounded-lg overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-gray-600 border-b border-gray-200">
+            <th class="p-4 font-medium">{{ 'AGENT_SPACE.PROPERTY' | translate }}</th>
+            <th class="p-4 font-medium text-right">{{ 'AGENT_SPACE.UNITS' | translate }}</th>
+            <th class="p-4 font-medium text-right">{{ 'AGENT_SPACE.FREE_UNITS' | translate }}</th>
+            <th class="p-4 font-medium">{{ 'AGENT_SPACE.OCCUPANCY_RATE' | translate }}</th>
+            <th class="p-4 font-medium text-right">{{ 'AGENT_SPACE.MONTHLY_RENTS' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let property of properties; trackBy: trackByFn" class="border-b border-gray-100 last:border-0">
+            <td class="p-4">
+              <a [routerLink]="['/', lang, 'app', 'properties', 'details', property._id]" class="font-medium text-gray-900 hover:underline">{{ property.name }}</a>
+              <span class="block text-xs text-gray-500">{{ property.location }}</span>
+            </td>
+            <td class="p-4 text-right">{{ property.roomLength || 0 }}</td>
+            <td class="p-4 text-right">{{ property.freeRooms || 0 }}</td>
+            <td class="p-4">
+              <div class="flex items-center gap-2">
+                <div class="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
+                  <div class="h-full bg-green-600" [style.width.%]="property.occupancyRate || 0"></div>
+                </div>
+                <span>{{ property.occupancyRate || 0 }} %</span>
+              </div>
+            </td>
+            <td class="p-4 text-right">{{ property.monthlyRevenue || 0 | number:'1.0-0' }} FCFA</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #empty>
+      <p class="text-gray-600">{{ ((loading$ | async) ? 'PROPERTIES.LOADING_TEXT' : 'AGENT_SPACE.NO_PROPERTY') | translate }}</p>
+    </ng-template>
+  </ng-container>
 </div>

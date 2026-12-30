@@ -321,5 +321,4 @@ export class ListPropertyComponent implements OnInit, OnDestroy {
   }
 
   onToggleFavorite(_property: PropertyModel): void { /* À implémenter */ }
-  onQuickAction(_property: PropertyModel): void { /* À implémenter */ }
 }

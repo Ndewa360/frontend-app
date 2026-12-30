@@ -5,13 +5,14 @@ import { Store } from '@ngxs/store';
 import { UserProfileState } from 'src/app/shared/store/user-profile/user-profile.state';
 import { environment } from 'src/environments/environment';
 import { NgIf, DatePipe } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-pending-approval',
   templateUrl: './pending-approval.component.html',
   styleUrls: ['./pending-approval.component.scss'],
   standalone: true,
-  imports: [NgIf, DatePipe]
+  imports: [NgIf, DatePipe, TranslatePipe]
 })
 export class PendingApprovalComponent implements OnInit {
   agentProfile: any = null;

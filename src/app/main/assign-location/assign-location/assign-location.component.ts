@@ -10,7 +10,7 @@ import { filter, takeUntil } from 'rxjs/operators';
 import { Subject } from 'rxjs';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { AssignLocationModalData, AssignLocationModalResult } from '../services/assign-location-modal.service';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AssignationAssistantComponent } from '../components/assignation-assistant/assignation-assistant.component';
 import { LoadingModule } from 'carbon-components-angular/loading';
 import { ButtonModule } from 'carbon-components-angular/button';
@@ -75,6 +75,7 @@ export class AssignLocationComponent implements OnInit, OnChanges, OnDestroy {
   isModalMode: boolean = false;
 
   constructor(
+    private translate: TranslateService,
     private _store: Store,
     private _ngxsAction: Actions,
     private router: Router,
@@ -358,7 +359,7 @@ export class AssignLocationComponent implements OnInit, OnChanges, OnDestroy {
    */
   private handleAssignationError(error: any): void {
     // Extraire le message d'erreur
-    let errorMessage = 'Une erreur est survenue lors de l\'assignation';
+    let errorMessage = this.translate.instant('APP_ERRORS.ASSIGNMENT');
 
     if (error?.error?.error?.message && Array.isArray(error.error.error.message)) {
       errorMessage = error.error.error.message[0];
@@ -368,19 +369,21 @@ export class AssignLocationComponent implements OnInit, OnChanges, OnDestroy {
       errorMessage = error.message;
     }
 
+    const notFound = String(errorMessage).includes('not found');
+
     // Afficher un message d'erreur spécifique selon le type d'erreur
     if (errorMessage.includes('Location not found')) {
-      errorMessage = 'La location n\'a pas pu être trouvée. Veuillez réessayer dans quelques instants.';
+      errorMessage = this.translate.instant('APP_ERRORS.LEASE_NOT_FOUND');
     } else if (errorMessage.includes('Room is not free')) {
-      errorMessage = 'Cette chambre n\'est plus disponible. Veuillez en choisir une autre.';
+      errorMessage = this.translate.instant('APP_ERRORS.UNIT_TAKEN');
     } else if (errorMessage.includes('Locataire not found')) {
-      errorMessage = 'Le locataire sélectionné n\'a pas été trouvé. Veuillez vérifier votre sélection.';
+      errorMessage = this.translate.instant('APP_ERRORS.TENANT_NOT_FOUND');
     } else if (errorMessage.includes('Property not found')) {
-      errorMessage = 'La propriété n\'a pas été trouvée. Veuillez actualiser la page.';
+      errorMessage = this.translate.instant('APP_ERRORS.PROPERTY_NOT_FOUND');
     }
 
     // En cas d'erreur critique, proposer de rafraîchir les données
-    if (errorMessage.includes('not found')) {
+    if (notFound) {
       setTimeout(() => {
         if (this.property?._id) {
           this._store.dispatch(new RoomAction.FetchRoomsByPropertyID(this.property._id));

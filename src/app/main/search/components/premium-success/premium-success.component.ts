@@ -1,3 +1,4 @@
+import { TranslateService } from '@ngx-translate/core';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -25,6 +26,7 @@ export class PremiumSuccessComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   constructor(
+    private translate: TranslateService,
     private route: ActivatedRoute,
     private router: Router,
     private store: Store,
@@ -63,12 +65,12 @@ export class PremiumSuccessComponent implements OnInit, OnDestroy {
             this.retryCount++;
             setTimeout(() => this.verifyAccess(), 3000);
           } else {
-            this.error = 'Accès non confirmé après plusieurs tentatives. Contactez le support.';
+            this.error = this.translate.instant('APP_ERRORS.ACCESS_UNCONFIRMED');
           }
         },
         error: () => {
           this.loading = false;
-          this.error = 'Impossible de vérifier votre accès. Veuillez réessayer.';
+          this.error = this.translate.instant('APP_ERRORS.ACCESS_CHECK');
         }
       });
   }
