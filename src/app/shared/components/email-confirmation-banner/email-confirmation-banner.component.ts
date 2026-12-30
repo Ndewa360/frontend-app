@@ -42,7 +42,7 @@ export class EmailConfirmationBannerComponent implements OnInit, OnDestroy {
       .select(UserProfileState.selectStateUserProfile)
       .pipe(takeUntil(this.destroy$))
       .subscribe((user) => {
-        if (user && !user.emailConfirmed && !this.dismissed) {
+        if (user && !user.emailConfirmed && user.loginMethod !== 'phone' && !this.dismissed) {
           this.showBanner = true;
           this.userEmail = user.email || '';
           this.startCountdown(user.createdAt);

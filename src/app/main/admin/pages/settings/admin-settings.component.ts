@@ -17,14 +17,18 @@ import { LanguageUrlService } from '../../../../shared/services/language-url.ser
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { ConfigDrafts, changesOf } from './config-drafts';
 import { ConfigFieldComponent } from './config-field.component';
+import { WhatsappPanelComponent } from './whatsapp-panel.component';
 
-export type ConfigTab = 'overview' | 'general' | 'email' | 'payment' | 'google' | 'push' | 'security' | 'services' | 'history';
+export type ConfigTab = 'overview' | 'general' | 'email' | 'whatsapp' | 'payment' | 'google' | 'push' | 'security' | 'services' | 'history';
 
 /** Action en attente du mot de passe de l'administrateur. */
 type PendingAction =
   | { kind: 'save'; domain: ConfigDomain }
   | { kind: 'restore'; domain: ConfigDomain; version: number }
   | { kind: 'import' };
+
+/** Choisis dans la liste des messages, pas dans un champ. */
+const MANAGED_ELSEWHERE = ['WHATSAPP_ACTIVE_MESSAGES'];
 
 interface Section { domain: ConfigDomain; group: string | null; settings: ConfigSetting[] }
 
@@ -48,7 +52,7 @@ const SMTP_PRESETS: Array<{ id: string; label: string; host: string; port: strin
   templateUrl: './admin-settings.component.html',
   styleUrls: ['./admin-settings.component.scss'],
   standalone: true,
-  imports: [NgIf, NgFor, NgClass, NgTemplateOutlet, DatePipe, DecimalPipe, FormsModule, RouterLink, TranslateModule, ConfigFieldComponent],
+  imports: [NgIf, NgFor, NgClass, NgTemplateOutlet, DatePipe, DecimalPipe, FormsModule, RouterLink, TranslateModule, ConfigFieldComponent, WhatsappPanelComponent],
 })
 export class AdminSettingsComponent implements OnInit, OnDestroy {
   trackByFn = trackByFn;
@@ -58,6 +62,7 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
     { key: 'overview', icon: 'fa-gauge-high', domains: [] },
     { key: 'general', icon: 'fa-sliders-h', domains: ['general'] },
     { key: 'email', icon: 'fa-envelope', domains: ['email'] },
+    { key: 'whatsapp', icon: 'fa-comment-dots', domains: ['whatsapp'] },
     { key: 'payment', icon: 'fa-credit-card', domains: ['payment'] },
     { key: 'google', icon: 'fa-cloud', domains: ['google', 'storage'] },
     { key: 'push', icon: 'fa-bell', domains: ['push'] },
@@ -67,7 +72,7 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
   ];
   readonly smtpPresets = SMTP_PRESETS;
   /** Rubriques qu'un bouton « Tester » vérifie (chaque agrégateur de paiement a le sien). */
-  readonly testable: ConfigDomain[] = ['email', 'storage', 'push', 'google'];
+  readonly testable: ConfigDomain[] = ['email', 'whatsapp', 'storage', 'push', 'google'];
 
   tab: ConfigTab = 'overview';
   overview: ConfigOverview | null = null;
@@ -187,7 +192,7 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
 
   private buildSections(): void {
     this.sections = this.currentTab.domains.flatMap((domain) => {
-      const settings = this.domainState(domain)?.settings ?? [];
+      const settings = (this.domainState(domain)?.settings ?? []).filter((s) => !MANAGED_ELSEWHERE.includes(s.key));
       return [...new Set(settings.map((s) => s.group))].map((group) => ({ domain, group, settings: settings.filter((s) => s.group === group) }));
     });
   }

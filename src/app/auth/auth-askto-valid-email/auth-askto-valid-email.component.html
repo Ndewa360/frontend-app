@@ -118,7 +118,12 @@
       <p class="text-sm text-amber-700">
         {{ 'AUTH_CONFIRM_EMAIL.EXPIRED.WHAT_TO_DO_TEXT' | translate }}
       </p>
-      <p *ngIf="userEmail" class="text-xs text-amber-600 mt-2">
+      <label *ngIf="askEmail" class="block text-sm text-amber-800 mt-3">
+        {{ 'AUTH.EMAIL_ADDRESS' | translate }}
+        <input type="email" name="confirmationEmail" autocomplete="email" [(ngModel)]="userEmail"
+               class="mt-1 w-full border border-amber-300 rounded-lg px-3 py-2 bg-white text-gray-900">
+      </label>
+      <p *ngIf="userEmail && !askEmail" class="text-xs text-amber-600 mt-2">
         {{ 'AUTH_CONFIRM_EMAIL.EXPIRED.EMAIL_LABEL' | translate }} <strong>{{ userEmail }}</strong>
       </p>
     </div>
@@ -126,7 +131,7 @@
     <!-- Bouton renvoi email -->
     <div class="mb-6">
       <button (click)="resendEmail()"
-              [disabled]="resending || resendSuccess"
+              [disabled]="resending || resendSuccess || !userEmail"
               size="md"
               class="-app-ibm-btn-full custom-primary-button"
               ibmButton="primary">

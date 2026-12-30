@@ -25,8 +25,9 @@ export class AuthService {
     return this._httpClient.post<ApiResultFormat<{access_token: string, refresh_token: string, user: UserProfileModel, managedProperties: any[]}>>(`${environment.apiUrl}/user/auth/login`, {email, password});
   }
 
-  register(email: string, password: string, username: string, phoneNumber: string, userType?: string, businessName?: string, plan?: string): Observable<ApiResultFormat<UserProfileModel>> {
-    const payload: any = {email, password, name: username, phoneNumber};
+  register(email: string, password: string, username: string, phoneNumber: string, userType?: string, businessName?: string, plan?: string, phoneToken?: string): Observable<ApiResultFormat<UserProfileModel>> {
+    // Compte par numéro : le jeton du code vérifié remplace l'adresse.
+    const payload: any = {...(phoneToken ? {phoneToken} : {email}), password, name: username, phoneNumber};
     if (userType) payload.userType = userType;
     if (businessName) payload.businessName = businessName;
     if (plan) payload.plan = plan;

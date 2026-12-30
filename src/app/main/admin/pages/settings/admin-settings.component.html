@@ -60,6 +60,11 @@
                    : ((o.status.email.mode === 'none' ? 'ADMIN.CONFIG.TO_CONFIGURE' : 'ADMIN.CONFIG.CONFIGURED') | translate) }}
               </span>
             </button>
+            <button type="button" class="adm-settings__card" (click)="select('whatsapp')">
+              <span>{{ 'ADMIN.CONFIG.DOMAINS.whatsapp' | translate }}</span>
+              <strong>NufiSend</strong>
+              <ng-container *ngTemplateOutlet="state; context: { $implicit: o.status.whatsapp.enabled }"></ng-container>
+            </button>
             <button type="button" class="adm-settings__card" (click)="select('payment')">
               <span>{{ 'ADMIN.CONFIG.OVERVIEW.COLLECT' | translate }}</span>
               <strong>{{ 'ADMIN.CONFIG.OPTIONS.' + o.status.payment.defaults.collect | translate }}</strong>
@@ -224,6 +229,8 @@
           </div>
         </ng-container>
 
+        <app-whatsapp-panel *ngIf="tab === 'whatsapp'" [canEdit]="canEdit" [version]="domainState('whatsapp')?.version ?? 0" (changed)="load()"></app-whatsapp-panel>
+
         <p *ngIf="tab === 'payment'" class="adm-settings__footnote">
           {{ 'ADMIN.CONFIG.FINANCE_NOTE' | translate }}
           <a [routerLink]="financeRoute">{{ 'ADMIN.CONFIG.FINANCE_LINK' | translate }}</a>
@@ -318,6 +325,7 @@
       {{ codeText('TEST', result.code) }}
       <ng-container *ngIf="result.sentTo">({{ result.sentTo }})</ng-container>
       <ng-container *ngIf="result.balance"> {{ 'ADMIN.CONFIG.BALANCE' | translate:{ balance: result.balance } }}</ng-container>
+      <small *ngIf="result.organization">{{ 'ADMIN.WHATSAPP.CONNECTED_AS' | translate:{ organization: result.organization, name: result.verifiedName || '—', phone: result.phone || '—' } }}</small>
       <ng-container *ngIf="result.testMode"> {{ 'ADMIN.CONFIG.TEST_MODE' | translate }}</ng-container>
       <small *ngIf="result.detail">{{ result.detail }}</small>
     </span>

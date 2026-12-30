@@ -7,6 +7,7 @@ import { debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/
 import { Subject, of } from 'rxjs';
 import { PropertyManagerAction, ManagerPermission, PERMISSION_LABELS } from 'src/app/shared/store/property-manager';
 import { PropertyManagerApiService } from 'src/app/shared/store/property-manager/property-manager.service';
+import { emailOrPhone, isPhone } from 'src/app/shared/services/phone-auth/phone-auth.service';
 import { NgIf, NgFor, AsyncPipe } from '@angular/common';
 
 export interface AssignManagerModalData {
@@ -43,7 +44,7 @@ export class AssignManagerModalComponent implements OnInit {
   searchResult: any = null;
   searching = false;
   searchError = '';
-  private emailSearch$ = new Subject<string>();
+  private contactSearch$ = new Subject<string>();
 
   loading$ = this.store.select((state: any) => state.propertyManager?.loading);
 
@@ -59,22 +60,22 @@ export class AssignManagerModalComponent implements OnInit {
   ngOnInit(): void {
     this.newManagerForm = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(2)]],
-      email: ['', [Validators.required, Validators.email]]
+      contact: ['', [Validators.required, emailOrPhone]]
     });
 
     this.existingManagerForm = this.fb.group({
-      email: ['', [Validators.required, Validators.email]]
+      contact: ['', [Validators.required, emailOrPhone]]
     });
 
-    // Auto-recherche sur l'email dans l'onglet "existant"
-    this.emailSearch$.pipe(
+    // Recherche automatique par e-mail ou numéro dans l'onglet « existant »
+    this.contactSearch$.pipe(
       debounceTime(500),
       distinctUntilChanged(),
-      switchMap(email => {
-        if (!email || !email.includes('@')) return of(null);
+      switchMap(contact => {
+        if (this.existingManagerForm.invalid) return of(undefined);
         this.searching = true;
         this.searchError = '';
-        return this.api.searchUserByEmail(email).pipe(
+        return this.api.searchUser(this.toContact(contact)).pipe(
           catchError(() => {
             this.searchError = this.translate.instant('PROPERTY_MANAGERS.MODAL.NOT_FOUND');
             return of(null);
@@ -83,15 +84,22 @@ export class AssignManagerModalComponent implements OnInit {
       })
     ).subscribe(result => {
       this.searching = false;
+      // Saisie incomplète : ni résultat ni message.
+      if (result === undefined) return;
       this.searchResult = result?.data || null;
       if (!this.searchResult) this.searchError = this.translate.instant('PROPERTY_MANAGERS.MODAL.NOT_FOUND');
     });
   }
 
-  onExistingEmailChange(email: string): void {
+  private toContact(value: string): { email: string } | { phoneNumber: string } {
+    const contact = value.trim();
+    return isPhone(contact) ? { phoneNumber: contact } : { email: contact };
+  }
+
+  onExistingContactChange(contact: string): void {
     this.searchResult = null;
     this.searchError = '';
-    this.emailSearch$.next(email);
+    this.contactSearch$.next(contact);
   }
 
   togglePermission(perm: ManagerPermission): void {
@@ -116,9 +124,10 @@ export class AssignManagerModalComponent implements OnInit {
 
   submitNew(): void {
     if (this.newManagerForm.invalid || this.selectedPermissions.length === 0) return;
-    const { name, email } = this.newManagerForm.value;
+    const { name, contact } = this.newManagerForm.value;
     this.store.dispatch(new PropertyManagerAction.CreateAndAssign({
-      name, email,
+      name,
+      ...this.toContact(contact),
       propertyId: this.data.propertyId,
       permissions: this.selectedPermissions
     })).subscribe({
@@ -129,9 +138,9 @@ export class AssignManagerModalComponent implements OnInit {
 
   submitExisting(): void {
     if (this.existingManagerForm.invalid || !this.searchResult) return;
-    const { email } = this.existingManagerForm.value;
+    const { contact } = this.existingManagerForm.value;
     this.store.dispatch(new PropertyManagerAction.AssignExisting({
-      email,
+      ...this.toContact(contact),
       propertyId: this.data.propertyId,
       permissions: this.selectedPermissions
     })).subscribe({

@@ -137,7 +137,7 @@
         "LIST_0": "Créer et gérer votre compte",
         "LIST_1": "Vous permettre de gérer vos biens, locataires, contrats et paiements",
         "LIST_2": "Générer des documents (contrats, factures, reçus)",
-        "LIST_3": "Vous envoyer des notifications relatives à votre compte et à vos biens",
+        "LIST_3": "Vous envoyer, par e-mail et par WhatsApp, des notifications relatives à votre compte et à vos biens",
         "SUBTITLE_1": "Amélioration du service",
         "LIST_4": "Analyser l'utilisation de la plateforme via Google Analytics afin d'améliorer les fonctionnalités",
         "SUBTITLE_2": "Sécurité",
@@ -182,6 +182,8 @@
           "GCS": { "ROLE": "Stockage des fichiers (photos, documents)", "LOCATION": "africa-south1 — Johannesburg" },
           "GOOGLE": { "ROLE": "Authentification Google Sign-In, Google Analytics", "LOCATION": "États-Unis / mondial" },
           "MAILGUN": { "ROLE": "Envoi d'emails transactionnels", "LOCATION": "États-Unis" },
+          "NUFISEND": { "ROLE": "Envoi des messages WhatsApp et des documents joints (numéro de téléphone, contenu du message)", "LOCATION": "À préciser" },
+          "META": { "ROLE": "Acheminement des messages WhatsApp", "LOCATION": "États-Unis / mondial" },
           "EASYTRANSACT": { "ROLE": "Paiements mobiles (Orange Money, MTN Mobile Money)", "LOCATION": "À compléter" },
           "STRIPE": { "ROLE": "Paiements par carte bancaire (non encore actif)", "LOCATION": "États-Unis / Europe" }
         },
@@ -197,7 +199,7 @@
         "LIST_1": "Chiffrement des données sensibles au repos avec AES-256-GCM (chiffrement authentifié) — données de compte (CNI, téléphone, adresse), données locataires et données de paiement",
         "LIST_2": "Hachage des mots de passe avec l'algorithme bcrypt",
         "LIST_3": "Recherche sur données chiffrées via HMAC-SHA256 (pour les champs de recherche sans déchiffrement)",
-        "LIST_4": "Authentification par token envoyé par email pour la confirmation de compte",
+        "LIST_4": "Confirmation du compte par un lien envoyé par e-mail ou un code envoyé par WhatsApp",
         "LIST_5": "Accès aux données restreint aux seuls membres de l'équipe qui en ont besoin",
         "LIST_6": "Procédure de notification en cas de violation de données conformément à la loi camerounaise n°2024/017 et au RGPD (délai de 72h)",
         "SUBTITLE_1": "Mesures en cours d'implémentation",
@@ -367,7 +369,7 @@
         "TITLE": "3. Accès au service et inscription",
         "SUBTITLE_0": "Création de compte",
         "BODY_0": "L'accès aux fonctionnalités de la plateforme nécessite la création d'un compte. Vous pouvez vous inscrire :",
-        "LIST_0": "directement via un formulaire d'inscription (email + mot de passe) ;",
+        "LIST_0": "directement via un formulaire d'inscription (e-mail ou numéro de téléphone, et mot de passe) ;",
         "LIST_1": "via votre compte Google (Google Sign-In) — optionnel.",
         "SUBTITLE_1": "Exactitude des informations",
         "BODY_1": "Vous vous engagez à fournir des informations exactes, complètes et à jour lors de votre inscription et tout au long de l'utilisation du service. Ndewa360 ne saurait être tenu responsable des conséquences d'informations inexactes fournies par l'utilisateur.",
@@ -376,7 +378,7 @@
         "LIST_2": "ne pas partager vos identifiants avec des tiers ;",
         "LIST_3": "notifier immédiatement Ndewa360 de toute utilisation non autorisée de votre compte à l'adresse [[SUPPORT_EMAIL]].",
         "SUBTITLE_3": "Confirmation de compte",
-        "BODY_3": "Après inscription, un email de confirmation vous est envoyé. Votre compte doit être confirmé pour accéder à l'ensemble des fonctionnalités de la plateforme."
+        "BODY_3": "À l'inscription, un lien de confirmation vous est envoyé par e-mail, ou un code par WhatsApp si vous utilisez votre numéro de téléphone. Votre compte doit être confirmé pour accéder à l'ensemble des fonctionnalités de la plateforme. En créant un compte, vous acceptez de recevoir par e-mail et par WhatsApp les messages liés à vos biens, vos loyers et vos contrats. Vous pouvez arrêter les messages WhatsApp depuis votre profil ou en répondant STOP."
       },
       "SECTION_3": {
         "TITLE": "4. Forfaits et tarification",

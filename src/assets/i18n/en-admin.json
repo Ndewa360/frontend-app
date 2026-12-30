@@ -273,8 +273,12 @@
         "PASSWORD_ERROR": "Password required (at least 8 characters).",
         "COUNTRY": "Country",
         "COUNTRY_HINT": "E.g. Cameroon",
-        "CREATE": "Create account"
-      }
+        "CREATE": "Create account",
+        "EMAIL_OPTIONAL": "Optional if a phone number is entered.",
+        "CONTACT_REQUIRED": "Enter an email or a phone number."
+      },
+      "NO_EMAIL": "No email",
+      "RESET_TEXT_PHONE": "This account has no email. The person must choose “Forgot password” and enter their number {{phone}}: they will receive a code on WhatsApp."
     },
     "DASHBOARD": {
       "TITLE": "Dashboard",
@@ -1434,7 +1438,7 @@
     },
     "CONFIG": {
       "TITLE": "Configuration",
-      "SUBTITLE": "Email, payments, Google, notifications and security. A setting saved here applies immediately, without a restart.",
+      "SUBTITLE": "Emails, WhatsApp, payments, Google, notifications and security. A setting saved here applies right away, without a restart.",
       "READ_ONLY": "Read only: only a super administrator can change these settings.",
       "LOAD_ERROR": "The configuration could not be loaded.",
       "TABS": {
@@ -1446,7 +1450,8 @@
         "push": "Notifications",
         "security": "Security",
         "services": "Other services",
-        "history": "History"
+        "history": "History",
+        "whatsapp": "WhatsApp"
       },
       "DOMAINS": {
         "general": "General",
@@ -1456,14 +1461,16 @@
         "push": "Push notifications",
         "google": "Google sign-in",
         "security": "Security",
-        "services": "Other services"
+        "services": "Other services",
+        "whatsapp": "WhatsApp"
       },
       "DOMAIN_TEXTS": {
         "general": "Site addresses and the contact details shown to visitors, in emails and in documents.",
         "storage": "Photos, 360° tours, receipts and contracts, in Google Cloud Storage.",
         "push": "Android app notifications, sent through Firebase.",
         "google": "The “Continue with Google” button on the site and in the app.",
-        "security": "Sites allowed to use the API, session length and request limit."
+        "security": "Sites allowed to use the API, session length and request limit.",
+        "whatsapp": "Messages sent on behalf of Ndewa360 through NufiSend, from a single sender number."
       },
       "GROUPS": {
         "smtp": {
@@ -1497,6 +1504,14 @@
         "other": {
           "TITLE": "Other services",
           "TEXT": "City import, analytics, contract editor and Android app."
+        },
+        "nufisend": {
+          "TITLE": "NufiSend connection",
+          "TEXT": "Key of the Ndewa360 organization, created in NufiSend. Saving checks the connection first."
+        },
+        "messages": {
+          "TITLE": "Sending",
+          "TEXT": "Nothing is sent while sending is off. Each message is then turned on below."
         }
       },
       "SOURCE": {
@@ -1560,7 +1575,8 @@
         "email": "The test uses the values on screen, even if they are not saved.",
         "storage": "Writes then deletes a small file in the bucket, with the values on screen.",
         "push": "Checks the service account with Firebase, without sending a notification.",
-        "google": "Checks the client ID with Google, with the values on screen."
+        "google": "Checks the client ID with Google, with the values on screen.",
+        "whatsapp": "Checks the key, the organization and the sender number, without sending a message."
       },
       "BALANCE": "Available balance: {{balance}}.",
       "TEST_MODE": "Warning: these are test keys, no real payment is possible.",
@@ -1671,7 +1687,13 @@
         "NETWORK": "The service cannot be reached right now.",
         "BUCKET": "This bucket does not exist.",
         "CLIENT_ID": "The client ID must end with .apps.googleusercontent.com.",
-        "OTHER": "The test failed."
+        "OTHER": "The test failed.",
+        "PERSONAL_KEY": "This is a personal key. Create a key in the Ndewa360 organization on NufiSend.",
+        "ORGANIZATION_SUSPENDED": "The organization is suspended on NufiSend.",
+        "NUMBER_NOT_CONNECTED": "No WhatsApp number is connected to this organization on NufiSend.",
+        "ACCESS_REFUSED": "NufiSend refuses to send. Check the Ndewa360 account on NufiSend.",
+        "FORBIDDEN": "NufiSend denies access with this key.",
+        "RATE_LIMIT": "NufiSend is receiving too many requests. Try again in a minute."
       },
       "REFUSED": {
         "INVALID": "Some settings below need correcting. Nothing was saved.",
@@ -1691,7 +1713,9 @@
         "COLLECT_GATEWAY_UNUSABLE": "Nothing was saved: the collection aggregator would be disabled or incomplete. To complete:",
         "PAYOUT_GATEWAY_UNUSABLE": "Nothing was saved: the withdrawal aggregator would be disabled or incomplete. To complete:",
         "GATEWAY_TEST_FAILED": "Nothing was saved: the check with the aggregator failed.",
-        "OTHER": "Nothing was saved."
+        "OTHER": "Nothing was saved.",
+        "WHATSAPP_KEY_MISSING": "Nothing was saved: add the NufiSend key before turning sending on.",
+        "WHATSAPP_TEST_FAILED": "Nothing was saved: NufiSend refused this connection."
       },
       "FIELDS": {
         "FRONTEND_URL": {
@@ -1923,6 +1947,28 @@
         },
         "REDIS_PASSWORD": {
           "LABEL": "Redis password"
+        },
+        "NUFISEND_API_KEY": {
+          "LABEL": "NufiSend API key",
+          "HELP": "The organization key, not a personal key."
+        },
+        "NUFISEND_BASE_URL": {
+          "LABEL": "NufiSend address",
+          "HELP": "Only change it if NufiSend asks you to."
+        },
+        "NUFISEND_WEBHOOK_SECRET": {
+          "LABEL": "Notification secret",
+          "HELP": "Filled in by the “Connect NufiSend” button below."
+        },
+        "WHATSAPP_ENABLED": {
+          "LABEL": "Send WhatsApp messages"
+        },
+        "WHATSAPP_ACTIVE_MESSAGES": {
+          "LABEL": "Active messages"
+        },
+        "WHATSAPP_ADMIN_NUMBERS": {
+          "LABEL": "Team numbers",
+          "HELP": "Receive administration alerts. Example: +237 6XX XX XX XX."
         }
       }
     },
@@ -1950,6 +1996,123 @@
       "CONFIRM": "Confirm",
       "DONE": "Withdrawal settled.",
       "ERROR": "The withdrawal could not be settled."
+    },
+    "WHATSAPP": {
+      "PAUSED_UNTIL": "Sending is paused. It resumes automatically on {{date}}.",
+      "RESUME": "Resume now",
+      "RESUMED": "Sending has resumed.",
+      "CONNECTED_AS": "Organization {{organization}}, sender {{name}} ({{phone}}).",
+      "STATS_TITLE": "Messages over the last 30 days",
+      "STATS": {
+        "WAITING": "Waiting",
+        "SENT": "Sent",
+        "DELIVERED": "Delivered",
+        "READ": "Read",
+        "FAILED": "Not delivered"
+      },
+      "PHONE_AUTH_ON": "Creating an account with a phone number is available.",
+      "PHONE_AUTH_OFF": "Creating an account with a phone number becomes available once sending is on and the code message is approved and active.",
+      "SENDING_ON": "Sending on",
+      "SENDING_OFF": "Sending off",
+      "WEBHOOK_TITLE": "Updates from NufiSend",
+      "WEBHOOK_TEXT": "NufiSend notifies this address when a message is delivered or read, and when Meta replies about a template.",
+      "WEBHOOK_LAST": "Last update received on {{date}}.",
+      "WEBHOOK_CREATE": "Connect NufiSend",
+      "WEBHOOK_RECREATE": "Connect again",
+      "WEBHOOK_TEST": "Test updates",
+      "WEBHOOK_CREATED": "NufiSend is connected.",
+      "WEBHOOK_RECEIVED": "Test update received.",
+      "WEBHOOK_NOT_RECEIVED": "NufiSend accepted the test, but nothing arrived. Check that the address above can be reached from the Internet.",
+      "TEMPLATES_TITLE": "Messages and templates",
+      "TEMPLATES_TEXT": "Send the templates to NufiSend, which submits them to Meta. Tick a message once its French template is approved.",
+      "ACTIVE_COUNT": "{{count}} active",
+      "SYNC": "Send {{count}} template(s) to NufiSend",
+      "SYNC_DONE": "All templates are on NufiSend",
+      "UPDATE": "Update {{count}} template(s)",
+      "REFRESH": "Check Meta's replies",
+      "REFRESHED": "Template statuses are up to date.",
+      "ACTIVATE_ALL": "Turn on the {{count}} approved message(s)",
+      "SYNCING": "Sending. This can take a few minutes, keep this page open.",
+      "SYNCED": "{{count}} template(s) sent. Meta usually replies within minutes, sometimes 24 hours.",
+      "NOTHING_TO_SYNC": "Nothing to send: everything is up to date.",
+      "SYNC_FAILED": "{{count}} template(s) refused by NufiSend:",
+      "AUDIENCES": {
+        "tenant": "To the tenant and their contact person",
+        "owner": "To the owner",
+        "account": "Accounts and managers",
+        "admin": "To the Ndewa360 team",
+        "system": "Login codes and test"
+      },
+      "WITH_DOCUMENT": "With a PDF document",
+      "SHOW": "View",
+      "HIDE": "Hide",
+      "REJECTED": "Rejected by Meta.",
+      "OUTDATED": "The text has changed since it was sent: update this template.",
+      "TEST_TITLE": "Send a test message",
+      "TEST_TEXT": "A real message is sent. Its template must be approved by Meta.",
+      "TEST_SEND": "Send",
+      "LOG_TITLE": "Message log",
+      "LOG_TEXT": "Messages are kept for 180 days. Numbers are masked.",
+      "LOG_ERROR": "Unable to load the log.",
+      "LOG_EMPTY": "No messages.",
+      "ALL_STATUSES": "All statuses",
+      "ALL_MESSAGES": "All messages",
+      "MESSAGE": "Message",
+      "RESEND": "Send again",
+      "RESENT": "Message queued again.",
+      "PAGE": "Page {{page}} of {{total}}",
+      "PREVIOUS": "Previous",
+      "NEXT": "Next",
+      "TEMPLATE": {
+        "APPROVED": "Approved",
+        "PENDING": "Waiting for Meta",
+        "IN_APPEAL": "Under review",
+        "REJECTED": "Rejected",
+        "MISSING": "Not sent",
+        "PAUSED": "Paused by Meta",
+        "DISABLED": "Blocked by Meta",
+        "PENDING_DELETION": "Being deleted",
+        "DELETED": "Deleted",
+        "LIMIT_EXCEEDED": "Limit reached"
+      },
+      "STATUS": {
+        "queued": "Waiting",
+        "sending": "Sending",
+        "accepted": "Accepted",
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "read": "Read",
+        "failed": "Failed",
+        "invalid": "Not possible",
+        "expired": "Too late",
+        "problems": "Not delivered",
+        "waiting": "Waiting"
+      },
+      "ERRORS": {
+        "UNKNOWN_MESSAGE": "This message no longer exists.",
+        "DOCUMENT_MISSING": "The document to attach cannot be found.",
+        "DOCUMENT_ERROR": "The document could not be prepared.",
+        "TEMPLATE_UNAVAILABLE": "The template is not approved by Meta.",
+        "TEMPLATE_NOT_APPROVED": "The French template must be approved by Meta first.",
+        "RATE_LIMIT": "NufiSend is receiving too many requests.",
+        "OPTED_OUT": "This person replied STOP: they no longer receive messages.",
+        "ACCESS_REFUSED": "NufiSend refuses to send. Check the Ndewa360 account on NufiSend.",
+        "FILE_EXPIRED": "The document sent to NufiSend has expired.",
+        "INVALID_PHONE": "Invalid phone number.",
+        "CANCELLED": "Cancelled: this message was no longer relevant.",
+        "NOT_DELIVERED": "WhatsApp could not deliver the message.",
+        "EXPIRED": "The message waited too long and was not sent.",
+        "DISABLED": "Turn sending on and save the NufiSend key first.",
+        "HOST_URL": "First fill in “API address” in the General tab. It must be public and use https.",
+        "WEBHOOK_MISSING": "Connect NufiSend first.",
+        "AUTH": "NufiSend key refused.",
+        "NOT_CONFIGURED": "Add the NufiSend key first.",
+        "FORBIDDEN": "Action reserved for super administrators.",
+        "NETWORK": "The server did not reply. Refresh the page to see whether the action went through.",
+        "TOO_MANY": "Too many attempts. Wait a minute.",
+        "CONFLICT": "The configuration has just changed. Refresh the page, then try again.",
+        "OTHER": "The action did not go through."
+      }
     }
   }
 }

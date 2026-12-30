@@ -39,7 +39,7 @@ export namespace UserProfileAction
     export class SignupSimpleUserProfile
     {
         static readonly type = '[UserProfile] Signup simple UserProfile'
-        constructor(public email:string,public password:string,public username:string,public phoneNumber:string,public userType?:string,public businessName?:string,public plan?:string){}
+        constructor(public email:string,public password:string,public username:string,public phoneNumber:string,public userType?:string,public businessName?:string,public plan?:string,public phoneToken?:string){}
     }
 
     // Inscription avec données d'onboarding (stepper)
@@ -47,7 +47,9 @@ export namespace UserProfileAction
     {
         static readonly type = '[UserProfile] Signup with Onboarding'
         constructor(public payload: {
-            email: string;
+            /** Absente pour un compte par numéro, identifié par `phoneToken`. */
+            email?: string;
+            phoneToken?: string;
             password: string;
             name: string;
             phoneNumber: string;

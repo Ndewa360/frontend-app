@@ -1,0 +1,42 @@
+.access {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--theme-appText);
+
+  h3 { margin: 0 0 4px; font-size: 1rem; font-weight: 600; }
+  p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    > div { flex: 1 1 260px; }
+  }
+
+  &__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 420px;
+    padding: 16px;
+    border: 1px solid var(--theme-appColorDecorative);
+    border-radius: 8px;
+    label { font-size: 0.875rem; font-weight: 500; }
+    .btn { align-self: flex-start; margin-top: 4px; }
+  }
+
+  &__error { color: #da1e28; }
+
+  &__switch {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    input { flex: 0 0 auto; margin-top: 2px; }
+    strong, small { display: block; }
+    small { margin-top: 2px; font-size: 0.8125rem; opacity: 0.8; line-height: 1.5; }
+  }
+}

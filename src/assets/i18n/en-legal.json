@@ -137,7 +137,7 @@
         "LIST_0": "Create and manage your account",
         "LIST_1": "Allow you to manage your properties, tenants, contracts, and payments",
         "LIST_2": "Generate documents (contracts, invoices, receipts)",
-        "LIST_3": "Send you notifications related to your account and properties",
+        "LIST_3": "Send you notifications related to your account and properties by email and WhatsApp",
         "SUBTITLE_1": "Service improvement",
         "LIST_4": "Analyze platform usage via Google Analytics to improve features",
         "SUBTITLE_2": "Security",
@@ -182,6 +182,8 @@
           "GCS": { "ROLE": "File storage (photos, documents)", "LOCATION": "africa-south1 — Johannesburg" },
           "GOOGLE": { "ROLE": "Google Sign-In authentication, Google Analytics", "LOCATION": "United States / worldwide" },
           "MAILGUN": { "ROLE": "Transactional email sending", "LOCATION": "United States" },
+          "NUFISEND": { "ROLE": "Sending of WhatsApp messages and attached documents (phone number, message content)", "LOCATION": "To be specified" },
+          "META": { "ROLE": "Delivery of WhatsApp messages", "LOCATION": "United States / worldwide" },
           "EASYTRANSACT": { "ROLE": "Mobile payments (Orange Money, MTN Mobile Money)", "LOCATION": "To be completed" },
           "STRIPE": { "ROLE": "Credit card payments (not yet active)", "LOCATION": "United States / Europe" }
         },
@@ -197,7 +199,7 @@
         "LIST_1": "Encryption of sensitive data at rest with AES-256-GCM (authenticated encryption) — account data (national ID, phone, address), tenant data, and payment data",
         "LIST_2": "Password hashing with the bcrypt algorithm",
         "LIST_3": "Encrypted data search via HMAC-SHA256 (for search fields without decryption)",
-        "LIST_4": "Token-based authentication sent by email for account confirmation",
+        "LIST_4": "Account confirmation by a link sent by email or a code sent on WhatsApp",
         "LIST_5": "Data access restricted to team members who need it",
         "LIST_6": "Data breach notification procedure in accordance with Cameroonian law n°2024/017 and the RGPD (GDPR) (72-hour deadline)",
         "SUBTITLE_1": "Measures being implemented",
@@ -367,7 +369,7 @@
         "TITLE": "3. Service access and registration",
         "SUBTITLE_0": "Account creation",
         "BODY_0": "Access to the platform's features requires creating an account. You can register:",
-        "LIST_0": "directly via a registration form (email + password);",
+        "LIST_0": "directly via a registration form (email or phone number, and password);",
         "LIST_1": "via your Google account (Google Sign-In) — optional.",
         "SUBTITLE_1": "Accuracy of information",
         "BODY_1": "You agree to provide accurate, complete, and up-to-date information during your registration and throughout the use of the service. Ndewa360 cannot be held liable for the consequences of inaccurate information provided by the user.",
@@ -376,7 +378,7 @@
         "LIST_2": "not share your credentials with third parties;",
         "LIST_3": "immediately notify Ndewa360 of any unauthorized use of your account at [[SUPPORT_EMAIL]].",
         "SUBTITLE_3": "Account confirmation",
-        "BODY_3": "After registration, a confirmation email is sent to you. Your account must be confirmed to access all platform features."
+        "BODY_3": "When you register, a confirmation link is sent to you by email, or a code on WhatsApp if you use your phone number. Your account must be confirmed to access all platform features. By creating an account, you agree to receive messages about your properties, rents and contracts by email and WhatsApp. You can stop WhatsApp messages from your profile or by replying STOP."
       },
       "SECTION_3": {
         "TITLE": "4. Plans and pricing",

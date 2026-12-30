@@ -32,7 +32,7 @@
             />
             <div class="manager-details">
               <strong>{{ manager.manager?.name || 'Gérant' }}</strong>
-              <span class="email">{{ manager.manager?.email }}</span>
+              <span class="email">{{ manager.manager?.email || manager.manager?.phoneNumber }}</span>
               <span class="date">{{ 'PROPERTY_MANAGERS.ASSIGNED_ON' | translate }} {{ manager.createdAt | date:'dd/MM/yyyy' }}</span>
             </div>
           </div>

@@ -8,7 +8,12 @@
   <a ibmLink routerLink="../signin">{{ 'AUTH.SIGN_IN' | translate }}</a>
 </div>
 
-<form [formGroup]="formGroup" (ngSubmit)="onSubmit()">
+<ng-container *ngIf="byPhone.sent as sent">
+  <app-phone-code [phone]="byPhone.phone" [sent]="sent" [resend]="byPhone.resend" [verify]="byPhone.verify" [busy]="waittingResponse"
+                  (verified)="byPhone.verified($event)" (cancelled)="byPhone.cancel()"></app-phone-code>
+</ng-container>
+
+<form [formGroup]="formGroup" (ngSubmit)="onSubmit()" [hidden]="byPhone.sent">
   <!-- Sélecteur de type de profil -->
   <div class="mb-8">
     <h3 class="app-productive-heading-03 mb-4">{{ 'AUTH.PROFILE_TYPE' | translate }} *</h3>
@@ -61,6 +66,8 @@
     </div>
   </div>
 
+  <app-account-method [phone]="byPhone.active" (phoneChange)="setPhoneAccount($event)"></app-account-method>
+
   <div class="app-form">
     
     <!-- Champs pour AGENTS -->
@@ -104,7 +111,7 @@
       </div>
 
       <!-- Email de l'agence -->
-      <div class="app-form__item">
+      <div class="app-form__item" *ngIf="!byPhone.active">
         <ibm-label
           [helperText]="''"
           [invalid]="isValid('email')"
@@ -166,7 +173,7 @@
       </div>
 
       <!-- Email personnel -->
-      <div class="app-form__item">
+      <div class="app-form__item" *ngIf="!byPhone.active">
         <ibm-label
           [helperText]="''"
           [invalid]="isValid('email')"
@@ -252,17 +259,19 @@
         <div *ngIf="isValid('condition')" class="text-red-600 text-sm">
           {{ 'AUTH.TERMS_REQUIRED' | translate }}
         </div>
+        <p class="text-sm" style="opacity: .8">{{ 'PHONE_AUTH.CONSENT' | translate }}</p>
       </div>
     </div>
 
     <!-- Bouton de soumission -->
+    <p *ngIf="byPhone.error || error" class="text-red-600 text-sm mb-4" role="alert">{{ byPhone.error || error }}</p>
     <div class="app-form__submit">
       <button type="submit" 
               size="md" 
               class="app-ibm-btn-full custom-primary-button" 
-              [disabled]="waittingResponse || formGroup.invalid" 
+              [disabled]="waittingResponse || byPhone.sending || formGroup.invalid" 
               ibmButton="primary">
-        <ibm-loading *ngIf="waittingResponse; else noWaitingResponse"></ibm-loading>
+        <ibm-loading *ngIf="waittingResponse || byPhone.sending; else noWaitingResponse"></ibm-loading>
         <ng-template #noWaitingResponse>
           <span class="btn-text">
             {{ isAgentProfile() ? ('AUTH.CREATE_AGENT_ACCOUNT' | translate) : ('AUTH.CREATE_ACCOUNT' | translate) }}

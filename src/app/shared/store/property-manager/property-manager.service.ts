@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { ApiResultFormat } from '../global';
-import { PropertyManagerAssignment, ManagedPropertyItem, CreateAndAssignManagerPayload, AssignExistingManagerPayload } from './property-manager.model';
+import { PropertyManagerAssignment, ManagedPropertyItem, CreateAndAssignManagerPayload, AssignExistingManagerPayload, ManagerContact } from './property-manager.model';
 
 @Injectable({ providedIn: 'root' })
 export class PropertyManagerApiService {
@@ -27,8 +27,8 @@ export class PropertyManagerApiService {
     return this.http.get<ApiResultFormat<PropertyManagerAssignment[]>>(`${this.base}/managers/${propertyId}`);
   }
 
-  searchUserByEmail(email: string): Observable<ApiResultFormat<any>> {
-    return this.http.get<ApiResultFormat<any>>(`${this.base}/search-user`, { params: { email } });
+  searchUser(contact: ManagerContact): Observable<ApiResultFormat<any>> {
+    return this.http.get<ApiResultFormat<any>>(`${this.base}/search-user`, { params: { ...contact } });
   }
 
   updatePermissions(assignmentId: string, permissions: string[]): Observable<ApiResultFormat<PropertyManagerAssignment>> {

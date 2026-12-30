@@ -1,0 +1,31 @@
+.account-method {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+
+  legend { margin-bottom: 6px; padding: 0; font-weight: 500; }
+  p { margin: 6px 0 0; font-size: 13px; opacity: 0.75; }
+
+  &__choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid #c6c6c6;
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+
+    &.is-active { border-color: #bb890b; box-shadow: inset 0 0 0 1px #bb890b; font-weight: 600; }
+    &:focus-within { outline: 2px solid #bb890b; outline-offset: 2px; }
+    .fa-whatsapp { color: #25d366; font-size: 17px; }
+  }
+
+  input { position: absolute; opacity: 0; pointer-events: none; }
+}

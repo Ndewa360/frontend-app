@@ -43,8 +43,15 @@
       </div>
     </div>
 
+    <!-- CODE REÇU PAR WHATSAPP (compte par numéro) -->
+    <div class="px-8 py-6" *ngIf="byPhone.sent as sent">
+      <h2 class="text-2xl font-bold text-gray-900 mb-4">{{ 'PHONE_AUTH.CODE_TITLE' | translate }}</h2>
+      <app-phone-code [phone]="byPhone.phone" [sent]="sent" [resend]="byPhone.resend" [verify]="byPhone.verify" [busy]="isSubmitting"
+                      (verified)="byPhone.verified($event)" (cancelled)="byPhone.cancel()"></app-phone-code>
+    </div>
+
     <!-- BODY -->
-    <div class="px-8 py-6">
+    <div class="px-8 py-6" [hidden]="byPhone.sent">
 
       <!-- ═══════ PARCOURS AGENT ═══════ -->
 
@@ -69,7 +76,8 @@
                  class="w-full border rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-agent outline-none transition"
                  [ngClass]="{'border-red-400': isFieldInvalid(step4Form, 'name'), 'border-gray-300': !isFieldInvalid(step4Form, 'name')}">
         </div>
-        <div class="mb-4">
+        <app-account-method [phone]="byPhone.active" (phoneChange)="setPhoneAccount($event)"></app-account-method>
+        <div class="mb-4" *ngIf="!byPhone.active">
           <label class="block text-sm font-medium text-gray-700 mb-1">
             {{ 'ONBOARDING.STEP4.EMAIL_LABEL' | translate }} <span class="text-red-500">*</span>
           </label>
@@ -112,9 +120,10 @@
             <input type="checkbox" formControlName="acceptTerms" class="mt-0.5 rounded">
             <span class="text-sm text-gray-600">
               {{ 'ONBOARDING.STEP4.TERMS_TEXT' | translate }}
-              <a href="#" class="text-green-600 underline">{{ 'ONBOARDING.STEP4.TERMS_LINK' | translate }}</a>
+              <a [routerLink]="'/' + getCurrentLanguage() + '/home/terms'" target="_blank" class="text-green-600 underline">{{ 'ONBOARDING.STEP4.TERMS_LINK' | translate }}</a>
               {{ 'ONBOARDING.STEP4.PRIVACY_TEXT' | translate }}
-              <a href="#" class="text-green-600 underline">{{ 'ONBOARDING.STEP4.PRIVACY_LINK' | translate }}</a>
+              <a [routerLink]="'/' + getCurrentLanguage() + '/home/privacy-policy'" target="_blank" class="text-green-600 underline">{{ 'ONBOARDING.STEP4.PRIVACY_LINK' | translate }}</a>
+              <span class="block mt-1 text-xs text-gray-500">{{ 'PHONE_AUTH.CONSENT' | translate }}</span>
             </span>
           </label>
         </div>
@@ -183,7 +192,7 @@
             </div>
             <div class="flex items-center gap-2 text-sm text-green-700">
               <i class="fas fa-check-circle text-green-500"></i>
-              <span>{{ step4Form.get('email')?.value }}</span>
+              <span>{{ byPhone.active ? step4Form.get('phoneNumber')?.value : step4Form.get('email')?.value }}</span>
             </div>
             <div class="flex items-center gap-2 text-sm text-green-700" *ngIf="agentProfileForm.get('businessName')?.value">
               <i class="fas fa-building text-green-500"></i>
@@ -428,7 +437,8 @@
                  [ngClass]="{'border-red-400': isFieldInvalid(step4Form, 'name'), 'border-gray-300': !isFieldInvalid(step4Form, 'name')}">
           <p *ngIf="isFieldInvalid(step4Form, 'name')" class="text-red-500 text-xs mt-1">{{ 'ONBOARDING.STEP4.NAME_ERROR' | translate }}</p>
         </div>
-        <div class="mb-4">
+        <app-account-method [phone]="byPhone.active" (phoneChange)="setPhoneAccount($event)"></app-account-method>
+        <div class="mb-4" *ngIf="!byPhone.active">
           <label class="block text-sm font-medium text-gray-700 mb-1">
             {{ 'ONBOARDING.STEP4.EMAIL_LABEL' | translate }} <span class="text-red-500">*</span>
           </label>
@@ -474,9 +484,10 @@
             <input type="checkbox" formControlName="acceptTerms" class="mt-0.5 rounded">
             <span class="text-sm text-gray-600">
               {{ 'ONBOARDING.STEP4.TERMS_TEXT' | translate }}
-              <a href="#" class="text-primary underline">{{ 'ONBOARDING.STEP4.TERMS_LINK' | translate }}</a>
+              <a [routerLink]="'/' + getCurrentLanguage() + '/home/terms'" target="_blank" class="text-primary underline">{{ 'ONBOARDING.STEP4.TERMS_LINK' | translate }}</a>
               {{ 'ONBOARDING.STEP4.PRIVACY_TEXT' | translate }}
-              <a href="#" class="text-primary underline">{{ 'ONBOARDING.STEP4.PRIVACY_LINK' | translate }}</a>
+              <a [routerLink]="'/' + getCurrentLanguage() + '/home/privacy-policy'" target="_blank" class="text-primary underline">{{ 'ONBOARDING.STEP4.PRIVACY_LINK' | translate }}</a>
+              <span class="block mt-1 text-xs text-gray-500">{{ 'PHONE_AUTH.CONSENT' | translate }}</span>
             </span>
           </label>
           <p *ngIf="isFieldInvalid(step4Form, 'acceptTerms')" class="text-red-500 text-xs mt-1">
@@ -507,7 +518,8 @@
     </div>
 
     <!-- FOOTER NAVIGATION -->
-    <div class="px-8 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
+    <p *ngIf="byPhone.error && !byPhone.sent" class="px-8 pb-4 text-red-600 text-sm" role="alert">{{ byPhone.error }}</p>
+    <div *ngIf="!byPhone.sent" class="px-8 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
 
       <button *ngIf="currentStep > 1" type="button"
               (click)="prevStep()"
@@ -536,12 +548,12 @@
         <!-- Créer mon compte (dernière étape) -->
         <button *ngIf="isLastStep()" type="button"
                 (click)="onSubmit()"
-                [disabled]="isSubmitting || step4Form.invalid"
+                [disabled]="isSubmitting || byPhone.sending || step4Form.invalid"
                 [class]="(userType === 'agent'
                   ? 'bg-green-600 hover:bg-green-700 '
                   : 'bg-primary hover:bg-primary/90 ')
                   + 'text-white px-8 py-2.5 rounded-lg text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2'">
-          <svg *ngIf="isSubmitting" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+          <svg *ngIf="isSubmitting || byPhone.sending" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
           </svg>

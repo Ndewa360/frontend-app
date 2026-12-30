@@ -48,9 +48,9 @@
           
           <div class="photo-info">
             <h3 class="user-name">{{ userProfile?.name || ('PROFILE.USERNAME_PLACEHOLDER' | translate) }}</h3>
-            <p class="user-email">{{ userProfile?.email || ('PROFILE.EMAIL_PLACEHOLDER' | translate) }}</p>
+            <p class="user-email">{{ userProfile?.email || userProfile?.phoneNumber }}</p>
             <div class="user-badges">
-              <span class="badge badge-verified" *ngIf="userProfile?.emailConfirmed">
+              <span class="badge badge-verified" *ngIf="userProfile?.email && userProfile?.emailConfirmed">
                 <youpez-ibm-icon iconName="checkmark" iconSize="16"></youpez-ibm-icon>
                 {{ 'PROFILE.EMAIL_VERIFIED' | translate }}
               </span>
@@ -85,7 +85,7 @@
             </div>
           </div>
 
-          <div class="form-field">
+          <div class="form-field" *ngIf="!isPhoneAccount()">
             <label for="phoneNumber" class="field-label">{{ 'PROFILE.FIELDS.PHONE' | translate }}</label>
             <div class="phone-input-wrapper">
               <select class="country-select" formControlName="phoneCountryCode">
@@ -126,6 +126,22 @@
             {{ getFieldError('bio') }}
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Section Connexion et messages WhatsApp -->
+    <section id="section-access" class="profile-section">
+      <div class="section-header">
+        <div class="section-icon">
+          <youpez-ibm-icon iconName="security" iconSize="24"></youpez-ibm-icon>
+        </div>
+        <div class="section-title-group">
+          <h2 class="section-title">{{ 'PROFILE.SECTIONS.ACCESS' | translate }}</h2>
+          <p class="section-description">{{ 'PROFILE.SECTIONS.ACCESS_DESC' | translate }}</p>
+        </div>
+      </div>
+      <div class="section-content">
+        <app-account-access [user]="userProfile"></app-account-access>
       </div>
     </section>
 

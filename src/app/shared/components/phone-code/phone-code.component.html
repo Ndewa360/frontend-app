@@ -1,0 +1,22 @@
+<div class="phone-code">
+  <p class="phone-code__intro">
+    <i class="fab fa-whatsapp" aria-hidden="true"></i>
+    <span>{{ 'PHONE_AUTH.CODE_SENT' | translate }} <strong>{{ phone }}</strong></span>
+  </p>
+
+  <label for="phone-code-input">{{ 'PHONE_AUTH.CODE' | translate }}</label>
+  <input #input id="phone-code-input" class="phone-code__input" type="text" inputmode="numeric" autocomplete="one-time-code"
+         maxlength="12" placeholder="••••••" [disabled]="busy" (input)="onInput($event)" (keydown.enter)="$event.preventDefault(); submit()"
+         [attr.aria-invalid]="!!error" [attr.aria-describedby]="error ? 'phone-code-error' : null">
+  <p *ngIf="error" id="phone-code-error" class="phone-code__error" role="alert">{{ error }}</p>
+
+  <button type="button" class="phone-code__submit" (click)="submit()" [disabled]="!complete || checking || busy">
+    {{ (checking || busy ? 'PHONE_AUTH.CHECKING' : 'PHONE_AUTH.VERIFY') | translate }}
+  </button>
+
+  <div class="phone-code__links">
+    <button type="button" (click)="cancelled.emit()" [disabled]="busy">{{ 'PHONE_AUTH.CHANGE_NUMBER' | translate }}</button>
+    <span *ngIf="wait">{{ 'PHONE_AUTH.RESEND_IN' | translate:{ count: wait } }}</span>
+    <button *ngIf="!wait" type="button" (click)="sendAgain()" [disabled]="sending || busy">{{ 'PHONE_AUTH.RESEND' | translate }}</button>
+  </div>
+</div>

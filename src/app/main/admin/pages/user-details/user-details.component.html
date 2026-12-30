@@ -8,7 +8,7 @@
           <i class="fas fa-arrow-left"></i> {{ 'ADMIN.USER_DETAILS.RETOUR' | translate }}
         </button>
         <h1 class="admin-page-title" *ngIf="user">{{ getUserDisplayName() }}</h1>
-        <p class="admin-page-subtitle" *ngIf="user">{{ user.email }}</p>
+        <p class="admin-page-subtitle" *ngIf="user">{{ user.email || user.phoneNumber }}</p>
       </div>
       <div class="admin-header-actions" *ngIf="user">
         <button class="admin-btn admin-btn-secondary" (click)="refreshData()">
@@ -105,7 +105,7 @@
             </div>
             <div class="admin-service-item">
               <span class="admin-service-name">{{ 'ADMIN.USER_DETAILS.EMAIL' | translate }}</span>
-              <span class="admin-service-status">{{ user.email }}</span>
+              <span class="admin-service-status">{{ user.email || ('ADMIN.USERS.NO_EMAIL' | translate) }}</span>
             </div>
             <div class="admin-service-item">
               <span class="admin-service-name">{{ 'ADMIN.USER_DETAILS.TELEPHONE' | translate }}</span>

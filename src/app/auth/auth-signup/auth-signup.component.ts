@@ -1,8 +1,13 @@
 import { Component, OnInit, OnDestroy, ViewEncapsulation } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Actions, ofActionCompleted, ofActionErrored, ofActionSuccessful, Store } from '@ngxs/store';
-import { UserProfileAction } from 'src/app/shared/store';
+import { Actions, ofActionErrored, ofActionSuccessful, Store } from '@ngxs/store';
+import { UserProfileAction, UserProfileState } from 'src/app/shared/store';
+import { AccountMethodComponent } from 'src/app/shared/components/account-method/account-method.component';
+import { PhoneCodeComponent } from 'src/app/shared/components/phone-code/phone-code.component';
+import { PHONE_PATTERN, PhoneAuthApiService } from 'src/app/shared/services/phone-auth/phone-auth.service';
+import { PhoneSignup } from 'src/app/shared/services/phone-auth/phone-signup';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
 import { Subject } from 'rxjs';
@@ -23,7 +28,7 @@ import { ExtendedModule } from '@angular/flex-layout/extended';
   styleUrls: ['./auth-signup.component.scss'],
   encapsulation: ViewEncapsulation.None,
   standalone: true,
-  imports: [ExtendedModule, AppLogoComponent, LinkModule, RouterLink, FormsModule, ReactiveFormsModule, NgFor, NgbTooltip, NgIf, InputModule, CheckboxModule, ButtonModule, LoadingModule, IbmIconComponent, TranslatePipe]
+  imports: [ExtendedModule, AppLogoComponent, LinkModule, RouterLink, FormsModule, ReactiveFormsModule, NgFor, NgbTooltip, NgIf, InputModule, CheckboxModule, ButtonModule, LoadingModule, IbmIconComponent, TranslatePipe, AccountMethodComponent, PhoneCodeComponent]
 })
 export class AuthSignupComponent implements OnInit, OnDestroy {
 
@@ -31,7 +36,11 @@ export class AuthSignupComponent implements OnInit, OnDestroy {
 
   waittingResponse = false;
   showPassword = false;
+  /** Refus du serveur, affiché sous le formulaire. */
+  error = '';
   selectedPlan: string = 'free';
+  /** Compte sans adresse e-mail : le numéro est vérifié par un code WhatsApp. */
+  readonly byPhone: PhoneSignup;
   private readonly destroy$ = new Subject<void>();
 
   profileTypes = [
@@ -58,8 +67,11 @@ export class AuthSignupComponent implements OnInit, OnDestroy {
     private _store: Store,
     private _ngxsAction: Actions,
     private translate: TranslateService,
-    private languageUrlService: LanguageUrlService
-  ) {}
+    private languageUrlService: LanguageUrlService,
+    phoneAuth: PhoneAuthApiService
+  ) {
+    this.byPhone = new PhoneSignup(phoneAuth);
+  }
 
   ngOnInit(): void {
     // Lire le query param plan — 'free' ou 'trial'
@@ -72,7 +84,7 @@ export class AuthSignupComponent implements OnInit, OnDestroy {
       fullName: ['', [Validators.required]],
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(8)]],
-      phoneNumber: [null, [Validators.required, Validators.pattern('^(\\+\\d{1,3}\\s)?(\\d{2,3}[\\s.-]?){4}$')]],
+      phoneNumber: [null, [Validators.required, Validators.pattern(PHONE_PATTERN)]],
       businessName: [''],
       condition: [true, [Validators.requiredTrue]]
     });
@@ -84,23 +96,38 @@ export class AuthSignupComponent implements OnInit, OnDestroy {
     this.updateValidatorsForProfileType(this.formGroup.get('profileType')?.value);
 
     this._ngxsAction.pipe(ofActionSuccessful(UserProfileAction.SignupSimpleUserProfile), takeUntil(this.destroy$)).subscribe(() => {
+      if (this.byPhone.active) {
+        // Numéro déjà vérifié : le compte s'ouvre tout de suite.
+        this._store.dispatch(new UserProfileAction.LoginUserProfile(this.byPhone.phone, this.formGroup.value.password));
+        return;
+      }
       this.waittingResponse = false;
       const currentLang = this.languageUrlService.getCurrentLanguage();
-      this.router.navigate([`/${currentLang}/auth/askto-valid-email`]);
+      this.router.navigate([`/${currentLang}/auth/askto-valid-email`], { queryParams: { email: this.formGroup.value.email.trim() } });
     });
 
-    this._ngxsAction.pipe(ofActionCompleted(UserProfileAction.SignupSimpleUserProfile), takeUntil(this.destroy$)).subscribe(() => {
-      this.waittingResponse = false;
+    this._ngxsAction.pipe(ofActionSuccessful(UserProfileAction.LoginUserProfile), takeUntil(this.destroy$)).subscribe(() => {
+      const agent = this._store.selectSnapshot(UserProfileState.selectStateUserProfile)?.userType === 'AGENT';
+      this.router.navigate([`/${this.languageUrlService.getCurrentLanguage()}/app/${agent ? 'agent/complete-profile' : 'properties/home'}`]);
     });
-
-    this._ngxsAction.pipe(ofActionErrored(UserProfileAction.SignupSimpleUserProfile), takeUntil(this.destroy$)).subscribe(() => {
-      this.waittingResponse = false;
+    // Compte créé mais connexion impossible (réseau) : page de connexion.
+    this._ngxsAction.pipe(ofActionErrored(UserProfileAction.LoginUserProfile), takeUntil(this.destroy$)).subscribe(() => {
+      this.router.navigate([`/${this.languageUrlService.getCurrentLanguage()}/auth/signin`]);
     });
   }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /** Adresse e-mail obligatoire, sauf pour un compte par numéro. */
+  setPhoneAccount(phone: boolean): void {
+    this.byPhone.active = phone;
+    this.byPhone.error = '';
+    const email = this.formGroup.get('email');
+    if (phone) email.disable();
+    else email.enable();
   }
 
   updateValidatorsForProfileType(profileType: string) {
@@ -120,18 +147,33 @@ export class AuthSignupComponent implements OnInit, OnDestroy {
       this.waittingResponse = false;
       return;
     }
-    this.waittingResponse = true;
+    if (this.byPhone.active) this.byPhone.start(this.formGroup.value.phoneNumber, (token) => this.signup(token));
+    else this.signup();
+  }
 
+  private signup(phoneToken?: string): void {
+    this.error = '';
+    this.waittingResponse = true;
     // Le plan est passé directement dans le DTO — créé atomiquement côté backend
     this._store.dispatch(new UserProfileAction.SignupSimpleUserProfile(
-      this.formGroup.value.email,
+      phoneToken ? '' : this.formGroup.value.email.trim(),
       this.formGroup.value.password,
       this.formGroup.value.fullName,
       this.formGroup.value.phoneNumber,
       this.formGroup.value.profileType,
       this.formGroup.value.businessName,
-      this.selectedPlan
-    ));
+      this.selectedPlan,
+      phoneToken
+    )).subscribe({ error: (error: HttpErrorResponse) => this.onSignupError(error) });
+  }
+
+  private onSignupError(error: HttpErrorResponse): void {
+    this.waittingResponse = false;
+    this.byPhone.failed(error);
+    const message = error?.error?.message;
+    this.error = error?.status === 0
+      ? this.translate.instant('NOTIFICATIONS.NETWORK_ERROR')
+      : (Array.isArray(message) ? message[0] : message) || this.translate.instant('NOTIFICATIONS.GENERIC_ERROR_RETRY');
   }
 
   isAgentProfile(): boolean {

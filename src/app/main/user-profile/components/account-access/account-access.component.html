@@ -1,0 +1,64 @@
+<div class="access">
+  <div class="access__row" *ngIf="phoneAccount">
+    <div>
+      <h3>{{ 'PHONE_AUTH.PROFILE.PHONE_TITLE' | translate }}</h3>
+      <p><strong>{{ user?.phoneNumber }}</strong> — {{ 'PHONE_AUTH.PROFILE.PHONE_TEXT' | translate }}</p>
+    </div>
+    <button type="button" class="btn btn-secondary" (click)="toggle('phone')" [attr.aria-expanded]="open === 'phone'">
+      {{ (open === 'phone' ? 'COMMON.CANCEL' : 'PHONE_AUTH.CHANGE_NUMBER') | translate }}
+    </button>
+  </div>
+
+  <div class="access__panel" *ngIf="open === 'phone'">
+    <ng-container *ngIf="!sent; else code">
+      <label for="access-phone">{{ 'PHONE_AUTH.PROFILE.NEW_PHONE' | translate }}</label>
+      <input id="access-phone" class="field-input" type="tel" autocomplete="tel" placeholder="+237 6XX XXX XXX"
+             [(ngModel)]="phone" [ngModelOptions]="standalone" (keydown.enter)="requestPhone($event)">
+      <label for="access-phone-password">{{ 'AUTH.PASSWORD' | translate }}</label>
+      <input id="access-phone-password" class="field-input" type="password" autocomplete="current-password"
+             [(ngModel)]="password" [ngModelOptions]="standalone" (keydown.enter)="requestPhone($event)">
+      <p *ngIf="error" class="access__error" role="alert">{{ error }}</p>
+      <button type="button" class="btn btn-primary" (click)="requestPhone()" [disabled]="busy || !phoneValid || !password">
+        {{ (busy ? 'PHONE_AUTH.CHECKING' : 'PHONE_AUTH.PROFILE.SEND_CODE') | translate }}
+      </button>
+    </ng-container>
+    <ng-template #code>
+      <app-phone-code [phone]="phone" [sent]="sent!" [resend]="resend" [verify]="verify"
+                      (verified)="onPhoneChanged($event)" (cancelled)="sent = null"></app-phone-code>
+    </ng-template>
+  </div>
+
+  <div class="access__row" *ngIf="phoneAccount">
+    <div>
+      <h3>{{ 'PHONE_AUTH.PROFILE.EMAIL_TITLE' | translate }}</h3>
+      <p>{{ 'PHONE_AUTH.PROFILE.EMAIL_TEXT' | translate }}</p>
+    </div>
+    <button type="button" class="btn btn-secondary" (click)="toggle('email')" [attr.aria-expanded]="open === 'email'">
+      {{ (open === 'email' ? 'COMMON.CANCEL' : 'PHONE_AUTH.PROFILE.ADD_EMAIL') | translate }}
+    </button>
+  </div>
+
+  <div class="access__panel" *ngIf="open === 'email'">
+    <p *ngIf="linkSentTo" role="status">{{ 'PHONE_AUTH.PROFILE.EMAIL_LINK_SENT' | translate:{ email: linkSentTo } }}</p>
+    <ng-container *ngIf="!linkSentTo">
+      <label for="access-email">{{ 'AUTH.EMAIL_ADDRESS' | translate }}</label>
+      <input id="access-email" class="field-input" type="email" autocomplete="email" [placeholder]="'AUTH.EMAIL_PLACEHOLDER' | translate"
+             [(ngModel)]="email" [ngModelOptions]="standalone" (keydown.enter)="addEmail($event)">
+      <label for="access-email-password">{{ 'AUTH.PASSWORD' | translate }}</label>
+      <input id="access-email-password" class="field-input" type="password" autocomplete="current-password"
+             [(ngModel)]="password" [ngModelOptions]="standalone" (keydown.enter)="addEmail($event)">
+      <p *ngIf="error" class="access__error" role="alert">{{ error }}</p>
+      <button type="button" class="btn btn-primary" (click)="addEmail()" [disabled]="busy || !emailValid || !password">
+        {{ (busy ? 'PHONE_AUTH.CHECKING' : 'PHONE_AUTH.PROFILE.SEND_LINK') | translate }}
+      </button>
+    </ng-container>
+  </div>
+
+  <label class="access__switch" *ngIf="whatsapp !== null">
+    <input type="checkbox" class="checkbox-input" [checked]="whatsapp" [disabled]="savingWhatsapp" (change)="toggleWhatsapp($event)">
+    <span>
+      <strong>{{ 'PHONE_AUTH.PROFILE.WHATSAPP_TITLE' | translate }}</strong>
+      <small>{{ (phoneAccount ? 'PHONE_AUTH.PROFILE.WHATSAPP_TEXT_PHONE' : 'PHONE_AUTH.PROFILE.WHATSAPP_TEXT') | translate }}</small>
+    </span>
+  </label>
+</div>

@@ -27,6 +27,7 @@ import { LocalizationSettingsComponent } from './localization-settings.component
 import { SelectModule } from 'carbon-components-angular';
 import { NgIf } from '@angular/common';
 import { IbmIconComponent } from '../../../../../@youpez/components/ibm-icon/ibm-icon.component';
+import { AccountAccessComponent } from '../account-access/account-access.component';
 import { ConfirmDeleteComponent } from 'src/app/shared/components/confirm-delete/confirm-delete.component';
 
 const COOKIE_KEY = 'ndewa_cookie_consent';
@@ -37,7 +38,7 @@ const COOKIE_KEY = 'ndewa_cookie_consent';
   styleUrls: ['./user-profile-infos.component.css', './phone-input.scss'],
   encapsulation: ViewEncapsulation.None,
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, IbmIconComponent, NgIf, SelectModule, LocalizationSettingsComponent, AgentContactDisplaySettingsComponent, TranslatePipe, ConfirmDeleteComponent]
+  imports: [FormsModule, ReactiveFormsModule, IbmIconComponent, NgIf, SelectModule, LocalizationSettingsComponent, AgentContactDisplaySettingsComponent, TranslatePipe, ConfirmDeleteComponent, AccountAccessComponent]
 })
 export class UserProfileInfosComponent implements OnInit, OnDestroy {
   @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
@@ -176,6 +177,9 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
         // Informations personnelles
         name: this.userProfile.name || '',
         phoneNumber: phoneData.number,
+        // Sans cela, un numéro étranger repartait avec l'indicatif du Cameroun.
+        phoneCountryCode: phoneData.countryCode,
+        whatsappCountryCode: whatsappData.countryCode,
         bio: this.userProfile.bio || '',
 
         // Localisation
@@ -381,7 +385,8 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
     const userData = {
       // Informations personnelles
       name: rawData.name?.trim() || '',
-      phoneNumber: rawData.phoneNumber ? `${rawData.phoneCountryCode}${rawData.phoneNumber.replace(/[\s\-\(\)]/g, '')}` : '',
+      // Compte par numéro : son identifiant se change avec un code, dans « Connexion et WhatsApp ».
+      phoneNumber: this.isPhoneAccount() ? null : rawData.phoneNumber ? `${rawData.phoneCountryCode}${rawData.phoneNumber.replace(/[\s\-\(\)]/g, '')}` : '',
       bio: rawData.bio?.trim() || '',
       location: rawData.location?.trim() || '',
       country: rawData.country?.trim() || '',
@@ -412,6 +417,11 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
 
   // Méthode pour gérer les changements de localisation
   onLocalizationChange(changes: any): void {
+  }
+
+  /** Compte sans adresse e-mail, identifié par son numéro. */
+  isPhoneAccount(): boolean {
+    return this.userProfile?.loginMethod === 'phone';
   }
 
   // Vérifie si l'utilisateur est un agent pour afficher la section dédiée

@@ -164,7 +164,7 @@
               </div>
               <button type="button" class="admin-user-info" (click)="onViewUserDetails(user)">
                 <span class="admin-user-name">{{ user.name }}</span>
-                <span class="admin-user-email">{{ user.email }}</span>
+                <span class="admin-user-email">{{ user.email || user.phoneNumber }}</span>
               </button>
               <div class="admin-user-tier">
                 <span class="adm-pill" [class.adm-pill--primary]="isPaid(user)">{{ tier(user) }}</span>
@@ -243,7 +243,7 @@
               </div>
               <button type="button" class="admin-user-card-info" (click)="onViewUserDetails(user)">
                 <span class="admin-user-card-name">{{ user.name }}</span>
-                <span class="admin-user-card-email">{{ user.email }}</span>
+                <span class="admin-user-card-email">{{ user.email || user.phoneNumber }}</span>
                 <span class="admin-user-card-meta">
                   <span class="adm-pill" [class.adm-pill--primary]="isPaid(user)">
                     {{ tier(user) }}<ng-container *ngIf="isPaid(user)"> · {{ formatAmount(user.subscription?.monthlyAmount) }}</ng-container>
@@ -354,10 +354,10 @@
 <div class="adm-confirm-overlay" *ngIf="showResetPwdModal" (click)="cancelResetPassword()">
   <div class="adm-confirm" role="dialog" aria-modal="true" aria-labelledby="reset-pwd-title" (click)="$event.stopPropagation()">
     <h3 id="reset-pwd-title">{{ 'ADMIN.USERS.RESET_TITLE' | translate }}</h3>
-    <p>{{ 'ADMIN.USERS.RESET_TEXT' | translate:{ email: userToResetPwd?.email } }}</p>
+    <p>{{ (userToResetPwd?.email ? 'ADMIN.USERS.RESET_TEXT' : 'ADMIN.USERS.RESET_TEXT_PHONE') | translate:{ email: userToResetPwd?.email, phone: userToResetPwd?.phoneNumber } }}</p>
     <div class="adm-confirm-actions">
       <button type="button" class="adm-btn" (click)="cancelResetPassword()">{{ 'ADMIN.COMMON.CANCEL' | translate }}</button>
-      <button type="button" class="adm-btn adm-btn--primary" (click)="confirmResetPassword()">
+      <button *ngIf="userToResetPwd?.email" type="button" class="adm-btn adm-btn--primary" (click)="confirmResetPassword()">
         <i class="fas fa-paper-plane" aria-hidden="true"></i> {{ 'ADMIN.USERS.SEND' | translate }}
       </button>
     </div>
@@ -375,13 +375,15 @@
         <small class="adm-user-form__error" *ngIf="userForm.get('name')?.invalid && userForm.get('name')?.touched">{{ 'ADMIN.USERS.FORM.NAME_ERROR' | translate }}</small>
       </div>
       <div>
-        <label for="user-email">{{ 'ADMIN.COMMON.EMAIL' | translate }} *</label>
+        <label for="user-email">{{ 'ADMIN.COMMON.EMAIL' | translate }}</label>
         <input id="user-email" type="email" formControlName="email" placeholder="email@exemple.com" [attr.readonly]="showEditModal ? true : null">
+        <small class="adm-muted" *ngIf="showCreateModal">{{ 'ADMIN.USERS.FORM.EMAIL_OPTIONAL' | translate }}</small>
         <small class="adm-user-form__error" *ngIf="userForm.get('email')?.invalid && userForm.get('email')?.touched">{{ 'ADMIN.USERS.FORM.EMAIL_ERROR' | translate }}</small>
       </div>
       <div>
         <label for="user-phone">{{ 'ADMIN.COMMON.PHONE' | translate }}</label>
         <input id="user-phone" type="tel" formControlName="phoneNumber" placeholder="+237 6XX XXX XXX">
+        <small class="adm-user-form__error" *ngIf="userForm.hasError('contactRequired') && userForm.touched">{{ 'ADMIN.USERS.FORM.CONTACT_REQUIRED' | translate }}</small>
       </div>
       <div>
         <label for="user-password">{{ (showCreateModal ? 'ADMIN.USERS.FORM.PASSWORD' : 'ADMIN.USERS.FORM.NEW_PASSWORD') | translate }}</label>

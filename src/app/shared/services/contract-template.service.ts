@@ -323,11 +323,11 @@ export class ContractTemplateService {
     );
   }
 
-  /** Envoie le contrat en PDF au locataire du bail ; retourne l'adresse utilisée. */
-  sendContractToTenant(locationId: string, templateId?: string): Observable<string | undefined> {
+  /** Envoie le contrat en PDF au locataire du bail, par e-mail et par WhatsApp selon ses coordonnées. */
+  sendContractToTenant(locationId: string, templateId?: string): Observable<{ email: string; whatsapp: boolean }> {
     const params = templateId ? new HttpParams().set('templateId', templateId) : undefined;
-    return this.http.post<{ data?: { email?: string } }>(
+    return this.http.post<{ data?: { email?: string; whatsapp?: boolean } }>(
       `${environment.apiUrl}/contract/send/${locationId}`, {}, { params }
-    ).pipe(map((response) => response.data?.email));
+    ).pipe(map(({ data }) => ({ email: data?.email || '', whatsapp: !!data?.whatsapp })));
   }
 }

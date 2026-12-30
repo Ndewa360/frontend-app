@@ -9,6 +9,8 @@ export interface PublicConfig {
   tinyMceApiKey: string;
   tinyMceLicenseKey: string;
   apkUrl: string;
+  /** Comptes par numéro de téléphone : l'envoi de codes par WhatsApp fonctionne. */
+  phoneAuth: boolean;
   payment: {
     methods: { mtn: boolean; orange: boolean; card: boolean };
     withdrawals: { mtn: boolean; orange: boolean };
@@ -29,6 +31,7 @@ export const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
   tinyMceApiKey: environment.tinyMceApiKey,
   tinyMceLicenseKey: environment.tinyMceLicenseKey,
   apkUrl: environment.apkUrl,
+  phoneAuth: false,
   payment: {
     methods: { mtn: true, orange: true, card: true },
     withdrawals: { mtn: true, orange: true },
@@ -67,6 +70,7 @@ export function mergePublicConfig(data: any): PublicConfig {
     tinyMceApiKey: pick(data?.tinyMceApiKey, d.tinyMceApiKey),
     tinyMceLicenseKey: pick(data?.tinyMceLicenseKey, d.tinyMceLicenseKey),
     apkUrl: pick(data?.apkUrl, d.apkUrl),
+    phoneAuth: flag(data?.phoneAuth, d.phoneAuth),
     payment: {
       methods: { mtn: flag(methods.mtn, true), orange: flag(methods.orange, true), card: flag(methods.card, true) },
       withdrawals: { mtn: flag(withdrawals.mtn, true), orange: flag(withdrawals.orange, true) },

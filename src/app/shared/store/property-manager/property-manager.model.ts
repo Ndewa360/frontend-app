@@ -31,15 +31,19 @@ export interface PropertyManagerAssignment {
   updatedAt: Date;
 }
 
-export interface CreateAndAssignManagerPayload {
+/** Compte du gérant : adresse e-mail, ou numéro s'il n'en a pas. */
+export interface ManagerContact {
+  email?: string;
+  phoneNumber?: string;
+}
+
+export interface CreateAndAssignManagerPayload extends ManagerContact {
   name: string;
-  email: string;
   propertyId: string;
   permissions: ManagerPermission[];
 }
 
-export interface AssignExistingManagerPayload {
-  email: string;
+export interface AssignExistingManagerPayload extends ManagerContact {
   propertyId: string;
   permissions: ManagerPermission[];
 }

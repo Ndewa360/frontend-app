@@ -3,7 +3,9 @@ import { AdminChartData } from '../../models/shared.types';
 export interface AdminUser {
   _id: string;
   name: string;
+  /** Vide pour un compte identifié par son numéro (`loginMethod: 'phone'`). */
   email: string;
+  loginMethod?: 'email' | 'phone';
   phoneNumber?: string;
   profilePicture?: string;
   status?: 'active' | 'inactive' | 'suspended' | 'banned' | 'pending';
@@ -134,7 +136,8 @@ export interface AdminUserFilters {
 
 export interface CreateAdminUserDto {
   name: string;
-  email: string;
+  /** Sans adresse, le compte se connecte avec son numéro. */
+  email?: string;
   password?: string;
   phoneNumber?: string;
   roles?: string[];

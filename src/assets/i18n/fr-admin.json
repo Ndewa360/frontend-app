@@ -273,8 +273,12 @@
         "PASSWORD_ERROR": "Mot de passe requis (8 caractères minimum).",
         "COUNTRY": "Pays",
         "COUNTRY_HINT": "Ex. : Cameroun",
-        "CREATE": "Créer le compte"
-      }
+        "CREATE": "Créer le compte",
+        "EMAIL_OPTIONAL": "Facultatif si un numéro de téléphone est saisi.",
+        "CONTACT_REQUIRED": "Saisissez un e-mail ou un numéro de téléphone."
+      },
+      "NO_EMAIL": "Sans e-mail",
+      "RESET_TEXT_PHONE": "Ce compte n'a pas d'e-mail. La personne doit choisir « Mot de passe oublié » et saisir son numéro {{phone}} : elle recevra un code par WhatsApp."
     },
     "DASHBOARD": {
       "TITLE": "Tableau de bord",
@@ -1434,7 +1438,7 @@
     },
     "CONFIG": {
       "TITLE": "Configuration",
-      "SUBTITLE": "E-mails, paiements, Google, notifications et sécurité. Un réglage enregistré ici s'applique tout de suite, sans redémarrage.",
+      "SUBTITLE": "E-mails, WhatsApp, paiements, Google, notifications et sécurité. Un réglage enregistré ici s'applique tout de suite, sans redémarrage.",
       "READ_ONLY": "Consultation seule : seul un super-administrateur peut modifier ces réglages.",
       "LOAD_ERROR": "Impossible de charger la configuration.",
       "TABS": {
@@ -1446,7 +1450,8 @@
         "push": "Notifications",
         "security": "Sécurité",
         "services": "Services annexes",
-        "history": "Historique"
+        "history": "Historique",
+        "whatsapp": "WhatsApp"
       },
       "DOMAINS": {
         "general": "Général",
@@ -1456,14 +1461,16 @@
         "push": "Notifications push",
         "google": "Connexion avec Google",
         "security": "Sécurité",
-        "services": "Services annexes"
+        "services": "Services annexes",
+        "whatsapp": "WhatsApp"
       },
       "DOMAIN_TEXTS": {
         "general": "Adresses du site et coordonnées affichées aux visiteurs, dans les e-mails et les documents.",
         "storage": "Photos, visites 360°, reçus et contrats, dans Google Cloud Storage.",
         "push": "Notifications de l'application Android, envoyées par Firebase.",
         "google": "Bouton « Continuer avec Google » du site et de l'application.",
-        "security": "Sites autorisés à utiliser l'API, durée des sessions et limite de requêtes."
+        "security": "Sites autorisés à utiliser l'API, durée des sessions et limite de requêtes.",
+        "whatsapp": "Messages envoyés au nom de Ndewa360 par NufiSend, avec un seul numéro d'expéditeur."
       },
       "GROUPS": {
         "smtp": {
@@ -1497,6 +1504,14 @@
         "other": {
           "TITLE": "Autres services",
           "TEXT": "Import de villes, statistiques, éditeur de contrats et application Android."
+        },
+        "nufisend": {
+          "TITLE": "Connexion à NufiSend",
+          "TEXT": "Clé de l'organisation Ndewa360, à créer dans NufiSend. L'enregistrement vérifie d'abord la connexion."
+        },
+        "messages": {
+          "TITLE": "Envois",
+          "TEXT": "Rien ne part tant que les envois sont désactivés. Chaque message s'active ensuite plus bas."
         }
       },
       "SOURCE": {
@@ -1560,7 +1575,8 @@
         "email": "Le test utilise les valeurs à l'écran, même non enregistrées.",
         "storage": "Écrit puis efface un petit fichier dans l'espace de stockage, avec les valeurs à l'écran.",
         "push": "Vérifie le compte de service auprès de Firebase, sans envoyer de notification.",
-        "google": "Vérifie l'identifiant client auprès de Google, avec les valeurs à l'écran."
+        "google": "Vérifie l'identifiant client auprès de Google, avec les valeurs à l'écran.",
+        "whatsapp": "Vérifie la clé, l'organisation et le numéro d'expéditeur, sans envoyer de message."
       },
       "BALANCE": "Solde disponible : {{balance}}.",
       "TEST_MODE": "Attention : ce sont des clés de test, aucun paiement réel n'est possible.",
@@ -1671,7 +1687,13 @@
         "NETWORK": "Service injoignable pour le moment.",
         "BUCKET": "Cet espace de stockage n'existe pas.",
         "CLIENT_ID": "L'identifiant client doit finir par .apps.googleusercontent.com.",
-        "OTHER": "Le test a échoué."
+        "OTHER": "Le test a échoué.",
+        "PERSONAL_KEY": "C'est une clé personnelle. Créez une clé dans l'organisation Ndewa360 de NufiSend.",
+        "ORGANIZATION_SUSPENDED": "L'organisation est suspendue chez NufiSend.",
+        "NUMBER_NOT_CONNECTED": "Aucun numéro WhatsApp n'est relié à cette organisation dans NufiSend.",
+        "ACCESS_REFUSED": "NufiSend refuse les envois. Vérifiez le compte Ndewa360 sur NufiSend.",
+        "FORBIDDEN": "NufiSend refuse l'accès avec cette clé.",
+        "RATE_LIMIT": "NufiSend reçoit trop de demandes. Réessayez dans une minute."
       },
       "REFUSED": {
         "INVALID": "Certains réglages sont à corriger ci-dessous. Rien n'a été enregistré.",
@@ -1691,7 +1713,9 @@
         "COLLECT_GATEWAY_UNUSABLE": "Rien n'a été enregistré : l'agrégateur des encaissements serait désactivé ou incomplet. À compléter :",
         "PAYOUT_GATEWAY_UNUSABLE": "Rien n'a été enregistré : l'agrégateur des retraits serait désactivé ou incomplet. À compléter :",
         "GATEWAY_TEST_FAILED": "Rien n'a été enregistré : la vérification auprès de l'agrégateur a échoué.",
-        "OTHER": "Rien n'a été enregistré."
+        "OTHER": "Rien n'a été enregistré.",
+        "WHATSAPP_KEY_MISSING": "Rien n'a été enregistré : ajoutez la clé NufiSend avant d'activer les envois.",
+        "WHATSAPP_TEST_FAILED": "Rien n'a été enregistré : NufiSend a refusé cette connexion."
       },
       "FIELDS": {
         "FRONTEND_URL": {
@@ -1923,6 +1947,28 @@
         },
         "REDIS_PASSWORD": {
           "LABEL": "Mot de passe Redis"
+        },
+        "NUFISEND_API_KEY": {
+          "LABEL": "Clé API NufiSend",
+          "HELP": "Clé de l'organisation, pas une clé personnelle."
+        },
+        "NUFISEND_BASE_URL": {
+          "LABEL": "Adresse de NufiSend",
+          "HELP": "À ne changer que si NufiSend vous le demande."
+        },
+        "NUFISEND_WEBHOOK_SECRET": {
+          "LABEL": "Secret des notifications",
+          "HELP": "Rempli par le bouton « Relier NufiSend » ci-dessous."
+        },
+        "WHATSAPP_ENABLED": {
+          "LABEL": "Envoyer des messages WhatsApp"
+        },
+        "WHATSAPP_ACTIVE_MESSAGES": {
+          "LABEL": "Messages actifs"
+        },
+        "WHATSAPP_ADMIN_NUMBERS": {
+          "LABEL": "Numéros de l'équipe",
+          "HELP": "Reçoivent les alertes d'administration. Exemple : +237 6XX XX XX XX."
         }
       }
     },
@@ -1950,6 +1996,123 @@
       "CONFIRM": "Confirmer",
       "DONE": "Retrait conclu.",
       "ERROR": "Le retrait n'a pas pu être conclu."
+    },
+    "WHATSAPP": {
+      "PAUSED_UNTIL": "Envois suspendus. Reprise automatique le {{date}}.",
+      "RESUME": "Reprendre maintenant",
+      "RESUMED": "Les envois reprennent.",
+      "CONNECTED_AS": "Organisation {{organization}}, expéditeur {{name}} ({{phone}}).",
+      "STATS_TITLE": "Envois des 30 derniers jours",
+      "STATS": {
+        "WAITING": "En attente",
+        "SENT": "Envoyés",
+        "DELIVERED": "Remis",
+        "READ": "Lus",
+        "FAILED": "Non remis"
+      },
+      "PHONE_AUTH_ON": "La création de compte par numéro de téléphone est ouverte.",
+      "PHONE_AUTH_OFF": "La création de compte par numéro s'ouvre quand les envois sont activés et que le message du code est approuvé et activé.",
+      "SENDING_ON": "Envois activés",
+      "SENDING_OFF": "Envois désactivés",
+      "WEBHOOK_TITLE": "Retours de NufiSend",
+      "WEBHOOK_TEXT": "NufiSend prévient cette adresse quand un message est remis ou lu, et quand Meta répond pour un modèle.",
+      "WEBHOOK_LAST": "Dernier retour reçu le {{date}}.",
+      "WEBHOOK_CREATE": "Relier NufiSend",
+      "WEBHOOK_RECREATE": "Relier à nouveau",
+      "WEBHOOK_TEST": "Tester les retours",
+      "WEBHOOK_CREATED": "NufiSend est relié.",
+      "WEBHOOK_RECEIVED": "Retour de test bien reçu.",
+      "WEBHOOK_NOT_RECEIVED": "NufiSend a accepté le test, mais rien n'est arrivé. Vérifiez que l'adresse ci-dessus est accessible depuis Internet.",
+      "TEMPLATES_TITLE": "Messages et modèles",
+      "TEMPLATES_TEXT": "Envoyez les modèles à NufiSend, qui les soumet à Meta. Cochez un message quand son modèle français est approuvé.",
+      "ACTIVE_COUNT": "{{count}} actif(s)",
+      "SYNC": "Envoyer {{count}} modèle(s) à NufiSend",
+      "SYNC_DONE": "Tous les modèles sont chez NufiSend",
+      "UPDATE": "Mettre à jour {{count}} modèle(s)",
+      "REFRESH": "Relire les réponses de Meta",
+      "REFRESHED": "États des modèles à jour.",
+      "ACTIVATE_ALL": "Activer les {{count}} message(s) approuvés",
+      "SYNCING": "Envoi en cours. Cela peut prendre quelques minutes, gardez cette page ouverte.",
+      "SYNCED": "{{count}} modèle(s) envoyé(s). Meta répond en général en quelques minutes, parfois en 24 h.",
+      "NOTHING_TO_SYNC": "Rien à envoyer : tout est à jour.",
+      "SYNC_FAILED": "{{count}} modèle(s) refusé(s) par NufiSend :",
+      "AUDIENCES": {
+        "tenant": "Au locataire et à son référent",
+        "owner": "Au propriétaire",
+        "account": "Comptes et gestionnaires",
+        "admin": "À l'équipe Ndewa360",
+        "system": "Codes de connexion et test"
+      },
+      "WITH_DOCUMENT": "Avec un document PDF",
+      "SHOW": "Voir",
+      "HIDE": "Masquer",
+      "REJECTED": "Refusé par Meta.",
+      "OUTDATED": "Le texte a changé depuis l'envoi : mettez ce modèle à jour.",
+      "TEST_TITLE": "Envoyer un message de test",
+      "TEST_TEXT": "Un vrai message est envoyé. Son modèle doit être approuvé par Meta.",
+      "TEST_SEND": "Envoyer",
+      "LOG_TITLE": "Journal des messages",
+      "LOG_TEXT": "Les messages sont conservés 180 jours. Les numéros sont masqués.",
+      "LOG_ERROR": "Impossible de charger le journal.",
+      "LOG_EMPTY": "Aucun message.",
+      "ALL_STATUSES": "Tous les états",
+      "ALL_MESSAGES": "Tous les messages",
+      "MESSAGE": "Message",
+      "RESEND": "Renvoyer",
+      "RESENT": "Message remis en file d'envoi.",
+      "PAGE": "Page {{page}} sur {{total}}",
+      "PREVIOUS": "Précédent",
+      "NEXT": "Suivant",
+      "TEMPLATE": {
+        "APPROVED": "Approuvé",
+        "PENDING": "En attente de Meta",
+        "IN_APPEAL": "En réexamen",
+        "REJECTED": "Refusé",
+        "MISSING": "Pas envoyé",
+        "PAUSED": "Suspendu par Meta",
+        "DISABLED": "Bloqué par Meta",
+        "PENDING_DELETION": "Suppression en cours",
+        "DELETED": "Supprimé",
+        "LIMIT_EXCEEDED": "Limite atteinte"
+      },
+      "STATUS": {
+        "queued": "En attente",
+        "sending": "Envoi en cours",
+        "accepted": "Accepté",
+        "sent": "Envoyé",
+        "delivered": "Remis",
+        "read": "Lu",
+        "failed": "Échec",
+        "invalid": "Impossible",
+        "expired": "Trop tard",
+        "problems": "Non remis",
+        "waiting": "En attente"
+      },
+      "ERRORS": {
+        "UNKNOWN_MESSAGE": "Ce message n'existe plus.",
+        "DOCUMENT_MISSING": "Le document à joindre est introuvable.",
+        "DOCUMENT_ERROR": "Le document n'a pas pu être préparé.",
+        "TEMPLATE_UNAVAILABLE": "Le modèle n'est pas approuvé par Meta.",
+        "TEMPLATE_NOT_APPROVED": "Le modèle français doit d'abord être approuvé par Meta.",
+        "RATE_LIMIT": "NufiSend reçoit trop de demandes.",
+        "OPTED_OUT": "Cette personne a répondu STOP : elle ne reçoit plus de messages.",
+        "ACCESS_REFUSED": "NufiSend refuse les envois. Vérifiez le compte Ndewa360 sur NufiSend.",
+        "FILE_EXPIRED": "Le document envoyé à NufiSend a expiré.",
+        "INVALID_PHONE": "Numéro de téléphone invalide.",
+        "CANCELLED": "Annulé : ce message n'avait plus lieu d'être.",
+        "NOT_DELIVERED": "WhatsApp n'a pas pu remettre le message.",
+        "EXPIRED": "Le message a attendu trop longtemps et n'a pas été envoyé.",
+        "DISABLED": "Activez d'abord les envois et enregistrez la clé NufiSend.",
+        "HOST_URL": "Renseignez d'abord « Adresse de l'API » dans l'onglet Général. Elle doit être publique et en https.",
+        "WEBHOOK_MISSING": "Reliez d'abord NufiSend.",
+        "AUTH": "Clé NufiSend refusée.",
+        "NOT_CONFIGURED": "Ajoutez d'abord la clé NufiSend.",
+        "FORBIDDEN": "Action réservée aux super-administrateurs.",
+        "NETWORK": "Le serveur n'a pas répondu. Actualisez la page pour voir si l'action a abouti.",
+        "TOO_MANY": "Trop d'essais. Attendez une minute.",
+        "CONFLICT": "La configuration vient de changer. Actualisez la page, puis recommencez.",
+        "OTHER": "L'action n'a pas abouti."
+      }
     }
   }
 }

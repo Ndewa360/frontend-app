@@ -1,0 +1,221 @@
+<p *ngIf="loadError" class="adm-settings__state adm-settings__state--error" role="alert">{{ 'ADMIN.CONFIG.LOAD_ERROR' | translate }}</p>
+<p *ngIf="!data && !loadError" class="adm-settings__state">{{ 'ADMIN.COMMON.LOADING' | translate }}</p>
+
+<div class="wa" *ngIf="data as d">
+  <div *ngIf="error" class="adm-settings__alert adm-settings__alert--error wa__alert" role="alert">
+    <i class="fas fa-circle-exclamation" aria-hidden="true"></i><div>{{ error }}</div>
+  </div>
+
+  <div *ngIf="d.paused as pause" class="adm-settings__alert adm-settings__alert--warning wa__alert" role="status">
+    <i class="fas fa-pause-circle" aria-hidden="true"></i>
+    <div>
+      {{ text('ERRORS', pause.reason) }}
+      <small>{{ 'ADMIN.WHATSAPP.PAUSED_UNTIL' | translate:{ date: (pause.until | date:'dd/MM/yyyy HH:mm') } }}</small>
+    </div>
+    <button *ngIf="canEdit" type="button" class="adm-btn adm-btn--sm" (click)="resume()" [disabled]="!!busy">{{ 'ADMIN.WHATSAPP.RESUME' | translate }}</button>
+  </div>
+
+  <!-- Envois du mois -->
+  <section class="adm-settings__panel">
+    <div class="adm-settings__panel-head">
+      <div>
+        <h3>{{ 'ADMIN.WHATSAPP.STATS_TITLE' | translate }}</h3>
+        <p>{{ (d.phoneAuth ? 'ADMIN.WHATSAPP.PHONE_AUTH_ON' : 'ADMIN.WHATSAPP.PHONE_AUTH_OFF') | translate }}</p>
+      </div>
+      <span class="adm-pill" [class.adm-pill--success]="d.enabled" [class.adm-pill--warning]="!d.enabled">
+        {{ (d.enabled ? 'ADMIN.WHATSAPP.SENDING_ON' : d.configured ? 'ADMIN.WHATSAPP.SENDING_OFF' : 'ADMIN.CONFIG.TO_CONFIGURE') | translate }}
+      </span>
+    </div>
+    <dl class="wa__stats">
+      <div><dt>{{ 'ADMIN.WHATSAPP.STATS.WAITING' | translate }}</dt><dd>{{ count('queued', 'sending') }}</dd></div>
+      <div><dt>{{ 'ADMIN.WHATSAPP.STATS.SENT' | translate }}</dt><dd>{{ count('accepted', 'sent', 'delivered', 'read') }}</dd></div>
+      <div><dt>{{ 'ADMIN.WHATSAPP.STATS.DELIVERED' | translate }}</dt><dd>{{ count('delivered', 'read') }}</dd></div>
+      <div><dt>{{ 'ADMIN.WHATSAPP.STATS.READ' | translate }}</dt><dd>{{ count('read') }}</dd></div>
+      <div>
+        <dt>{{ 'ADMIN.WHATSAPP.STATS.FAILED' | translate }}</dt>
+        <dd [class.is-bad]="count('failed', 'invalid', 'expired')">{{ count('failed', 'invalid', 'expired') }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- Notifications de NufiSend -->
+  <section class="adm-settings__panel">
+    <div class="adm-settings__panel-head">
+      <div>
+        <h3>{{ 'ADMIN.WHATSAPP.WEBHOOK_TITLE' | translate }}</h3>
+        <p>{{ 'ADMIN.WHATSAPP.WEBHOOK_TEXT' | translate }}</p>
+      </div>
+      <span class="adm-pill" [class.adm-pill--success]="d.webhook.ready" [class.adm-pill--warning]="!d.webhook.ready">
+        {{ (d.webhook.ready ? 'ADMIN.CONFIG.CONFIGURED' : 'ADMIN.CONFIG.TO_CONFIGURE') | translate }}
+      </span>
+    </div>
+    <div class="adm-settings__webhook">
+      <code *ngIf="d.webhook.url">{{ d.webhook.url }}</code>
+      <em *ngIf="!d.webhook.url">{{ 'ADMIN.WHATSAPP.ERRORS.HOST_URL' | translate }}</em>
+      <span *ngIf="d.webhook.lastEventAt as last">{{ 'ADMIN.WHATSAPP.WEBHOOK_LAST' | translate:{ date: (last | date:'dd/MM/yyyy HH:mm') } }}</span>
+    </div>
+    <div class="adm-settings__test" *ngIf="canEdit">
+      <button type="button" class="adm-btn" [class.adm-btn--primary]="!d.webhook.ready" (click)="createWebhook()"
+              [disabled]="!!busy || !d.configured || !d.webhook.url">
+        <i class="fas" [ngClass]="busy === 'webhook' ? 'fa-spinner fa-spin' : 'fa-link'" aria-hidden="true"></i>
+        {{ (d.webhook.ready ? 'ADMIN.WHATSAPP.WEBHOOK_RECREATE' : 'ADMIN.WHATSAPP.WEBHOOK_CREATE') | translate }}
+      </button>
+      <button type="button" class="adm-btn" *ngIf="d.webhook.ready" (click)="testWebhook()" [disabled]="!!busy">
+        <i class="fas" [ngClass]="busy === 'webhookTest' ? 'fa-spinner fa-spin' : 'fa-vial'" aria-hidden="true"></i>
+        {{ 'ADMIN.WHATSAPP.WEBHOOK_TEST' | translate }}
+      </button>
+    </div>
+  </section>
+
+  <!-- Modèles et activation -->
+  <section class="adm-settings__panel">
+    <div class="adm-settings__panel-head">
+      <div>
+        <h3>{{ 'ADMIN.WHATSAPP.TEMPLATES_TITLE' | translate }}</h3>
+        <p>{{ 'ADMIN.WHATSAPP.TEMPLATES_TEXT' | translate }}</p>
+      </div>
+      <span class="adm-pill">{{ 'ADMIN.WHATSAPP.ACTIVE_COUNT' | translate:{ count: activeCount } }}</span>
+    </div>
+
+    <div class="adm-settings__test" *ngIf="canEdit">
+      <button type="button" class="adm-btn" [class.adm-btn--primary]="missing" (click)="sync(false)" [disabled]="!!busy || !d.configured || !missing">
+        <i class="fas" [ngClass]="busy === 'sync' ? 'fa-spinner fa-spin' : 'fa-cloud-upload-alt'" aria-hidden="true"></i>
+        {{ (missing ? 'ADMIN.WHATSAPP.SYNC' : 'ADMIN.WHATSAPP.SYNC_DONE') | translate:{ count: missing } }}
+      </button>
+      <button type="button" class="adm-btn" *ngIf="toUpdate" (click)="sync(true)" [disabled]="!!busy || !d.configured">
+        <i class="fas" [ngClass]="busy === 'update' ? 'fa-spinner fa-spin' : 'fa-pen'" aria-hidden="true"></i>
+        {{ 'ADMIN.WHATSAPP.UPDATE' | translate:{ count: toUpdate } }}
+      </button>
+      <button type="button" class="adm-btn" (click)="refresh()" [disabled]="!!busy || !d.configured">
+        <i class="fas fa-sync-alt" [class.fa-spin]="busy === 'refresh'" aria-hidden="true"></i> {{ 'ADMIN.WHATSAPP.REFRESH' | translate }}
+      </button>
+      <button type="button" class="adm-btn" *ngIf="activable.length" (click)="setActive(activable, true)" [disabled]="!!busy">
+        <i class="fas fa-check-double" aria-hidden="true"></i> {{ 'ADMIN.WHATSAPP.ACTIVATE_ALL' | translate:{ count: activable.length } }}
+      </button>
+    </div>
+    <p *ngIf="busy === 'sync' || busy === 'update'" role="status">{{ 'ADMIN.WHATSAPP.SYNCING' | translate }}</p>
+
+    <div *ngIf="syncFailures.length" class="adm-settings__alert adm-settings__alert--error" role="alert">
+      <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+      <div>
+        {{ 'ADMIN.WHATSAPP.SYNC_FAILED' | translate:{ count: syncFailures.length } }}
+        <small *ngFor="let failure of syncFailures">{{ failure.template }} : {{ failure.detail }}</small>
+      </div>
+    </div>
+
+    <div class="wa__group" *ngFor="let audience of audiences">
+      <h4>{{ 'ADMIN.WHATSAPP.AUDIENCES.' + audience | translate }}</h4>
+      <div class="wa__message" *ngFor="let message of messagesOf(audience)">
+        <div class="wa__line">
+          <input type="checkbox" *ngIf="canToggle(message)" [id]="'wa-' + message.key" [checked]="message.active"
+                 [disabled]="!canEdit || !!busy || (!message.active && !usable(message))" (change)="setActive([message.key], !message.active, $event)">
+          <span *ngIf="!canToggle(message)" class="wa__no-box"></span>
+          <label [for]="'wa-' + message.key">
+            {{ message.label[lang] }}
+            <i *ngIf="message.document" class="fas fa-paperclip" [title]="'ADMIN.WHATSAPP.WITH_DOCUMENT' | translate" aria-hidden="true"></i>
+          </label>
+          <span class="wa__pills">
+            <span *ngFor="let template of message.templates" class="adm-pill" [ngClass]="pillOf(template)">
+              {{ template.language | uppercase }} · {{ text('TEMPLATE', template.status) }}
+            </span>
+          </span>
+          <button type="button" class="adm-btn adm-btn--sm" (click)="toggleOpen(message.key)" [attr.aria-expanded]="opened.has(message.key)">
+            {{ (opened.has(message.key) ? 'ADMIN.WHATSAPP.HIDE' : 'ADMIN.WHATSAPP.SHOW') | translate }}
+          </button>
+        </div>
+        <div class="wa__previews" *ngIf="opened.has(message.key)">
+          <figure *ngFor="let template of message.templates">
+            <figcaption>{{ template.name }} · {{ template.language | uppercase }}</figcaption>
+            <div class="wa__bubble">
+              <span class="wa__file" *ngIf="message.document"><i class="fas fa-file-pdf" aria-hidden="true"></i> PDF</span>
+              <p>{{ template.body }}</p>
+              <small *ngIf="template.footer">{{ template.footer }}</small>
+              <span class="wa__button" *ngIf="template.button">{{ template.button.text }}</span>
+            </div>
+            <p *ngIf="template.status === 'REJECTED'" class="wa__note is-bad">{{ 'ADMIN.WHATSAPP.REJECTED' | translate }} {{ template.rejectedReason }}</p>
+            <p *ngIf="template.outdated" class="wa__note">{{ 'ADMIN.WHATSAPP.OUTDATED' | translate }}</p>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Message de test -->
+  <section class="adm-settings__panel" *ngIf="canEdit">
+    <h3>{{ 'ADMIN.WHATSAPP.TEST_TITLE' | translate }}</h3>
+    <p>{{ 'ADMIN.WHATSAPP.TEST_TEXT' | translate }}</p>
+    <form class="adm-settings__preset" (ngSubmit)="sendTest()">
+      <label for="wa-test-phone">{{ 'ADMIN.COMMON.PHONE' | translate }}</label>
+      <input id="wa-test-phone" type="tel" name="testPhone" [(ngModel)]="testPhone" placeholder="+237 6XX XXX XXX" autocomplete="tel">
+      <button type="submit" class="adm-btn" [disabled]="!!busy || !testPhoneValid || !d.enabled">
+        <i class="fas" [ngClass]="busy === 'test' ? 'fa-spinner fa-spin' : 'fa-paper-plane'" aria-hidden="true"></i> {{ 'ADMIN.WHATSAPP.TEST_SEND' | translate }}
+      </button>
+    </form>
+    <p *ngIf="!d.enabled" class="adm-settings__missing">{{ 'ADMIN.WHATSAPP.ERRORS.DISABLED' | translate }}</p>
+    <p *ngIf="test as t" role="status">
+      <span class="adm-pill" [ngClass]="statusPill(t.status)">{{ text('STATUS', t.status) }}</span>
+      <ng-container *ngIf="t.errorCode"> {{ text('ERRORS', t.errorCode, t.errorDetail || t.errorCode) }}</ng-container>
+    </p>
+  </section>
+
+  <!-- Journal -->
+  <section class="adm-settings__panel">
+    <h3>{{ 'ADMIN.WHATSAPP.LOG_TITLE' | translate }}</h3>
+    <p>{{ 'ADMIN.WHATSAPP.LOG_TEXT' | translate }}</p>
+    <div class="adm-settings__preset">
+      <select name="logStatus" [(ngModel)]="logStatus" (ngModelChange)="loadLog()" [attr.aria-label]="'ADMIN.COMMON.STATUS' | translate">
+        <option value="">{{ 'ADMIN.WHATSAPP.ALL_STATUSES' | translate }}</option>
+        <option *ngFor="let status of logStatuses" [value]="status">{{ text('STATUS', status) }}</option>
+      </select>
+      <select name="logMessage" [(ngModel)]="logMessage" (ngModelChange)="loadLog()" [attr.aria-label]="'ADMIN.WHATSAPP.MESSAGE' | translate">
+        <option value="">{{ 'ADMIN.WHATSAPP.ALL_MESSAGES' | translate }}</option>
+        <option *ngFor="let message of d.messages" [value]="message.key">{{ message.label[lang] }}</option>
+      </select>
+      <button type="button" class="adm-btn" (click)="loadLog(log?.page)">
+        <i class="fas fa-sync-alt" aria-hidden="true"></i> {{ 'ADMIN.COMMON.REFRESH' | translate }}
+      </button>
+    </div>
+    <p *ngIf="logError" class="adm-settings__state adm-settings__state--error" role="alert">{{ 'ADMIN.WHATSAPP.LOG_ERROR' | translate }}</p>
+    <ng-container *ngIf="log as l">
+      <p *ngIf="!l.items.length" class="adm-settings__state">{{ 'ADMIN.WHATSAPP.LOG_EMPTY' | translate }}</p>
+      <div class="adm-table-scroll" *ngIf="l.items.length">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'ADMIN.CONFIG.DATE' | translate }}</th>
+              <th scope="col">{{ 'ADMIN.WHATSAPP.MESSAGE' | translate }}</th>
+              <th scope="col">{{ 'ADMIN.CONFIG.RECIPIENT' | translate }}</th>
+              <th scope="col">{{ 'ADMIN.COMMON.STATUS' | translate }}</th>
+              <th scope="col"><span class="adm-settings__sr">{{ 'ADMIN.WHATSAPP.RESEND' | translate }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let entry of l.items; trackBy: trackByFn">
+              <td class="adm-nowrap">{{ entry.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ labelOf(entry.messageKey) }}<div class="adm-muted">{{ entry.language | uppercase }}</div></td>
+              <td class="adm-nowrap">{{ entry.phoneMasked }}</td>
+              <td>
+                <span class="adm-pill" [ngClass]="statusPill(entry.status)">{{ text('STATUS', entry.status) }}</span>
+                <div class="adm-muted" *ngIf="entry.errorCode">
+                  {{ text('ERRORS', entry.errorCode, '') }} <ng-container *ngIf="entry.errorDetail">{{ entry.errorDetail }}</ng-container>
+                </div>
+              </td>
+              <td>
+                <button *ngIf="canEdit && entry.canResend" type="button" class="adm-btn adm-btn--sm" (click)="resend(entry)" [disabled]="!!busy">
+                  {{ 'ADMIN.WHATSAPP.RESEND' | translate }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="adm-pagination" *ngIf="l.totalPages > 1">
+        <span>{{ 'ADMIN.WHATSAPP.PAGE' | translate:{ page: l.page, total: l.totalPages } }}</span>
+        <div class="adm-pagination-buttons">
+          <button type="button" class="adm-btn adm-btn--sm" (click)="loadLog(l.page - 1)" [disabled]="l.page <= 1">{{ 'ADMIN.WHATSAPP.PREVIOUS' | translate }}</button>
+          <button type="button" class="adm-btn adm-btn--sm" (click)="loadLog(l.page + 1)" [disabled]="l.page >= l.totalPages">{{ 'ADMIN.WHATSAPP.NEXT' | translate }}</button>
+        </div>
+      </div>
+    </ng-container>
+  </section>
+</div>

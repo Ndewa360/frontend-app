@@ -79,12 +79,15 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
   ) {
     this.userForm = this.fb.group({
       name:        ['', [Validators.required, Validators.minLength(2)]],
-      email:       ['', [Validators.required, Validators.email]],
+      email:       ['', Validators.email],
       password:    ['', [Validators.minLength(8)]],
       phoneNumber: [''],
       status:      ['active'],
       country:     [''],
       roles:       [[]]
+    }, {
+      // Un compte se crée avec un e-mail ou un numéro de téléphone.
+      validators: (form) => (form.get('email')?.value || form.get('phoneNumber')?.value ? null : { contactRequired: true }),
     });
   }
 

@@ -41,6 +41,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
 
   profileSections: ProfileSection[] = [
     { id: 'personal', label: 'Informations personnelles', labelKey: 'PROFILE.SECTIONS.PERSONAL', icon: 'user' },
+    { id: 'access', label: 'Connexion et WhatsApp', labelKey: 'PROFILE.SECTIONS.ACCESS', icon: 'security' },
     { id: 'contact', label: 'Contacts & Réseaux', labelKey: 'PROFILE.SECTIONS.CONTACT', icon: 'phone' },
     { id: 'location', label: 'Localisation', labelKey: 'PROFILE.SECTIONS.LOCATION', icon: 'location' },
     { id: 'localization', label: 'Langue & Devise', labelKey: 'PROFILE.SECTIONS.LOCALIZATION', icon: 'globe' },
@@ -74,7 +75,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
       this.detectCurrentSection();
       // Ouverture directe d'une section (?tab=report, ?tab=notifications…)
       const tab = this.route.snapshot.queryParamMap.get('tab');
-      const target = tab === 'notifications' ? 'display' : tab;
+      const target = tab === 'notifications' ? 'access' : tab;
       if (target && this.profileSections.some((section) => section.id === target)) this.scrollToSection(target);
     }, 100);
   }

@@ -1,5 +1,6 @@
 import { Component, OnInit, OnDestroy, Inject, PLATFORM_ID } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
@@ -17,11 +18,13 @@ import { ExtendedModule } from '@angular/flex-layout/extended';
   templateUrl: './auth-askto-valid-email.component.html',
   styleUrls: ['./auth-askto-valid-email.component.css'],
   standalone: true,
-  imports: [ExtendedModule, AppLogoComponent, NgIf, FlexModule, ButtonModule, RouterLink, IbmIconComponent, TranslatePipe]
+  imports: [FormsModule, ExtendedModule, AppLogoComponent, NgIf, FlexModule, ButtonModule, RouterLink, IbmIconComponent, TranslatePipe]
 })
 export class AuthAsktoValidEmailComponent implements OnInit, OnDestroy {
 
   userEmail = '';
+  /** Connexion faite avec le numéro : l'adresse à confirmer est demandée ici. */
+  askEmail = false;
   isExpired = false;
   resending = false;
   resendSuccess = false;
@@ -51,6 +54,7 @@ export class AuthAsktoValidEmailComponent implements OnInit, OnDestroy {
     }
     this.currentLang = this.languageUrlService.getCurrentLanguage();
     this.userEmail = this.route.snapshot.queryParams['email'] || '';
+    this.askEmail = !this.userEmail;
     this.isExpired = this.route.snapshot.queryParams['expired'] === 'true';
   }
 
@@ -59,6 +63,7 @@ export class AuthAsktoValidEmailComponent implements OnInit, OnDestroy {
   }
 
   resendEmail(): void {
+    this.userEmail = this.userEmail.trim();
     if (!this.userEmail || this.resending) return;
     this.resending = true;
     this.resendSuccess = false;

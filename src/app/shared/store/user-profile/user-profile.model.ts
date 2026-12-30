@@ -23,6 +23,9 @@ export interface UserProfileModel {
 
     bio?:string;
 
+    /** « phone » : compte sans adresse e-mail (`email` vide). */
+    loginMethod?: 'email' | 'phone';
+
     emailConfirmed?:boolean;
 
     telConfirmed?:boolean;

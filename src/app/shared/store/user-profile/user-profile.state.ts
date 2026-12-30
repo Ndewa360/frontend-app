@@ -229,20 +229,20 @@ export class UserProfileState {
     }
 
     @Action(UserProfileAction.SignupSimpleUserProfile)
-    signupSimpleUserProfileState(ctx: StateContext<UserProfileStateModel>, { email, password, username, phoneNumber, userType, businessName, plan }: UserProfileAction.SignupSimpleUserProfile) {
+    signupSimpleUserProfileState(ctx: StateContext<UserProfileStateModel>, { email, password, username, phoneNumber, userType, businessName, plan, phoneToken }: UserProfileAction.SignupSimpleUserProfile) {
         ctx.patchState({
             loadingUserProfile: true,
             lastError: null
         });
 
-        return this._authService.register(email, password, username, phoneNumber, userType, businessName, plan).pipe(
+        return this._authService.register(email, password, username, phoneNumber, userType, businessName, plan, phoneToken).pipe(
             tap((result) => {
                 ctx.patchState({
                     loadingUserProfile: false,
                     userProfile: result.data
                 });
                 
-                const accountType = userType === 'AGENT' ? 'agent' : 'propriétaire';
+                const accountType = this._translateService.instant(userType === 'AGENT' ? 'ONBOARDING.ACCOUNT_TYPE.AGENT' : 'ONBOARDING.ACCOUNT_TYPE.OWNER');
                 this._toastrService.success(this._translateService.instant('NOTIFICATIONS.ACCOUNT_CREATED_SUCCESS', { type: accountType }), "Ndewa360°");
             }),
             catchError((error) => {

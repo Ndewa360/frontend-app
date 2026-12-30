@@ -1,11 +1,11 @@
 import {Component, OnInit, OnDestroy, ViewEncapsulation} from '@angular/core';
 import { UntypedFormGroup, UntypedFormBuilder, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Actions, ofActionCompleted, ofActionErrored, ofActionSuccessful, Store } from '@ngxs/store';
+import { Actions, ofActionCompleted, ofActionSuccessful, Store } from '@ngxs/store';
 import { UserProfileAction, UserProfileState } from 'src/app/shared/store';
 import { Subscription } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
@@ -21,6 +21,7 @@ import { LinkModule } from 'carbon-components-angular/link';
 import { AppLogoComponent } from '../../../@youpez/components/app-logo/app-logo.component';
 import { ExtendedModule } from '@angular/flex-layout/extended';
 import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
+import { emailOrPhone } from 'src/app/shared/services/phone-auth/phone-auth.service';
 import { loadScriptOnce } from 'src/app/shared/utils/load-script';
 
 const GOOGLE_GSI_URL = 'https://accounts.google.com/gsi/client';
@@ -38,6 +39,8 @@ export class AuthLoginComponent implements OnInit, OnDestroy {
   public formGroup: UntypedFormGroup;
   waittingResponse = false;
   showPassword = false;
+  /** Refus du serveur, affiché sous le formulaire. */
+  error = '';
   private subscriptions: Subscription[] = [];
 
   constructor(
@@ -60,7 +63,7 @@ export class AuthLoginComponent implements OnInit, OnDestroy {
     // dès son ouverture pour être prêt au clic.
     if (this.publicConfig.value().googleClientId) loadScriptOnce(GOOGLE_GSI_URL).catch(() => undefined);
     this.formGroup = this.formBuilder.group({
-      email: ['', [Validators.required, Validators.email]],
+      email: ['', [Validators.required, emailOrPhone]],
       password: ['', Validators.required]
     });
 
@@ -70,7 +73,7 @@ export class AuthLoginComponent implements OnInit, OnDestroy {
       const user = this._store.selectSnapshot(UserProfileState.selectStateUserProfile);
       if (user?._id) {
         this.kundai.identify(user._id, user.email).catch(() => {});
-        this.kundai.track('login', { method: 'email', userId: user._id });
+        this.kundai.track('login', { method: user.loginMethod || 'email', userId: user._id });
       }
 
       const returnUrl = this.route.snapshot.queryParams['returnUrl'];
@@ -110,33 +113,6 @@ export class AuthLoginComponent implements OnInit, OnDestroy {
       this.waittingResponse = false;
     });
     this.subscriptions.push(completedSub);
-
-    const errorSub = this._ngxsAction.pipe(
-      ofActionErrored(UserProfileAction.LoginUserProfile, UserProfileAction.LoginWithGoogle)
-    ).subscribe((actionCtx) => {
-      this.waittingResponse = false;
-
-      // Récupérer l'erreur depuis le store
-      const lastError = this._store.selectSnapshot(UserProfileState.selectStateLastError);
-      const errorCode = (actionCtx as any)?.error?.error?.code
-        || (actionCtx as any)?.error?.error?.error;
-
-      // Erreur 406 : email non confirmé ET délai dépassé → rediriger vers la page de confirmation
-      const httpStatus = (actionCtx as any)?.error?.status;
-      if (httpStatus === 406 || errorCode === 'EMAIL_CONFIRMATION_EXPIRED' || errorCode === 'EmailNotConfirmed') {
-        const email = this.formGroup.value.email?.trim() || '';
-        const currentLang = this.languageUrlService.getCurrentLanguage();
-        this._toastrService.warning(
-          this.translate.instant('NOTIFICATIONS.CONFIRMATION_EXPIRED'),
-          'Ndewa360°',
-          { timeOut: 5000 }
-        );
-        this.router.navigate([`/${currentLang}/auth/askto-valid-email`], {
-          queryParams: { email, expired: 'true' }
-        });
-      }
-    });
-    this.subscriptions.push(errorSub);
   }
 
   ngOnDestroy(): void {
@@ -149,7 +125,7 @@ export class AuthLoginComponent implements OnInit, OnDestroy {
       this.waittingResponse = true;
       const email = this.formGroup.value.email.trim();
       const password = this.formGroup.value.password;
-      this._store.dispatch(new UserProfileAction.LoginUserProfile(email, password));
+      this.login(new UserProfileAction.LoginUserProfile(email, password));
     } else {
       this.formGroup.markAllAsTouched();
       this._toastrService.warning(this.translate.instant('VALIDATION.REQUIRED'), 'Ndewa360°');
@@ -197,7 +173,29 @@ export class AuthLoginComponent implements OnInit, OnDestroy {
       return;
     }
     this.waittingResponse = true;
-    this._store.dispatch(new UserProfileAction.LoginWithGoogle(response.credential));
+    this.login(new UserProfileAction.LoginWithGoogle(response.credential));
+  }
+
+  private login(action: UserProfileAction.LoginUserProfile | UserProfileAction.LoginWithGoogle): void {
+    this.error = '';
+    // L'erreur se lit ici : `ofActionErrored` ne transmet que l'action.
+    this._store.dispatch(action).subscribe({ error: (error: HttpErrorResponse) => this.onLoginError(error) });
+  }
+
+  private onLoginError(error: HttpErrorResponse): void {
+    this.waittingResponse = false;
+    // Adresse non confirmée dans les délais : page de confirmation.
+    if (error?.status === 406) {
+      // Connexion avec le numéro : l'adresse reste à saisir sur la page suivante.
+      const typed = this.formGroup.value.email?.trim() || '';
+      this._toastrService.warning(this.translate.instant('NOTIFICATIONS.CONFIRMATION_EXPIRED'), 'Ndewa360°', { timeOut: 5000 });
+      this.router.navigate([`/${this.languageUrlService.getCurrentLanguage()}/auth/askto-valid-email`], {
+        queryParams: { ...(typed.includes('@') ? { email: typed } : {}), expired: 'true' }
+      });
+      return;
+    }
+    const key = { 0: 'NOTIFICATIONS.NETWORK_ERROR', 401: 'PHONE_AUTH.LOGIN_WRONG', 403: 'NOTIFICATIONS.ACCOUNT_DISABLED', 429: 'PHONE_AUTH.TOO_MANY' }[error?.status];
+    this.error = this.translate.instant(key || 'NOTIFICATIONS.GENERIC_ERROR_RETRY');
   }
 
   private redirectBasedOnUserType(): void {

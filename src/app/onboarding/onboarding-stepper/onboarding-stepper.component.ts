@@ -25,6 +25,10 @@ import { KundaiService } from '@kundai/angular';
 import { SelectModule } from 'carbon-components-angular';
 import { ExtendedModule } from '@angular/flex-layout/extended';
 import { NgFor, NgClass, NgIf } from '@angular/common';
+import { AccountMethodComponent } from 'src/app/shared/components/account-method/account-method.component';
+import { PhoneCodeComponent } from 'src/app/shared/components/phone-code/phone-code.component';
+import { PHONE_PATTERN, PhoneAuthApiService } from 'src/app/shared/services/phone-auth/phone-auth.service';
+import { PhoneSignup } from 'src/app/shared/services/phone-auth/phone-signup';
 
 export interface OnboardingData {
   // Étape 1 — Bien
@@ -48,13 +52,6 @@ export interface OnboardingData {
 
 const STORAGE_KEY = 'ndewa360_onboarding_data';
 
-/**
- * Même règle que le backend (RegisterWithOnboardingDTO) : indicatif
- * facultatif, avec ou sans espace, puis 8 à 14 chiffres séparés librement
- * (« +237698295368 » et « 6 98 29 53 68 » étaient refusés).
- */
-const PHONE_PATTERN = /^(\+\d{1,3}[\s.-]?)?\d(?:[\s.-]?\d){7,13}$/;
-
 @Component({
   selector: 'app-onboarding-stepper',
   templateUrl: './onboarding-stepper.component.html',
@@ -70,7 +67,9 @@ const PHONE_PATTERN = /^(\+\d{1,3}[\s.-]?)?\d(?:[\s.-]?\d){7,13}$/;
     FormsModule,
     ReactiveFormsModule,
     SelectModule,
-    TranslatePipe
+    TranslatePipe,
+    AccountMethodComponent,
+    PhoneCodeComponent
   ]
 })
 export class OnboardingStepperComponent implements OnInit, OnDestroy {
@@ -84,6 +83,8 @@ export class OnboardingStepperComponent implements OnInit, OnDestroy {
   currentStep = 1;
   isSubmitting = false;
   showPassword = false;
+  /** Compte sans adresse e-mail : le numéro est vérifié par un code WhatsApp. */
+  readonly byPhone: PhoneSignup;
 
   /** Étapes affichées selon le profil : owner = [1,2,3,4], agent = [1,2,3] */
   get totalSteps(): number { return this.userType === 'agent' ? 3 : 4; }
@@ -126,8 +127,11 @@ export class OnboardingStepperComponent implements OnInit, OnDestroy {
     private toastr: ToastrService,
     private translate: TranslateService,
     private languageUrlService: LanguageUrlService,
-    private kundai: KundaiService
-  ) {}
+    private kundai: KundaiService,
+    phoneAuth: PhoneAuthApiService
+  ) {
+    this.byPhone = new PhoneSignup(phoneAuth);
+  }
 
   ngOnInit(): void {
     // Lire le type depuis le query param (?type=owner|agent)
@@ -422,15 +426,29 @@ export class OnboardingStepperComponent implements OnInit, OnDestroy {
 
   // ── Soumission finale ──────────────────────────────────────────────────────
 
+  /** Adresse e-mail obligatoire, sauf pour un compte par numéro. */
+  setPhoneAccount(phone: boolean): void {
+    this.byPhone.active = phone;
+    this.byPhone.error = '';
+    const email = this.step4Form.get('email')!;
+    if (phone) email.disable();
+    else email.enable();
+  }
+
   onSubmit(): void {
     this.step4Form.markAllAsTouched();
     if (this.step4Form.invalid) return;
+    if (this.byPhone.active) this.byPhone.start(this.step4Form.value.phoneNumber, (token) => this.signup(token));
+    else this.signup();
+  }
+
+  private signup(phoneToken?: string): void {
 
     this.isSubmitting = true;
 
     const s4 = this.step4Form.value;
     const payload: any = {
-      email: s4.email.trim(),
+      ...(phoneToken ? { phoneToken } : { email: s4.email.trim() }),
       password: s4.password,
       name: s4.name.trim(),
       phoneNumber: s4.phoneNumber.trim(),
@@ -485,7 +503,8 @@ export class OnboardingStepperComponent implements OnInit, OnDestroy {
       }
     }
 
-    this.store.dispatch(new UserProfileAction.SignupWithOnboarding(payload));
+    // Le message est affiché par l'état ; ici, retour au formulaire si le code était en cours.
+    this.store.dispatch(new UserProfileAction.SignupWithOnboarding(payload)).subscribe({ error: (error) => this.byPhone.failed(error) });
   }
 
   // ── Écoute des actions NGXS ────────────────────────────────────────────────

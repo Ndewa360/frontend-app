@@ -13,8 +13,8 @@
       <ibm-label
         [helperText]="''"
         [invalid]="isValid('email')"
-        [invalidText]="'AUTH.EMAIL_REQUIRED' | translate">
-        {{ 'AUTH.EMAIL_ADDRESS' | translate }}
+        [invalidText]="'PHONE_AUTH.EMAIL_OR_PHONE_REQUIRED' | translate">
+        {{ 'PHONE_AUTH.EMAIL_OR_PHONE' | translate }}
         <input
           formControlName="email"
           ibmText
@@ -22,7 +22,7 @@
           [invalid]="isValid('email')"
           [disabled]="false"
           theme="dark"
-          [placeholder]="'AUTH.EMAIL_PLACEHOLDER' | translate"
+          [placeholder]="'PHONE_AUTH.EMAIL_OR_PHONE_PLACEHOLDER' | translate"
           [autocomplete]="true">
       </ibm-label>
     </div>
@@ -68,6 +68,7 @@
         <a ibmLink routerLink="../forgot-password">{{ 'AUTH.FORGOT_PASSWORD' | translate }}</a>
       </div>
     </div>
+    <p *ngIf="error" class="text-red-600 text-sm mb-4" role="alert">{{ error }}</p>
     <div class="app-form__submit">
       <!--  -->
       <button type="submit" size="md" class="app-ibm-btn-full custom-primary-button" [disabled]="waittingResponse || formGroup.invalid" ibmButton="primary" >

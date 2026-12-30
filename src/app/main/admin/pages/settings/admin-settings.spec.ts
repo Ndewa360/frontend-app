@@ -8,6 +8,7 @@ import { BehaviorSubject, of, throwError } from 'rxjs';
 import { LanguageUrlService } from '../../../../shared/services/language-url.service';
 import { PublicConfigService } from '../../../../shared/services/public-config/public-config.service';
 import { AdminConfigurationService, ConfigSetting, readConfigError } from '../../services/admin-configuration.service';
+import { AdminWhatsappService } from '../../services/admin-whatsapp.service';
 import { AdminSettingsComponent } from './admin-settings.component';
 import { changeOf, listToText } from './config-drafts';
 
@@ -37,6 +38,11 @@ const overview = (canEdit = true): any => ({
       setting('SMTP_PASSWORD', { group: 'smtp', secret: true, confirm: true, value: null, hint: '…abcd' }),
       setting('EMAIL_SENDER_NAME', { group: 'senders' }),
     ] },
+    { domain: 'whatsapp', version: 2, settings: [
+      setting('NUFISEND_API_KEY', { group: 'nufisend', secret: true, confirm: true, value: null, hint: '…wxyz' }),
+      setting('WHATSAPP_ENABLED', { group: 'messages', type: 'boolean', value: 'true' }),
+      setting('WHATSAPP_ACTIVE_MESSAGES', { group: 'messages', type: 'list', value: 'tenant_receipt' }),
+    ] },
     { domain: 'payment', version: 0, settings: [
       setting('MOBILE_MONEY_AGGREGATOR', { group: 'defaults', type: 'select', confirm: true, value: 'EASY_TRANSACT', options: ['EASY_TRANSACT', 'FLUTTERWAVE'], fallback: 'EASY_TRANSACT' }),
       setting('EASY_TRANSACT_ENABLED', { group: 'EASY_TRANSACT', type: 'boolean', confirm: true, value: 'true' }),
@@ -50,6 +56,7 @@ const overview = (canEdit = true): any => ({
       availability: { methods: { mtn: true, orange: true, card: false }, withdrawals: { mtn: true, orange: true } },
       gateways: [{ gateway: 'EASY_TRANSACT', enabled: true, collect: true, payout: true, missing: [], webhookSecured: false, webhookUrl: 'https://api.exemple.com/payment/callback/easy-transact' }],
     },
+    whatsapp: { configured: true, enabled: true },
     storage: { configured: true }, push: { configured: false }, google: { configured: true },
   },
   environment: { name: 'production', version: null, timezone: 'Africa/Douala', cronsEnabled: true, apiDocsEnabled: false },
@@ -99,10 +106,15 @@ describe('AdminSettingsComponent', () => {
       save: jest.fn(() => of({ changedKeys: [], warnings: [] })), test: jest.fn(() => of({ ok: true, code: 'OK' })),
       restore: jest.fn(() => of({ changedKeys: [], warnings: [] })), importServerValues: jest.fn(() => of({ imported: ['A'], refused: [] })),
     };
+    const whatsapp = {
+      overview: jest.fn(() => of({ configured: true, enabled: true, phoneAuth: false, paused: null, webhook: { url: null, ready: false, lastEventAt: null }, stats: {}, messages: [] })),
+      log: jest.fn(() => of({ items: [], total: 0, page: 1, limit: 20, totalPages: 0 })),
+    };
     TestBed.configureTestingModule({
       imports: [AdminSettingsComponent, TranslateModule.forRoot(), RouterTestingModule],
       providers: [
         { provide: AdminConfigurationService, useValue: api },
+        { provide: AdminWhatsappService, useValue: whatsapp },
         { provide: PublicConfigService, useValue: publicConfig },
         { provide: ToastrService, useValue: { success: jest.fn(), error: jest.fn(), warning: jest.fn() } },
         { provide: LanguageUrlService, useValue: { getCurrentLanguage: () => 'fr' } },
@@ -126,7 +138,7 @@ describe('AdminSettingsComponent', () => {
     return input;
   };
 
-  it.each(['overview', 'general', 'email', 'payment', 'google', 'push', 'security', 'services', 'history'])('l\'onglet %s ne montre aucune clé non traduite', (tab) => {
+  it.each(['overview', 'general', 'email', 'whatsapp', 'payment', 'google', 'push', 'security', 'services', 'history'])('l\'onglet %s ne montre aucune clé non traduite', (tab) => {
     setup(tab);
     expect(text()).not.toMatch(/ADMIN\.[A-Z]/);
   });
@@ -194,6 +206,12 @@ describe('AdminSettingsComponent', () => {
     expect((fixture.nativeElement.querySelector('#config-SMTP_HOST') as HTMLInputElement).disabled).toBe(true);
     expect(text()).toContain('Consultation seule');
     expect(text()).not.toContain('Tester la connexion');
+  });
+
+  it('la liste des messages actifs ne se règle pas dans un champ', () => {
+    setup('whatsapp');
+    expect(fixture.nativeElement.querySelector('#config-WHATSAPP_ENABLED')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#config-WHATSAPP_ACTIVE_MESSAGES')).toBeNull();
   });
 
   it('ouvre une rubrique par son adresse', () => {

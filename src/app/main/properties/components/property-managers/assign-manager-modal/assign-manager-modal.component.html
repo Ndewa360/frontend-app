@@ -27,8 +27,8 @@
       </div>
       <div class="form-group">
         <label>{{ 'PROPERTY_MANAGERS.MODAL.EMAIL' | translate }}</label>
-        <input type="email" formControlName="email" [placeholder]="'PROPERTY_MANAGERS.MODAL.EMAIL_PLACEHOLDER' | translate" class="form-control" />
-        <span class="error" *ngIf="newManagerForm.get('email')?.invalid && newManagerForm.get('email')?.touched">
+        <input type="text" formControlName="contact" [placeholder]="'PROPERTY_MANAGERS.MODAL.EMAIL_PLACEHOLDER' | translate" class="form-control" />
+        <span class="error" *ngIf="newManagerForm.get('contact')?.invalid && newManagerForm.get('contact')?.touched">
           {{ 'PROPERTY_MANAGERS.MODAL.EMAIL_ERROR' | translate }}
         </span>
       </div>
@@ -59,11 +59,11 @@
       <div class="form-group">
         <label>{{ 'PROPERTY_MANAGERS.MODAL.ACCOUNT_EMAIL' | translate }}</label>
         <input
-          type="email"
-          formControlName="email"
+          type="text"
+          formControlName="contact"
           [placeholder]="'PROPERTY_MANAGERS.MODAL.EMAIL_PLACEHOLDER' | translate"
           class="form-control"
-          (input)="onExistingEmailChange($any($event.target).value)"
+          (input)="onExistingContactChange($any($event.target).value)"
         />
         <span class="searching-hint" *ngIf="searching">{{ 'PROPERTY_MANAGERS.MODAL.SEARCHING' | translate }}</span>
         <span class="error" *ngIf="searchError && !searching">{{ searchError }}</span>
@@ -75,7 +75,7 @@
           <img loading="lazy" [src]="searchResult.profilePicture || 'assets/images/default-avatar.png'" alt="avatar" class="avatar" />
           <div class="user-info">
             <strong>{{ searchResult.name }}</strong>
-            <span>{{ searchResult.email }}</span>
+            <span>{{ searchResult.email || searchResult.phoneNumber }}</span>
           </div>
           <span class="found-badge">{{ 'PROPERTY_MANAGERS.MODAL.FOUND_BADGE' | translate }}</span>
         </div>

@@ -273,11 +273,11 @@ export class ContractViewerModalComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Envoie le contrat par email
+   * Envoie le contrat au locataire, par e-mail et par WhatsApp
    */
   sendContractByEmail(): void {
     if (!this.location || this.isSendingEmail) return;
-    if (!this.tenant?.email) {
+    if (!this.tenant?.email && !this.tenant?.phoneNumber) {
       this.toastr.error(this.translate.instant('CONTRACT_VIEWER.TENANT_EMAIL_NOT_AVAILABLE'), this.translate.instant('NOTIFICATIONS.ERROR'));
       return;
     }
@@ -286,12 +286,12 @@ export class ContractViewerModalComponent implements OnInit, OnDestroy {
     this.contractTemplateService.sendContractToTenant(this.location._id, this.selectedTemplateId)
       .pipe(finalize(() => (this.isSendingEmail = false)))
       .subscribe({
-        next: (email) => this.toastr.success(
-          this.translate.instant('CONTRACT_VIEWER.EMAIL_SENT_TO', { email: email || this.tenant?.email }),
+        next: ({ email, whatsapp }) => this.toastr.success(
+          this.translate.instant(`CONTRACT_VIEWER.${!whatsapp ? 'EMAIL_SENT_TO' : email ? 'SENT_BY_BOTH' : 'SENT_BY_WHATSAPP'}`, { email }),
           this.translate.instant('NOTIFICATIONS.SUCCESS')
         ),
         error: () => this.toastr.error(
-          this.translate.instant('CONTRACT_VIEWER.EMAIL_SEND_ERROR'),
+          this.translate.instant(this.tenant?.email ? 'CONTRACT_VIEWER.EMAIL_SEND_ERROR' : 'CONTRACT_VIEWER.TENANT_EMAIL_NOT_AVAILABLE'),
           this.translate.instant('NOTIFICATIONS.ERROR')
         )
       });

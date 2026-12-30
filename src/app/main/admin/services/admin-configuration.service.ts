@@ -5,7 +5,7 @@ import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { silentHttp } from '../../../shared/http/http-error-context';
 
-export type ConfigDomain = 'general' | 'email' | 'payment' | 'storage' | 'push' | 'google' | 'security' | 'services';
+export type ConfigDomain = 'general' | 'email' | 'whatsapp' | 'payment' | 'storage' | 'push' | 'google' | 'security' | 'services';
 export type ConfigGateway = 'EASY_TRANSACT' | 'FLUTTERWAVE' | 'STRIPE';
 export type ConfigValueType =
   | 'string' | 'email' | 'phone' | 'url' | 'host' | 'integer' | 'boolean'
@@ -68,6 +68,7 @@ export interface ConfigOverview {
       };
       gateways: ConfigGatewayStatus[];
     };
+    whatsapp: { configured: boolean; enabled: boolean };
     storage: { configured: boolean };
     push: { configured: boolean };
     google: { configured: boolean };
@@ -102,6 +103,10 @@ export interface ConfigTestResult {
   code: string;
   detail?: string;
   balance?: string;
+  /** WhatsApp : organisation et numéro d'expéditeur reliés à la clé. */
+  organization?: string;
+  phone?: string;
+  verifiedName?: string;
   testMode?: boolean;
   sentTo?: string;
 }
