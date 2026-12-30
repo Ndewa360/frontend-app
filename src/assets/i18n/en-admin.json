@@ -2019,6 +2019,11 @@
       "WEBHOOK_LAST": "Last update received on {{date}}.",
       "WEBHOOK_CREATE": "Connect NufiSend",
       "WEBHOOK_RECREATE": "Connect again",
+      "WEBHOOK_ALERT": {
+        "RESTORED": "NufiSend had turned updates off. They were turned back on automatically on {{date}}, but none has arrived yet. Click “Test updates”.",
+        "DISABLED": "Updates have been off at NufiSend since {{date}} and turning them back on failed. A new attempt runs every hour. You can also click “Connect again”.",
+        "MISSING": "The address no longer exists at NufiSend (found on {{date}}). Click “Connect again”."
+      },
       "WEBHOOK_TEST": "Test updates",
       "WEBHOOK_CREATED": "NufiSend is connected.",
       "WEBHOOK_RECEIVED": "Test update received.",

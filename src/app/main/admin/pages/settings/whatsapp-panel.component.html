@@ -49,6 +49,13 @@
         {{ (d.webhook.ready ? 'ADMIN.CONFIG.CONFIGURED' : 'ADMIN.CONFIG.TO_CONFIGURE') | translate }}
       </span>
     </div>
+    <div *ngIf="d.webhook.alert as alert" class="adm-settings__alert adm-settings__alert--warning wa__alert" role="status">
+      <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+      <div>
+        {{ 'ADMIN.WHATSAPP.WEBHOOK_ALERT.' + alert.code | translate:{ date: (alert.since | date:'dd/MM/yyyy HH:mm') } }}
+        <small *ngIf="alert.detail">{{ alert.detail }}</small>
+      </div>
+    </div>
     <div class="adm-settings__webhook">
       <code *ngIf="d.webhook.url">{{ d.webhook.url }}</code>
       <em *ngIf="!d.webhook.url">{{ 'ADMIN.WHATSAPP.ERRORS.HOST_URL' | translate }}</em>

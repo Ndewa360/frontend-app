@@ -26,7 +26,7 @@ const message = (key: string, audience: string, status: string, active = false) 
 });
 const overview = (over = {}) => ({
   configured: true, enabled: true, phoneAuth: true, paused: { until: '2026-12-30T10:00:00Z', reason: 'ACCESS_REFUSED' },
-  webhook: { url: 'https://api.exemple.com/whatsapp/webhook', ready: true, lastEventAt: '2026-12-30T10:00:00Z' },
+  webhook: { url: 'https://api.exemple.com/whatsapp/webhook', ready: true, lastEventAt: '2026-12-30T10:00:00Z', alert: { code: 'RESTORED', since: '2026-12-30T11:00:00Z', detail: '100 échecs' } },
   stats: { queued: 1, sent: 2, delivered: 3, failed: 4 },
   messages: [message('recu', 'tenant', 'APPROVED'), message('retard', 'tenant', 'PENDING'), message('test_message', 'system', 'APPROVED')],
   ...over,
@@ -74,6 +74,7 @@ describe('WhatsappPanelComponent', () => {
     fixture.detectChanges();
     expect(text()).not.toMatch(/ADMIN\.[A-Z]/);
     expect(text()).toContain('NufiSend refuse les envois');
+    expect(text()).toContain('réactivés automatiquement');
     expect(text()).toContain('Bonjour Awa');
     expect(text()).toContain('En attente de Meta');
     expect(text()).toContain('a répondu STOP');

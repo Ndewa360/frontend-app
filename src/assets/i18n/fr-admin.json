@@ -2019,6 +2019,11 @@
       "WEBHOOK_LAST": "Dernier retour reçu le {{date}}.",
       "WEBHOOK_CREATE": "Relier NufiSend",
       "WEBHOOK_RECREATE": "Relier à nouveau",
+      "WEBHOOK_ALERT": {
+        "RESTORED": "NufiSend avait coupé les retours. Ils ont été réactivés automatiquement le {{date}}, mais aucun n'est encore arrivé. Cliquez sur « Tester les retours ».",
+        "DISABLED": "Les retours sont coupés chez NufiSend depuis le {{date}} et la réactivation a échoué. Un nouvel essai a lieu toutes les heures. Vous pouvez aussi cliquer sur « Relier à nouveau ».",
+        "MISSING": "L'adresse n'existe plus chez NufiSend (constaté le {{date}}). Cliquez sur « Relier à nouveau »."
+      },
       "WEBHOOK_TEST": "Tester les retours",
       "WEBHOOK_CREATED": "NufiSend est relié.",
       "WEBHOOK_RECEIVED": "Retour de test bien reçu.",

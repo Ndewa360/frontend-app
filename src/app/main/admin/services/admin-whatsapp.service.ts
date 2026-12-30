@@ -36,7 +36,10 @@ export interface WhatsappOverview {
   /** Comptes par numéro de téléphone possibles. */
   phoneAuth: boolean;
   paused: { until: string; reason: string } | null;
-  webhook: { url: string | null; ready: boolean; lastEventAt: string | null };
+  webhook: {
+    url: string | null; ready: boolean; lastEventAt: string | null;
+    alert?: { code: 'MISSING' | 'DISABLED' | 'RESTORED'; since: string; detail: string | null } | null;
+  };
   /** Envois des 30 derniers jours, par état. */
   stats: Partial<Record<WhatsappSendStatus, number>>;
   messages: WhatsappMessageView[];
