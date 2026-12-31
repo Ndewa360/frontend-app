@@ -8,6 +8,7 @@ import { Subject } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
+import { silentHttp } from '../../../../shared/http/http-error-context';
 
 type SaleStatus = 'PENDING' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
 
@@ -67,7 +68,7 @@ export class AdminPremiumSalesComponent implements OnInit, OnDestroy {
     let params = new HttpParams().set('page', this.page).set('limit', this.limit);
     if (this.filters.status) params = params.set('status', this.filters.status);
     if (this.filters.search.trim()) params = params.set('search', this.filters.search.trim());
-    this.http.get<any>(`${environment.apiUrl}/premium-access/admin/list`, { params })
+    this.http.get<any>(`${environment.apiUrl}/premium-access/admin/list`, { params, context: silentHttp() })
       .pipe(finalize(() => this.isLoading = false), takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {

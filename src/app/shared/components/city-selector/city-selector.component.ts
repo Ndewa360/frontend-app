@@ -153,8 +153,9 @@ export class CitySelectorComponent implements OnInit, OnDestroy, OnChanges, Cont
         const filteredCities = this.filterCitiesByCountry(cities);
         this.filteredCities$.next(filteredCities);
 
-        // Si la ville sélectionnée n'est plus dans la liste filtrée, la désélectionner
-        if (this.selectedCity && !filteredCities.find(c => c._id === this.selectedCity!._id)) {
+        // Désélectionner une ville d'un autre pays. Une ville du bon pays reste choisie même si
+        // l'administration ne la propose plus : modifier un bien ne doit pas effacer son adresse.
+        if (this.selectedCity && !filteredCities.some(c => c._id === this.selectedCity!._id) && !this.belongsToCountry(this.selectedCity)) {
           this.clearSelection();
         }
       }
@@ -169,10 +170,12 @@ export class CitySelectorComponent implements OnInit, OnDestroy, OnChanges, Cont
       return cities;
     }
     
-    return cities.filter(city =>
-      city.country === this.countryFilter._id ||
-      (typeof city.country === 'object' && city.country?._id === this.countryFilter._id)
-    );
+    return cities.filter(city => this.belongsToCountry(city));
+  }
+
+  private belongsToCountry(city: CityModel): boolean {
+    const country: any = city.country;
+    return !this.countryFilter?._id || (country?._id ?? country) === this.countryFilter._id;
   }
 
   /**

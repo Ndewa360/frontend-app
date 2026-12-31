@@ -1,10 +1,9 @@
 <div class="admin-payments">
   <!-- Header -->
-  <div class="admin-page-header">
-    <div class="admin-header-content">
-      <div class="admin-header-text">
-        <h1 class="admin-page-title"><i class="fas fa-credit-card admin-title-icon"></i> {{ 'ADMIN.PAYMENTS.PAIEMENTS_DES_ABONNEMENTS' | translate }}</h1>
-        <p class="admin-page-subtitle">{{ 'ADMIN.PAYMENTS.FACTURES_MENSUELLES_DE_LA_GRILLE' | translate }}</p>
+  <header class="adm-page__header">
+      <div>
+        <h1><i class="fas fa-credit-card" aria-hidden="true"></i> {{ 'ADMIN.PAYMENTS.PAIEMENTS_DES_ABONNEMENTS' | translate }}</h1>
+        <p>{{ 'ADMIN.PAYMENTS.FACTURES_MENSUELLES_DE_LA_GRILLE' | translate }}</p>
       </div>
       <div class="admin-header-actions">
         <button class="admin-btn admin-btn-secondary" (click)="onExport()" [disabled]="isExporting">
@@ -14,8 +13,7 @@
           <i class="fas fa-sync-alt" [class.fa-spin]="isRefreshing"></i> {{ 'ADMIN.PAYMENTS.ACTUALISER' | translate }}
         </button>
       </div>
-    </div>
-  </div>
+  </header>
 
   <!-- Stats -->
   <div class="admin-stats-grid" *ngIf="stats$ | async as stats">

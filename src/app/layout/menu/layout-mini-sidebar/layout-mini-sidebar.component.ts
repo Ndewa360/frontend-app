@@ -1,3 +1,4 @@
+import { mayEnterAdmin } from 'src/app/shared/utils/admin-access.util';
 import {Component, EventEmitter, OnInit, OnDestroy, Output} from '@angular/core';
 import { Router, NavigationEnd, NavigationCancel, NavigationError, RouterLink } from '@angular/router';
 import { Select, Store } from '@ngxs/store';
@@ -62,8 +63,7 @@ export class LayoutMiniSidebarComponent implements OnInit, OnDestroy {
     this.userProfile$.subscribe((user) => {
 
       if(user) {
-        // ✅ CORRECTION: Vérifier le rôle super-admin au lieu de l'email spécifique
-        this.isAdmin = this.checkIfUserIsAdmin(user);
+        this.isAdmin = mayEnterAdmin(user);
         this.isAgent = user.userType === 'AGENT';
         this.canAccessProperties = this.agentStatusService.canAccessProperties();
 
@@ -121,28 +121,6 @@ export class LayoutMiniSidebarComponent implements OnInit, OnDestroy {
 
   markAllNotificationsAsRead(): void {
     this.notifications.filter((n) => !n.isRead).forEach((n) => this.notificationManager.markAsRead(n.id));
-  }
-
-  /**
-   * Vérifier si l'utilisateur a le rôle admin ou super-admin
-   */
-  private checkIfUserIsAdmin(user: any): boolean {
-    // Vérifier uniquement les rôles de l'utilisateur (plus de vérification par email)
-    if (!user.roles || !Array.isArray(user.roles)) {
-      return false;
-    }
-
-    const hasAdminRole = user.roles.some((role: any) => {
-      // Vérifier différentes variantes du nom de rôle
-      const roleName = typeof role === 'string' ? role : role.name;
-      return roleName === 'super-admin' || roleName === 'admin';
-    });
-
-    if (hasAdminRole) {
-      return true;
-    }
-
-    return false;
   }
 
   onItemClick(event) {

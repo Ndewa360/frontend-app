@@ -25,7 +25,7 @@ export class PfPieChartComponent implements OnChanges {
   @Input() slices: PfPieSlice[] = [];
   @Input() size = 140;
   @Input() strokeWidth = 1;
-  @Input() gapColor = '#ffffff';
+  @Input() gapColor = 'var(--adm-surface)';
 
   readonly cx = 50;
   readonly cy = 50;

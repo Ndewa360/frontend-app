@@ -1,0 +1,80 @@
+<app-admin-dialog [busy]="saving" (closed)="closed.emit()"
+  [title]="city ? city.name : ('ADMIN.GEOGRAPHY.CITY_SEARCH.MANUAL' | translate)" [subtitle]="(!city ? 'ADMIN.GEOGRAPHY.NEW_CITY' : editing ? 'ADMIN.GEOGRAPHY.EDIT_CITY' : 'ADMIN.GEOGRAPHY.CITY_SHEET') | translate">
+
+  <ng-container *ngIf="!editing && city">
+    <div class="geo-stack">
+      <div class="geo-cities">
+        <span class="adm-pill" [class.adm-pill--success]="city.isActive">{{ (city.isActive ? 'ADMIN.GEOGRAPHY.ACTIVE' : 'ADMIN.GEOGRAPHY.INACTIVE') | translate }}</span>
+        <span class="adm-pill adm-pill--primary" *ngIf="city.isCapital">{{ 'ADMIN.GEOGRAPHY.CAPITAL_CITY' | translate }}</span>
+      </div>
+      <dl class="adm-detail">
+      <div><dt>{{ 'ADMIN.GEOGRAPHY.COL.COUNTRY' | translate }}</dt><dd>{{ city.country?.flag }} {{ city.country?.name || '—' }}</dd></div>
+      <div><dt>{{ 'ADMIN.GEOGRAPHY.FIELD.REGION' | translate }}</dt><dd>{{ city.region || '—' }}</dd></div>
+      <div><dt>{{ 'ADMIN.GEOGRAPHY.FIELD.POPULATION' | translate }}</dt><dd>{{ city.population ? (city.population | number) : '—' }}</dd></div>
+      <div><dt>{{ 'ADMIN.GEOGRAPHY.FIELD.TIMEZONE' | translate }}</dt><dd>{{ city.timezone || '—' }}</dd></div>
+      <div><dt>{{ 'ADMIN.GEOGRAPHY.FIELD.COORDINATES' | translate }}</dt><dd>{{ city.coordinates ? city.coordinates.latitude + ', ' + city.coordinates.longitude : '—' }}</dd></div>
+      <div><dt>{{ 'ADMIN.GEOGRAPHY.COL.PROPERTIES' | translate }}</dt><dd>{{ city.propertyCount | number }}</dd></div>
+      <div><dt>{{ 'ADMIN.GEOGRAPHY.FIELD.CREATED' | translate }}</dt><dd>{{ (city.createdAt | date:'dd/MM/yyyy') || '—' }}</dd></div>
+      <div><dt>{{ 'ADMIN.GEOGRAPHY.FIELD.UPDATED' | translate }}</dt><dd>{{ (city.updatedAt | date:'dd/MM/yyyy') || '—' }}</dd></div>
+      </dl>
+    </div>
+  </ng-container>
+
+  <form class="geo-stack" id="city-form" *ngIf="editing" [formGroup]="form" (ngSubmit)="save()">
+    <div class="adm-notice adm-notice--danger" role="alert" *ngIf="error">
+      <i class="fas fa-exclamation-circle" aria-hidden="true"></i><span>{{ error }}</span>
+    </div>
+    <div class="adm-form">
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.FIELD.NAME' | translate }}
+        <input type="text" formControlName="name" maxlength="100" cdkFocusInitial />
+        <small class="adm-field__error" *ngIf="form.controls.name.touched && form.controls.name.invalid">{{ 'ADMIN.GEOGRAPHY.REQUIRED' | translate }}</small>
+      </label>
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.COL.COUNTRY' | translate }}
+        <select formControlName="countryId">
+          <option value="" disabled>{{ 'ADMIN.GEOGRAPHY.CHOOSE_COUNTRY' | translate }}</option>
+          <option *ngFor="let c of countries" [value]="c._id">{{ c.flag }} {{ c.name }}</option>
+        </select>
+        <small *ngIf="form.controls.countryId.disabled">{{ 'ADMIN.GEOGRAPHY.COUNTRY_LOCKED' | translate }}</small>
+        <small class="adm-field__error" *ngIf="form.controls.countryId.touched && form.controls.countryId.invalid">{{ 'ADMIN.GEOGRAPHY.REQUIRED' | translate }}</small>
+      </label>
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.FIELD.REGION' | translate }}
+        <input type="text" formControlName="region" />
+      </label>
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.FIELD.POPULATION' | translate }}
+        <input type="number" formControlName="population" min="0" />
+        <small class="adm-field__error" *ngIf="form.controls.population.touched && form.controls.population.invalid">{{ 'ADMIN.GEOGRAPHY.INVALID' | translate }}</small>
+      </label>
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.FIELD.LATITUDE' | translate }}
+        <input type="number" formControlName="latitude" step="any" />
+        <small class="adm-field__error" *ngIf="form.controls.latitude.touched && form.controls.latitude.invalid">{{ 'ADMIN.GEOGRAPHY.INVALID' | translate }}</small>
+      </label>
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.FIELD.LONGITUDE' | translate }}
+        <input type="number" formControlName="longitude" step="any" />
+        <small class="adm-field__error" *ngIf="form.controls.longitude.touched && form.controls.longitude.invalid">{{ 'ADMIN.GEOGRAPHY.INVALID' | translate }}</small>
+      </label>
+      <small class="adm-field__error adm-field--full" *ngIf="form.touched && form.errors?.['coordinates']">{{ 'ADMIN.GEOGRAPHY.COORDINATES_INCOMPLETE' | translate }}</small>
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.FIELD.TIMEZONE' | translate }}
+        <input type="text" formControlName="timezone" placeholder="Africa/Douala" />
+        <small>{{ 'ADMIN.GEOGRAPHY.TIMEZONE_HINT' | translate }}</small>
+      </label>
+    </div>
+    <label class="adm-check"><input type="checkbox" formControlName="isCapital" /><span>{{ 'ADMIN.GEOGRAPHY.CAPITAL_CITY' | translate }}</span></label>
+    <label class="adm-check" *ngIf="!city"><input type="checkbox" formControlName="isActive" />
+      <span>{{ 'ADMIN.GEOGRAPHY.ACTIVATE_NOW' | translate }}<small>{{ 'ADMIN.GEOGRAPHY.ACTIVATE_HINT' | translate }}</small></span></label>
+  </form>
+
+  <ng-container dialogFooter>
+    <ng-container *ngIf="!editing">
+      <button type="button" class="adm-btn" (click)="closed.emit()">{{ 'ADMIN.COMMON.CLOSE' | translate }}</button>
+      <button type="button" class="adm-btn adm-btn--primary" *ngIf="canManage" (click)="editing = true">
+        <i class="fas fa-pen" aria-hidden="true"></i> {{ 'ADMIN.COMMON.EDIT' | translate }}
+      </button>
+    </ng-container>
+    <ng-container *ngIf="editing">
+    <button type="button" class="adm-btn" (click)="closed.emit()" [disabled]="saving">{{ 'ADMIN.COMMON.CANCEL' | translate }}</button>
+    <button type="submit" form="city-form" class="adm-btn adm-btn--primary" [disabled]="saving">
+      <i class="fas fa-spinner fa-spin" *ngIf="saving" aria-hidden="true"></i> {{ (city ? 'ADMIN.COMMON.SAVE' : 'ADMIN.GEOGRAPHY.ADD') | translate }}
+    </button>
+    </ng-container>
+  </ng-container>
+</app-admin-dialog>

@@ -11,7 +11,8 @@ const OWNER_WITHDRAWALS_API = `${environment.apiUrl}/admin/wallet-withdrawals`;
 export interface PlatformBalance {
   currency: string;
   grossRevenue: number;
-  breakdown: { subscriptions: number; premiumAccess: number; withdrawalFees: number };
+  /** `manualSubscriptions` : part réglée hors de la plateforme, donc non retirable. */
+  breakdown: { subscriptions: number; manualSubscriptions?: number; premiumAccess: number; withdrawalFees: number };
   confirmedWithdrawals: number;
   reservedWithdrawals: number;
   available: number;
@@ -51,6 +52,34 @@ export interface PlatformWithdrawal {
   externalReference?: string;
   notes?: string;
   createdAt: Date;
+}
+
+export interface PlatformTransaction {
+  _id: string;
+  type: 'subscription' | 'premium_access';
+  amount: number;
+  date: string;
+  reference?: string;
+  user?: { _id: string; name?: string; email?: string };
+}
+
+export interface TransactionFilters {
+  type: 'all' | 'subscription' | 'premium';
+  dateFrom: string;
+  dateTo: string;
+  page: number;
+  limit: number;
+}
+
+export type PlatformWithdrawalMethod = 'ORANGE_MONEY' | 'MTN_MONEY' | 'BANK_TRANSFER';
+
+export interface NewPlatformWithdrawal {
+  requestedAmount: number;
+  method: PlatformWithdrawalMethod;
+  recipientName: string;
+  recipientAccount: string;
+  bankName?: string;
+  notes?: string;
 }
 
 export interface PlatformKpis {
@@ -101,97 +130,70 @@ export class AdminPlatformFinanceService {
   }
 
   getConfig(): Observable<PlatformFinanceConfig> {
-    return this.http.get<any>(`${API}/config`).pipe(map(r => r.data));
-  }
-
-  getExchangeRates(): Observable<{ baseCurrency: string; rates: Record<string, number>; supportedCurrencies: string[] }> {
-    return this.http.get<any>(`${API}/exchange-rates`).pipe(map(r => r.data));
+    return this.http.get<any>(`${API}/config`, { context: silentHttp() }).pipe(map(r => r.data));
   }
 
   updateConfig(dto: Partial<PlatformFinanceConfig>): Observable<PlatformFinanceConfig> {
-    return this.http.patch<any>(`${API}/config`, dto).pipe(map(r => r.data));
+    return this.http.patch<any>(`${API}/config`, dto, { context: silentHttp() }).pipe(map(r => r.data));
   }
 
-  getBalance(currency?: string): Observable<PlatformBalance | PlatformBalance[]> {
-    let params = new HttpParams();
-    if (currency) params = params.set('currency', currency);
-    return this.http.get<any>(`${API}/balance`, { params }).pipe(map(r => r.data));
-  }
-
-  getRevenue(period: 'monthly' | 'quarterly' | 'semester', year?: number, currency = 'XAF'): Observable<PlatformRevenuePeriod[]> {
-    let params = new HttpParams().set('period', period).set('currency', currency);
-    if (year) params = params.set('year', year.toString());
-    return this.http.get<any>(`${API}/revenue`, { params }).pipe(map(r => r.data));
-  }
-
-  getTransactions(filters: any = {}): Observable<{ data: any[]; total: number; meta: any }> {
-    let params = new HttpParams();
-    Object.keys(filters).forEach(k => {
-      if (filters[k] !== undefined && filters[k] !== null && filters[k] !== '') {
-        params = params.set(k, filters[k] instanceof Date ? filters[k].toISOString() : filters[k].toString());
-      }
-    });
-    return this.http.get<any>(`${API}/transactions`, { params }).pipe(
-      map(r => ({ data: r.data, total: r.meta?.total || 0, meta: r.meta }))
+  /** Tous les montants de la plateforme sont en XAF. */
+  getBalance(): Observable<PlatformBalance> {
+    return this.http.get<any>(`${API}/balance`, { params: { currency: 'XAF' }, context: silentHttp() }).pipe(
+      map(({ data }) => (Array.isArray(data) ? data.find((b) => b.currency === 'XAF') || data[0] : data)),
     );
   }
 
-  getKpis(currency = 'XAF'): Observable<PlatformKpis> {
-    return this.http.get<any>(`${API}/kpis`, { params: new HttpParams().set('currency', currency) }).pipe(map(r => r.data));
+  getRevenue(period: 'monthly' | 'quarterly' | 'semester', year: number): Observable<PlatformRevenuePeriod[]> {
+    return this.http.get<any>(`${API}/revenue`, { params: { period, year }, context: silentHttp() }).pipe(map(r => r.data));
   }
 
-  getSnapshots(year?: number, currency = 'XAF'): Observable<any[]> {
-    let params = new HttpParams().set('currency', currency);
-    if (year) params = params.set('year', year.toString());
-    return this.http.get<any>(`${API}/snapshots`, { params }).pipe(map(r => r.data));
-  }
-
-  computeSnapshot(year?: number, month?: number, currency = 'XAF'): Observable<any> {
-    let params = new HttpParams().set('currency', currency);
-    if (year)  params = params.set('year', year.toString());
-    if (month) params = params.set('month', month.toString());
-    return this.http.post<any>(`${API}/snapshots/compute`, {}, { params }).pipe(map(r => r.data));
-  }
-
-  getWithdrawals(filters: any = {}): Observable<{ data: PlatformWithdrawal[]; total: number; meta: any }> {
+  getTransactions(filters: TransactionFilters): Observable<{ data: PlatformTransaction[]; total: number }> {
     let params = new HttpParams();
-    Object.keys(filters).forEach(k => {
-      if (filters[k] !== undefined && filters[k] !== null && filters[k] !== '') {
-        params = params.set(k, filters[k].toString());
-      }
-    });
-    return this.http.get<any>(`${API}/withdrawals`, { params }).pipe(
-      map(r => ({ data: r.data, total: r.meta?.total || 0, meta: r.meta }))
+    Object.entries(filters).forEach(([key, value]) => { if (value) params = params.set(key, String(value)); });
+    return this.http.get<any>(`${API}/transactions`, { params, context: silentHttp() }).pipe(
+      map(r => ({ data: r.data, total: r.meta?.total || 0 })),
     );
   }
 
+  getKpis(): Observable<PlatformKpis> {
+    return this.http.get<any>(`${API}/kpis`, { context: silentHttp() }).pipe(map(r => r.data));
+  }
+
+  getWithdrawals(filters: { status?: string; page: number; limit: number }): Observable<{ data: PlatformWithdrawal[]; total: number }> {
+    let params = new HttpParams().set('page', filters.page).set('limit', filters.limit);
+    if (filters.status) params = params.set('status', filters.status);
+    return this.http.get<any>(`${API}/withdrawals`, { params, context: silentHttp() }).pipe(
+      map(r => ({ data: r.data, total: r.meta?.total || 0 })),
+    );
+  }
+
+  /** Interroge l'opérateur sur un retrait en cours. */
   checkWithdrawalStatus(id: string): Observable<PlatformWithdrawal> {
-    // Polling 5 s (72 tentatives) : silence sur les échecs transitoires,
-    // les états métier CONFIRMED/FAILED sont notifiés par le composant.
     return this.http.get<any>(`${API}/withdrawals/${id}/status`, { context: silentHttp() }).pipe(map(r => r.data));
   }
 
-  getWithdrawal(id: string): Observable<PlatformWithdrawal> {
-    return this.http.get<any>(`${API}/withdrawals/${id}`).pipe(map(r => r.data));
-  }
-
-  createWithdrawal(dto: any): Observable<PlatformWithdrawal> {
-    return this.http.post<any>(`${API}/withdrawals`, dto).pipe(map(r => r.data));
+  createWithdrawal(dto: NewPlatformWithdrawal): Observable<PlatformWithdrawal> {
+    return this.http.post<any>(`${API}/withdrawals`, dto, { context: silentHttp() }).pipe(map(r => r.data));
   }
 
   approveWithdrawal(id: string, notes?: string): Observable<PlatformWithdrawal> {
-    return this.http.patch<any>(`${API}/withdrawals/${id}/approve`, { notes }).pipe(map(r => r.data));
+    return this.act(id, 'approve', { notes });
   }
 
   confirmWithdrawal(id: string, externalReference?: string, notes?: string): Observable<PlatformWithdrawal> {
-    return this.http.patch<any>(`${API}/withdrawals/${id}/confirm`, { externalReference, notes }).pipe(map(r => r.data));
+    return this.act(id, 'confirm', { externalReference, notes });
   }
 
   failWithdrawal(id: string, failureReason: string): Observable<PlatformWithdrawal> {
-    return this.http.patch<any>(`${API}/withdrawals/${id}/fail`, { failureReason }).pipe(map(r => r.data));
+    return this.act(id, 'fail', { failureReason });
   }
 
   cancelWithdrawal(id: string, cancellationReason?: string): Observable<PlatformWithdrawal> {
-    return this.http.patch<any>(`${API}/withdrawals/${id}/cancel`, { cancellationReason }).pipe(map(r => r.data));
+    return this.act(id, 'cancel', { cancellationReason });
+  }
+
+  private act(id: string, action: string, body: object): Observable<PlatformWithdrawal> {
+    return this.http.patch<any>(`${API}/withdrawals/${id}/${action}`, body, { context: silentHttp() }).pipe(map(r => r.data));
   }
 }

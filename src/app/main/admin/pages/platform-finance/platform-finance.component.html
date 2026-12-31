@@ -1,598 +1,211 @@
-<div class="pf-container">
-  <!-- Header -->
-  <div class="admin-page-header">
-    <div class="admin-header-content">
-      <div class="admin-header-text">
-        <h1 class="admin-page-title"><i class="fas fa-wallet admin-title-icon"></i> {{ 'ADMIN.FINANCE.SUPER_WALLET_PLATEFORME' | translate }}</h1>
-        <p class="admin-page-subtitle">{{ 'ADMIN.FINANCE.REVENUS_SOLDE_DISPONIBLE_ET_GESTION' | translate }}</p>
-      </div>
-      <div class="admin-header-actions">
-        <button class="admin-btn admin-btn-secondary" (click)="onRefresh()">
-          <i class="fas fa-sync-alt"></i> {{ 'ADMIN.FINANCE.ACTUALISER' | translate }}
-        </button>
-        <button class="admin-btn admin-btn-secondary" (click)="openConfigModal()">
-          <i class="fas fa-cog"></i> {{ 'ADMIN.FINANCE.CONFIG' | translate }}
-        </button>
-        <button class="admin-btn admin-btn-primary" (click)="openWithdrawalModal()">
-          <i class="fas fa-arrow-up"></i> {{ 'ADMIN.FINANCE.NOUVEAU_RETRAIT' | translate }}
-        </button>
-      </div>
+<div class="adm-page">
+  <header class="adm-page__header">
+    <div>
+      <h1><i class="fas fa-wallet" aria-hidden="true"></i> {{ 'ADMIN.FINANCE.SUPER_WALLET_PLATEFORME' | translate }}</h1>
+      <p>{{ 'ADMIN.FINANCE.REVENUS_SOLDE_DISPONIBLE_ET_GESTION' | translate }}</p>
     </div>
+    <div class="pf-actions">
+      <button type="button" class="adm-btn" (click)="refresh()" [disabled]="loadingSummary">
+        <i class="fas fa-sync-alt" [class.fa-spin]="loadingSummary" aria-hidden="true"></i> {{ 'ADMIN.COMMON.REFRESH' | translate }}
+      </button>
+      <ng-container *ngIf="canManage">
+        <button type="button" class="adm-btn" (click)="editingSettings = true" [disabled]="!config">
+          <i class="fas fa-cog" aria-hidden="true"></i> {{ 'ADMIN.FINANCE.CONFIG' | translate }}
+        </button>
+        <button type="button" class="adm-btn adm-btn--primary" (click)="creating = true" [disabled]="!balance">
+          <i class="fas fa-arrow-up" aria-hidden="true"></i> {{ 'ADMIN.FINANCE.NOUVEAU_RETRAIT' | translate }}
+        </button>
+      </ng-container>
+    </div>
+  </header>
+
+  <div class="adm-notice adm-notice--danger" role="alert" *ngIf="summaryError">
+      <i class="fas fa-exclamation-circle" aria-hidden="true"></i><span>{{ summaryError }}</span>
+      <button type="button" class="adm-btn adm-btn--sm" (click)="loadSummary()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
+    </div>
+
+  <section class="adm-page__stats pf-stats" *ngIf="balance as b" [class.is-loading]="loadingSummary">
+    <div class="adm-page__stat adm-page__stat--success">
+      <span>{{ 'ADMIN.FINANCE.SOLDE_DISPONIBLE' | translate }}</span><strong>{{ money(b.available) }}</strong>
+      <small>{{ 'ADMIN.FINANCE.RESERVE' | translate:{ p0: money(b.reservedWithdrawals) } }}</small>
+    </div>
+    <div class="adm-page__stat">
+      <span>{{ 'ADMIN.FINANCE.REVENUS_CE_MOIS' | translate }}</span><strong>{{ money(kpis?.currentMonthRevenue) }}</strong>
+      <small [class.pf-up]="growth > 0" [class.pf-down]="growth < 0">
+        <i class="fas" *ngIf="growth" [class.fa-arrow-up]="growth > 0" [class.fa-arrow-down]="growth < 0" aria-hidden="true"></i>
+        {{ (kpis?.previousMonthRevenue ? 'ADMIN.FINANCE.VS_MOIS_PRECEDENT' : 'ADMIN.FINANCE.NO_PREVIOUS_MONTH') | translate:{ p0: (growth | number:'1.0-1') } }}
+      </small>
+    </div>
+    <div class="adm-page__stat">
+      <span>{{ 'ADMIN.FINANCE.REVENUS_BRUTS_TOTAUX' | translate }}</span><strong>{{ money(b.grossRevenue) }}</strong>
+      <small>{{ 'ADMIN.FINANCE.ARPU' | translate:{ p0: money(kpis?.arpu) } }}</small>
+    </div>
+    <div class="adm-page__stat">
+      <span>{{ 'ADMIN.FINANCE.TOTAL_RETRAITS_CONFIRMES' | translate }}</span><strong>{{ money(b.confirmedWithdrawals) }}</strong>
+    </div>
+  </section>
+
+  <dl class="pf-breakdown" *ngIf="balance as b">
+    <div><dt>{{ 'ADMIN.FINANCE.SOUSCRIPTIONS' | translate }}</dt><dd>{{ money(b.breakdown.subscriptions) }}</dd></div>
+    <div *ngIf="b.breakdown.manualSubscriptions as manual"><dt>{{ 'ADMIN.FINANCE.MANUAL_SUBSCRIPTIONS' | translate }}</dt><dd>{{ money(manual) }}</dd></div>
+    <div><dt>{{ 'ADMIN.FINANCE.ACCES_PREMIUM' | translate }}</dt><dd>{{ money(b.breakdown.premiumAccess) }}</dd></div>
+    <div><dt>{{ 'ADMIN.FINANCE.FRAIS_DE_RETRAIT_RECUPERES' | translate }}</dt><dd>{{ money(b.breakdown.withdrawalFees) }}</dd></div>
+  </dl>
+
+  <div class="adm-tabs" role="tablist" [attr.aria-label]="'ADMIN.FINANCE.SUPER_WALLET_PLATEFORME' | translate">
+    <button *ngFor="let t of tabs; let i = index" type="button" role="tab" [id]="'pf-tab-' + t.id" aria-controls="pf-panel"
+            [attr.aria-selected]="tab === t.id" [attr.tabindex]="tab === t.id ? 0 : -1" (click)="openTab(t.id)" (keydown)="onTabKey($event, i)">
+      <i [class]="t.icon" aria-hidden="true"></i> {{ t.label | translate }}
+    </button>
   </div>
 
-  <!-- KPI Cards -->
-  <div class="admin-stats-grid" *ngIf="balance">
-    <div class="admin-stat-card admin-stat-success">
-      <div class="admin-stat-icon"><i class="fas fa-coins"></i></div>
-      <div class="admin-stat-content">
-        <div class="admin-stat-number">{{ formatCurrency(balance.available) }}</div>
-        <div class="admin-stat-label">{{ 'ADMIN.FINANCE.SOLDE_DISPONIBLE' | translate }}</div>
-        <div class="admin-stat-trend">{{ 'ADMIN.FINANCE.RESERVE' | translate:{ p0: (formatCurrency(balance.reservedWithdrawals)) } }}</div>
-      </div>
+  <div id="pf-panel" class="pf-panel" role="tabpanel" [attr.aria-labelledby]="'pf-tab-' + tab">
+  <!-- Revenus -->
+  <ng-container *ngIf="tab === 'overview'">
+    <div class="adm-page__filters">
+      <label>{{ 'ADMIN.FINANCE.YEAR' | translate }}
+        <select [(ngModel)]="year" (ngModelChange)="loadRevenue()"><option *ngFor="let y of years" [ngValue]="y">{{ y }}</option></select>
+      </label>
+      <label>{{ 'ADMIN.FINANCE.PERIOD' | translate }}
+        <select [(ngModel)]="period" (ngModelChange)="loadRevenue()"><option *ngFor="let p of periods" [ngValue]="p.id">{{ p.label | translate }}</option></select>
+      </label>
     </div>
-    <div class="admin-stat-card admin-stat-primary">
-      <div class="admin-stat-icon"><i class="fas fa-chart-line"></i></div>
-      <div class="admin-stat-content">
-        <div class="admin-stat-number">{{ formatCurrency(balance.grossRevenue) }}</div>
-        <div class="admin-stat-label">{{ 'ADMIN.FINANCE.REVENUS_BRUTS_TOTAUX' | translate }}</div>
-        <div class="admin-stat-trend">{{ 'ADMIN.FINANCE.SOUSCRIPTIONS_ACCES_PREMIUM_FRAIS' | translate }}</div>
-      </div>
+    <div class="adm-notice adm-notice--danger" role="alert" *ngIf="revenueError">
+      <i class="fas fa-exclamation-circle" aria-hidden="true"></i><span>{{ revenueError }}</span>
+      <button type="button" class="adm-btn adm-btn--sm" (click)="loadRevenue()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
     </div>
-    <div class="admin-stat-card admin-stat-info">
-      <div class="admin-stat-icon"><i class="fas fa-arrow-trend-up"></i></div>
-      <div class="admin-stat-content">
-        <div class="admin-stat-number">{{ formatCurrency(kpis?.currentMonthRevenue || 0) }}</div>
-        <div class="admin-stat-label">{{ 'ADMIN.FINANCE.REVENUS_CE_MOIS' | translate }}</div>
-        <div class="admin-stat-trend" [class.pf-positive]="growthPositive" [class.pf-negative]="!growthPositive">
-          <i class="fas" [class.fa-arrow-up]="growthPositive" [class.fa-arrow-down]="!growthPositive"></i>
-          {{ 'ADMIN.FINANCE.VS_MOIS_PRECEDENT' | translate:{ p0: (kpis?.monthOverMonthGrowth | number:'1.1-1') } }}
-        </div>
-      </div>
-    </div>
-    <div class="admin-stat-card admin-stat-warning">
-      <div class="admin-stat-icon"><i class="fas fa-arrow-down"></i></div>
-      <div class="admin-stat-content">
-        <div class="admin-stat-number">{{ formatCurrency(balance.confirmedWithdrawals) }}</div>
-        <div class="admin-stat-label">{{ 'ADMIN.FINANCE.TOTAL_RETRAITS_CONFIRMES' | translate }}</div>
-        <div class="admin-stat-trend">{{ 'ADMIN.FINANCE.ARPU' | translate:{ p0: (formatCurrency(kpis?.arpu || 0)) } }}</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Breakdown -->
-  <div class="pf-breakdown" *ngIf="balance">
-    <div class="pf-breakdown-item">
-      <span class="pf-breakdown-label"><i class="fas fa-calendar-check"></i> {{ 'ADMIN.FINANCE.SOUSCRIPTIONS' | translate }}</span>
-      <span class="pf-breakdown-value">{{ formatCurrency(balance.breakdown.subscriptions) }}</span>
-    </div>
-    <div class="pf-breakdown-item">
-      <span class="pf-breakdown-label"><i class="fas fa-star"></i> {{ 'ADMIN.FINANCE.ACCES_PREMIUM' | translate }}</span>
-      <span class="pf-breakdown-value">{{ formatCurrency(balance.breakdown.premiumAccess) }}</span>
-    </div>
-    <div class="pf-breakdown-item">
-      <span class="pf-breakdown-label"><i class="fas fa-percent"></i> {{ 'ADMIN.FINANCE.FRAIS_DE_RETRAIT_RECUPERES' | translate }}</span>
-      <span class="pf-breakdown-value">{{ formatCurrency(balance.breakdown.withdrawalFees) }}</span>
-    </div>
-  </div>
-
-  <!-- Tabs -->
-  <div class="admin-content-section">
-    <div class="admin-table-container">
-      <div class="admin-table-header">
-        <div class="admin-tabs-nav">
-          <button class="admin-tab-btn" [class.active]="selectedTab==='overview'" (click)="onTabChange('overview')">
-            <i class="fas fa-chart-bar"></i> {{ 'ADMIN.FINANCE.REVENUS' | translate }}
-          </button>
-          <button class="admin-tab-btn" [class.active]="selectedTab==='transactions'" (click)="onTabChange('transactions')">
-            <i class="fas fa-list"></i> {{ 'ADMIN.FINANCE.TRANSACTIONS' | translate }}
-          </button>
-          <button class="admin-tab-btn" [class.active]="selectedTab==='withdrawals'" (click)="onTabChange('withdrawals')">
-            <i class="fas fa-arrow-up"></i> {{ 'ADMIN.FINANCE.RETRAITS' | translate }}
-            <span class="admin-badge admin-badge-warning pf-badge" *ngIf="pendingWithdrawalsCount > 0">{{ pendingWithdrawalsCount }}</span>
-          </button>
-        </div>
-        <!-- Period selector for overview -->
-        <div class="pf-period-controls" *ngIf="selectedTab==='overview'">
-          <select class="admin-filter-select" [(ngModel)]="selectedYear" (change)="onYearChange(selectedYear)">
-            <option *ngFor="let y of years trackBy: trackByFn" [value]="y">{{ y }}</option>
-          </select>
-          <div class="pf-period-btns">
-            <button class="pf-period-btn" [class.active]="selectedPeriod==='monthly'" (click)="onPeriodChange('monthly')">{{ 'ADMIN.FINANCE.MENSUEL' | translate }}</button>
-            <button class="pf-period-btn" [class.active]="selectedPeriod==='quarterly'" (click)="onPeriodChange('quarterly')">{{ 'ADMIN.FINANCE.TRIMESTRIEL' | translate }}</button>
-            <button class="pf-period-btn" [class.active]="selectedPeriod==='semester'" (click)="onPeriodChange('semester')">{{ 'ADMIN.FINANCE.SEMESTRIEL' | translate }}</button>
-          </div>
-          <button class="admin-btn admin-btn-ghost admin-btn-sm" (click)="onComputeSnapshot()" [title]="'ADMIN.FINANCE.RECALCULER_SNAPSHOT' | translate">
-            <i class="fas fa-calculator"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- ── Overview Tab ── -->
-      <div *ngIf="selectedTab==='overview'">
-        <div class="pf-chart-container" *ngIf="revenueData.length" (scroll)="onChartScroll()">
-          <div class="pf-bars">
-            <div class="pf-bar-group"
-                 *ngFor="let d of revenueData trackBy: trackByFn"
-                 (mouseenter)="onBarHover($event, d)"
-                 (mouseleave)="onBarLeave()">
-              <div class="pf-bar-stack">
-                <div class="pf-bar pf-bar-sub"
-                     [style.height.%]="getBarHeight(d.subscriptions.revenue, getMaxBarHeight(revenueData))"></div>
-                <div class="pf-bar pf-bar-premium"
-                     [style.height.%]="getBarHeight(d.premiumAccess.revenue, getMaxBarHeight(revenueData))"></div>
-                <div class="pf-bar pf-bar-fees"
-                     [style.height.%]="getBarHeight(d.withdrawalFees.revenue, getMaxBarHeight(revenueData))"></div>
+    <div class="adm-page__card pf-chart" *ngIf="!revenueError" [class.is-loading]="loadingRevenue">
+      <ng-container *ngIf="maxRevenue; else noRevenue">
+        <div class="pf-chart__scroll" (scroll)="placeTooltip()">
+          <ul class="pf-bars" [class.pf-bars--few]="revenue.length < 6">
+            <li *ngFor="let d of revenue" tabindex="0" [attr.aria-label]="periodLabel(d.period) + ' : ' + money(d.total)"
+                (mouseenter)="showDetail($event, d)" (mouseleave)="hideDetail()" (focus)="showDetail($event, d)" (blur)="hideDetail()">
+              <div class="pf-bars__stack" aria-hidden="true">
+                <span class="is-subscriptions" [style.height.%]="barHeight(d.subscriptions.revenue)"></span>
+                <span class="is-premium" [style.height.%]="barHeight(d.premiumAccess.revenue)"></span>
+                <span class="is-fees" [style.height.%]="barHeight(d.withdrawalFees.revenue)"></span>
               </div>
-              <div class="pf-bar-label">{{ getPeriodLabel(d.period) }}</div>
-              <div class="pf-bar-total">{{ formatCurrency(d.total) }}</div>
-            </div>
-          </div>
-          <pf-pie-tooltip
-            #pfTooltip
-            *ngIf="hoveredSlices.length"
-            [slices]="hoveredSlices"
-            [title]="hoveredTitle"
-            [left]="tooltipLeft"
-            [top]="tooltipTop"
-            [placement]="tooltipPlacement">
-          </pf-pie-tooltip>
-          <div class="pf-legend">
-            <span class="pf-legend-item pf-legend-sub"><span></span> {{ 'ADMIN.FINANCE.SOUSCRIPTIONS' | translate }}</span>
-            <span class="pf-legend-item pf-legend-premium"><span></span> {{ 'ADMIN.FINANCE.ACCES_PREMIUM' | translate }}</span>
-            <span class="pf-legend-item pf-legend-fees"><span></span> {{ 'ADMIN.FINANCE.FRAIS_RETRAIT' | translate }}</span>
-          </div>
+              <span>{{ periodLabel(d.period) }}</span>
+              <strong>{{ d.total ? money(d.total) : '—' }}</strong>
+            </li>
+          </ul>
         </div>
-        <div class="admin-empty-state" *ngIf="!revenueData.length">
-          <i class="fas fa-chart-bar admin-empty-icon"></i>
-          <h3>{{ 'ADMIN.FINANCE.AUCUNE_DONNEE_POUR_CETTE_PERIODE' | translate }}</h3>
+        <pf-pie-tooltip #pfTooltip *ngIf="detail as h" [slices]="h.slices" [title]="h.title"
+          [left]="tooltip.left" [top]="tooltip.top" [placement]="tooltip.placement"></pf-pie-tooltip>
+        <div class="pf-legend">
+          <span class="is-subscriptions">{{ 'ADMIN.FINANCE.SOUSCRIPTIONS' | translate }}</span>
+          <span class="is-premium">{{ 'ADMIN.FINANCE.ACCES_PREMIUM' | translate }}</span>
+          <span class="is-fees">{{ 'ADMIN.FINANCE.FRAIS_RETRAIT' | translate }}</span>
         </div>
-      </div>
+      </ng-container>
+      <ng-template #noRevenue><p class="adm-page__empty">{{ (loadingRevenue ? 'ADMIN.COMMON.LOADING' : 'ADMIN.FINANCE.AUCUNE_DONNEE_POUR_CETTE_PERIODE') | translate }}</p></ng-template>
+    </div>
+  </ng-container>
 
-      <!-- ── Transactions Tab ── -->
-      <div *ngIf="selectedTab==='transactions'">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>{{ 'ADMIN.FINANCE.TYPE' | translate }}</th><th>{{ 'ADMIN.FINANCE.MONTANT' | translate }}</th><th>{{ 'ADMIN.FINANCE.DEVISE' | translate }}</th><th>{{ 'ADMIN.FINANCE.UTILISATEUR' | translate }}</th><th>{{ 'ADMIN.FINANCE.DATE' | translate }}</th><th>{{ 'ADMIN.FINANCE.REFERENCE' | translate }}</th>
-            </tr>
-          </thead>
+  <!-- Transactions -->
+  <ng-container *ngIf="tab === 'transactions'">
+    <div class="adm-page__filters">
+      <label>{{ 'ADMIN.FINANCE.TYPE' | translate }}
+        <select [(ngModel)]="filters.type" (ngModelChange)="loadTransactions(1)">
+          <option value="all">{{ 'ADMIN.COMMON.ALL' | translate }}</option>
+          <option value="subscription">{{ 'ADMIN.FINANCE.SOUSCRIPTIONS' | translate }}</option>
+          <option value="premium">{{ 'ADMIN.FINANCE.ACCES_PREMIUM' | translate }}</option>
+        </select>
+      </label>
+      <label>{{ 'ADMIN.FINANCE.FROM' | translate }}<input type="date" [max]="filters.dateTo" [(ngModel)]="filters.dateFrom" (ngModelChange)="loadTransactions(1)"></label>
+      <label>{{ 'ADMIN.FINANCE.TO' | translate }}<input type="date" [min]="filters.dateFrom" [(ngModel)]="filters.dateTo" (ngModelChange)="loadTransactions(1)"></label>
+      <button type="button" class="adm-btn adm-btn--ghost" *ngIf="hasFilters" (click)="clearFilters()">{{ 'ADMIN.FINANCE.CLEAR' | translate }}</button>
+    </div>
+    <div class="adm-notice adm-notice--danger" role="alert" *ngIf="transactionsError">
+      <i class="fas fa-exclamation-circle" aria-hidden="true"></i><span>{{ transactionsError }}</span>
+      <button type="button" class="adm-btn adm-btn--sm" (click)="loadTransactions()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
+    </div>
+    <div class="adm-page__card" *ngIf="!transactionsError" [class.is-loading]="loadingTransactions && transactions.length">
+      <div class="adm-table-scroll" *ngIf="transactions.length">
+        <table class="adm-table">
+          <thead><tr><th scope="col">{{ 'ADMIN.FINANCE.DATE' | translate }}</th><th scope="col">{{ 'ADMIN.FINANCE.TYPE' | translate }}</th><th scope="col">{{ 'ADMIN.FINANCE.UTILISATEUR' | translate }}</th><th scope="col">{{ 'ADMIN.FINANCE.MONTANT' | translate }}</th><th scope="col">{{ 'ADMIN.FINANCE.REFERENCE' | translate }}</th></tr></thead>
           <tbody>
-            <tr *ngFor="let tx of transactions trackBy: trackByFn">
-              <td>
-                <span class="admin-badge" [class.admin-badge-primary]="tx.type==='subscription'" [class.admin-badge-warning]="tx.type==='premium_access'">
-                  {{ tx.type === 'subscription' ? ('ADMIN.FINANCE.SOUSCRIPTION' | translate) : ('ADMIN.FINANCE.ACCES_PREMIUM' | translate) }}
-                </span>
-              </td>
-              <td><strong>{{ formatCurrency(tx.amount) }}</strong></td>
-              <td>{{ tx.currency }}</td>
-              <td>{{ tx.user?.name || tx.userId || 'N/A' }}</td>
-              <td>{{ tx.date | date:'dd/MM/yyyy HH:mm' }}</td>
-              <td><span class="admin-badge admin-badge-secondary">{{ tx.reference || '—' }}</span></td>
+            <tr *ngFor="let tx of transactions; trackBy: trackByFn">
+              <td class="adm-nowrap">{{ tx.date | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td><span class="adm-pill" [class.adm-pill--primary]="tx.type === 'subscription'" [class.adm-pill--info]="tx.type === 'premium_access'">{{ (tx.type === 'subscription' ? 'ADMIN.FINANCE.SOUSCRIPTION' : 'ADMIN.FINANCE.ACCES_PREMIUM') | translate }}</span></td>
+              <td>{{ tx.user?.name || ('ADMIN.FINANCE.DELETED_ACCOUNT' | translate) }}<div class="adm-muted">{{ tx.user?.email }}</div></td>
+              <td class="adm-nowrap"><strong>{{ money(tx.amount) }}</strong></td>
+              <td>{{ tx.reference || '—' }}</td>
             </tr>
           </tbody>
         </table>
-        <div class="admin-empty-state" *ngIf="!transactions.length">
-          <i class="fas fa-list admin-empty-icon"></i><h3>{{ 'ADMIN.FINANCE.AUCUNE_TRANSACTION' | translate }}</h3>
+      </div>
+      <p class="adm-page__empty" *ngIf="!transactions.length">{{ (loadingTransactions ? 'ADMIN.COMMON.LOADING' : hasFilters ? 'ADMIN.FINANCE.NO_MATCH' : 'ADMIN.FINANCE.AUCUNE_TRANSACTION') | translate }}</p>
+      <div class="adm-pagination" *ngIf="pages(transactionsTotal) > 1">
+        <span>{{ 'ADMIN.COMMON.PAGE_OF' | translate:{ page: filters.page, pages: pages(transactionsTotal), total: transactionsTotal } }}</span>
+        <div class="adm-pagination-buttons">
+          <button type="button" class="adm-btn adm-btn--sm" (click)="loadTransactions(filters.page - 1)" [disabled]="filters.page <= 1 || loadingTransactions">{{ 'ADMIN.COMMON.PREVIOUS' | translate }}</button>
+          <button type="button" class="adm-btn adm-btn--sm" (click)="loadTransactions(filters.page + 1)" [disabled]="filters.page >= pages(transactionsTotal) || loadingTransactions">{{ 'ADMIN.COMMON.NEXT' | translate }}</button>
         </div>
       </div>
+    </div>
+  </ng-container>
 
-      <!-- ── Withdrawals Tab ── -->
-      <div *ngIf="selectedTab==='withdrawals'">
-        <app-owner-withdrawals></app-owner-withdrawals>
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>{{ 'ADMIN.FINANCE.REFERENCE' | translate }}</th><th>{{ 'ADMIN.FINANCE.MONTANT' | translate }}</th><th>{{ 'ADMIN.FINANCE.FRAIS' | translate }}</th><th>{{ 'ADMIN.FINANCE.NET' | translate }}</th><th>{{ 'ADMIN.FINANCE.METHODE' | translate }}</th><th>{{ 'ADMIN.FINANCE.BENEFICIAIRE' | translate }}</th><th>{{ 'ADMIN.FINANCE.STATUT' | translate }}</th><th>{{ 'ADMIN.FINANCE.DEMANDE_PAR' | translate }}</th><th>{{ 'ADMIN.FINANCE.DATE' | translate }}</th><th>{{ 'ADMIN.FINANCE.ACTIONS' | translate }}</th>
-            </tr>
-          </thead>
+  <!-- Retraits -->
+  <ng-container *ngIf="tab === 'withdrawals'">
+    <app-owner-withdrawals></app-owner-withdrawals>
+    <h3 class="pf-title">{{ 'ADMIN.FINANCE.PLATFORM_WITHDRAWALS' | translate }}</h3>
+    <div class="adm-page__filters">
+      <label>{{ 'ADMIN.COMMON.STATUS' | translate }}
+        <select [(ngModel)]="withdrawalStatus" (ngModelChange)="loadWithdrawals(1)">
+          <option value="">{{ 'ADMIN.COMMON.ALL' | translate }}</option>
+          <option *ngFor="let s of statuses" [value]="s">{{ 'ADMIN.FINANCE.TS.STATUS_' + s | translate }}</option>
+        </select>
+      </label>
+    </div>
+    <div class="adm-notice adm-notice--danger" role="alert" *ngIf="withdrawalsError">
+      <i class="fas fa-exclamation-circle" aria-hidden="true"></i><span>{{ withdrawalsError }}</span>
+      <button type="button" class="adm-btn adm-btn--sm" (click)="loadWithdrawals()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
+    </div>
+    <div class="adm-page__card" *ngIf="!withdrawalsError" [class.is-loading]="loadingWithdrawals && withdrawals.length">
+      <div class="adm-table-scroll" *ngIf="withdrawals.length">
+        <table class="adm-table">
+          <thead><tr><th scope="col">{{ 'ADMIN.FINANCE.REFERENCE' | translate }}</th><th scope="col">{{ 'ADMIN.FINANCE.MONTANT' | translate }}</th><th scope="col">{{ 'ADMIN.FINANCE.METHODE' | translate }}</th><th scope="col">{{ 'ADMIN.FINANCE.BENEFICIAIRE' | translate }}</th><th scope="col">{{ 'ADMIN.FINANCE.STATUT' | translate }}</th><th scope="col">{{ 'ADMIN.FINANCE.DEMANDE_PAR' | translate }}</th><th scope="col" *ngIf="canManage">{{ 'ADMIN.COMMON.ACTIONS' | translate }}</th></tr></thead>
           <tbody>
-            <tr *ngFor="let w of withdrawals trackBy: trackByFn">
-              <td><strong>{{ w.reference }}</strong></td>
-              <td>{{ formatCurrency(w.requestedAmount) }}</td>
-              <td>{{ formatCurrency(w.feeAmount) }} ({{ w.feePercent }}%)</td>
-              <td><strong>{{ formatCurrency(w.netAmount) }}</strong></td>
-              <td>{{ w.method === 'BANK_TRANSFER' ? ('ADMIN.FINANCE.VIREMENT' | translate) : 'Mobile Money' }}</td>
-              <td>
-                <div>{{ w.recipientName }}</div>
-                <small class="pf-muted">{{ w.recipientAccount }}</small>
-              </td>
-              <td><span class="admin-badge" [ngClass]="getStatusClass(w.status)">{{ getStatusLabel(w.status) }}</span></td>
-              <td>{{ w.requestedBy?.name || '—' }}</td>
-              <td>{{ w.createdAt | date:'dd/MM/yyyy' }}</td>
-              <td>
-                <div class="pf-actions">
-                  <button *ngIf="w.status==='PENDING'" class="admin-btn admin-btn-sm admin-btn-success" (click)="openApproveModal(w)" [title]="'ADMIN.FINANCE.APPROUVER' | translate">
-                    <i class="fas fa-check"></i>
-                  </button>
-                  <button *ngIf="w.status==='APPROVED'" class="admin-btn admin-btn-sm admin-btn-primary" (click)="openConfirmModal(w)" [title]="'ADMIN.FINANCE.CONFIRMER_VIREMENT' | translate">
-                    <i class="fas fa-check-double"></i>
-                  </button>
-                  <button *ngIf="w.status==='APPROVED' || w.status==='PROCESSING'" class="admin-btn admin-btn-sm admin-btn-danger" (click)="openFailModal(w)" [title]="'ADMIN.FINANCE.MARQUER_ECHOUE' | translate">
-                    <i class="fas fa-times"></i>
-                  </button>
-                  <button *ngIf="w.status==='PENDING' || w.status==='APPROVED'" class="admin-btn admin-btn-sm admin-btn-secondary" (click)="openCancelModal(w)" [title]="'ADMIN.FINANCE.ANNULER' | translate">
-                    <i class="fas fa-ban"></i>
-                  </button>
-                </div>
+            <tr *ngFor="let w of withdrawals; trackBy: trackByFn">
+              <td class="adm-nowrap"><strong>{{ w.reference }}</strong><div class="adm-muted">{{ w.createdAt | date:'dd/MM/yyyy HH:mm' }}</div></td>
+              <td class="adm-nowrap">{{ money(w.requestedAmount) }}</td>
+              <td>{{ 'ADMIN.FINANCE.METHOD.' + w.method | translate }}<div class="adm-muted" *ngIf="w.bankName">{{ w.bankName }}</div></td>
+              <td>{{ w.recipientName }}<div class="adm-muted">{{ w.recipientAccount }}</div></td>
+              <td><span [class]="statusClass(w.status)">{{ 'ADMIN.FINANCE.TS.STATUS_' + w.status | translate }}</span>
+                <div class="adm-muted" *ngIf="w.failureReason || w.cancellationReason || w.externalReference as info">{{ info }}</div></td>
+              <td>{{ w.requestedBy?.name || '—' }}<div class="adm-muted" *ngIf="w.approvedBy?.name as by">{{ 'ADMIN.FINANCE.APPROVED_BY' | translate:{ name: by } }}</div></td>
+              <td class="adm-nowrap" *ngIf="canManage">
+                <button type="button" class="adm-icon-btn" *ngIf="w.status === 'PENDING' && !isMine(w)" (click)="decision = { action: 'approve', withdrawal: w }"
+                        [title]="'ADMIN.FINANCE.APPROUVER' | translate" [attr.aria-label]="('ADMIN.FINANCE.APPROUVER' | translate) + ' : ' + w.reference"><i class="fas fa-check" aria-hidden="true"></i></button>
+                <button type="button" class="adm-icon-btn" *ngIf="w.status === 'APPROVED'" (click)="decision = { action: 'confirm', withdrawal: w }"
+                        [title]="'ADMIN.FINANCE.CONFIRMER_VIREMENT' | translate" [attr.aria-label]="('ADMIN.FINANCE.CONFIRMER_VIREMENT' | translate) + ' : ' + w.reference"><i class="fas fa-check-double" aria-hidden="true"></i></button>
+                <button type="button" class="adm-icon-btn adm-icon-btn--danger" *ngIf="w.status === 'APPROVED' || w.status === 'PROCESSING'" (click)="decision = { action: 'fail', withdrawal: w }"
+                        [title]="'ADMIN.FINANCE.MARQUER_ECHOUE' | translate" [attr.aria-label]="('ADMIN.FINANCE.MARQUER_ECHOUE' | translate) + ' : ' + w.reference"><i class="fas fa-times" aria-hidden="true"></i></button>
+                <button type="button" class="adm-icon-btn adm-icon-btn--danger" *ngIf="w.status === 'PENDING' || w.status === 'APPROVED'" (click)="decision = { action: 'cancel', withdrawal: w }"
+                        [title]="'ADMIN.FINANCE.ANNULER_LE_RETRAIT_2' | translate" [attr.aria-label]="('ADMIN.FINANCE.ANNULER_LE_RETRAIT_2' | translate) + ' : ' + w.reference"><i class="fas fa-ban" aria-hidden="true"></i></button>
+                <div class="adm-muted pf-wait" *ngIf="w.status === 'PENDING' && isMine(w)">{{ 'ADMIN.FINANCE.WAITING_OTHER' | translate }}</div>
               </td>
             </tr>
           </tbody>
         </table>
-        <div class="admin-empty-state" *ngIf="!withdrawals.length">
-          <i class="fas fa-arrow-up admin-empty-icon"></i><h3>{{ 'ADMIN.FINANCE.AUCUN_RETRAIT' | translate }}</h3>
+      </div>
+      <p class="adm-page__empty" *ngIf="!withdrawals.length">{{ (loadingWithdrawals ? 'ADMIN.COMMON.LOADING' : withdrawalStatus ? 'ADMIN.FINANCE.NO_MATCH' : 'ADMIN.FINANCE.AUCUN_RETRAIT') | translate }}</p>
+      <div class="adm-pagination" *ngIf="pages(withdrawalsTotal) > 1">
+        <span>{{ 'ADMIN.COMMON.PAGE_OF' | translate:{ page: withdrawalsPage, pages: pages(withdrawalsTotal), total: withdrawalsTotal } }}</span>
+        <div class="adm-pagination-buttons">
+          <button type="button" class="adm-btn adm-btn--sm" (click)="loadWithdrawals(withdrawalsPage - 1)" [disabled]="withdrawalsPage <= 1 || loadingWithdrawals">{{ 'ADMIN.COMMON.PREVIOUS' | translate }}</button>
+          <button type="button" class="adm-btn adm-btn--sm" (click)="loadWithdrawals(withdrawalsPage + 1)" [disabled]="withdrawalsPage >= pages(withdrawalsTotal) || loadingWithdrawals">{{ 'ADMIN.COMMON.NEXT' | translate }}</button>
         </div>
       </div>
     </div>
+  </ng-container>
   </div>
 </div>
 
-<!-- ── Modal Nouveau retrait (2 étapes) ── -->
-<div class="pw-overlay" *ngIf="showWithdrawalModal" (click)="showWithdrawalModal=false">
-  <div class="pw-modal" (click)="$event.stopPropagation()">
-
-    <!-- HEADER -->
-    <div class="pw-header">
-      <div class="pw-header-left">
-        <div class="pw-icon">
-          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
-          </svg>
-        </div>
-        <div>
-          <h2 class="pw-title">{{ 'ADMIN.FINANCE.NOUVEAU_RETRAIT_PLATEFORME' | translate }}</h2>
-          <p class="pw-subtitle">{{ 'ADMIN.FINANCE.SOLDE_DISPONIBLE_2' | translate }} <strong>{{ formatCurrency(balance?.available || 0) }}</strong></p>
-        </div>
-      </div>
-      <button class="pw-close" (click)="showWithdrawalModal=false" [disabled]="isLoading">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-        </svg>
-      </button>
-    </div>
-
-    <!-- STEPS INDICATOR -->
-    <div class="pw-steps">
-      <div class="pw-step" [class.active]="wStep === 'method'" [class.done]="wStep === 'details'">
-        <div class="pw-step-dot">
-          <svg *ngIf="wStep === 'details'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-          </svg>
-          <span *ngIf="wStep === 'method'">1</span>
-        </div>
-        <span class="pw-step-label">{{ 'ADMIN.FINANCE.METHODE' | translate }}</span>
-      </div>
-      <div class="pw-step-line"></div>
-      <div class="pw-step" [class.active]="wStep === 'details'">
-        <div class="pw-step-dot"><span>2</span></div>
-        <span class="pw-step-label">{{ 'ADMIN.FINANCE.DETAILS' | translate }}</span>
-      </div>
-    </div>
-
-    <!-- BODY -->
-    <div class="pw-body" [formGroup]="withdrawalForm">
-
-      <!-- ══ ÉTAPE 1 — CHOIX DE LA MÉTHODE ══ -->
-      <ng-container *ngIf="wStep === 'method'">
-        <p class="pw-step-title">{{ 'ADMIN.FINANCE.SELECTIONNEZ_LA_METHODE_DE_RETRAIT' | translate }}</p>
-        <p *ngIf="!methods.length" role="status">
-          {{ 'ADMIN.FINANCE.NO_WITHDRAWAL_METHOD' | translate }}
-          <a [routerLink]="configurationRoute" [queryParams]="{ tab: 'payment' }">{{ 'ADMIN.FINANCE.OPEN_CONFIGURATION' | translate }}</a>
-        </p>
-        <div class="pw-methods">
-          <button *ngFor="let m of methods trackBy: trackByFn" type="button"
-                  class="pw-method-btn"
-                  [class.pw-method-btn--orange]="m.value === 'ORANGE_MONEY'"
-                  [class.pw-method-btn--mtn]="m.value === 'MTN_MONEY'"
-                  (click)="selectMethod(m)">
-            <div class="pw-method-badge" [ngClass]="m.badgeClass">
-              <span>{{ m.badge }}</span>
-            </div>
-            <div class="pw-method-info">
-              <strong>{{ m.label }}</strong>
-              <span>{{ m.description | translate }}</span>
-            </div>
-            <svg class="pw-method-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
-          </button>
-        </div>
-        <p class="pw-security-note">
-          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-          </svg>
-          {{ 'ADMIN.FINANCE.SECURED_VIA' | translate }}
-        </p>
-      </ng-container>
-
-      <!-- ══ ÉTAPE 2 — DÉTAILS ══ -->
-      <ng-container *ngIf="wStep === 'details'">
-
-        <!-- Méthode sélectionnée -->
-        <div class="pw-selected-method">
-          <button type="button" class="pw-back-btn" (click)="backToMethod()" [disabled]="isLoading">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-          </button>
-          <div class="pw-selected-badge" [ngClass]="selectedMethodDef?.badgeClass">
-            <span>{{ selectedMethodDef?.badge }}</span>
-          </div>
-          <span class="pw-selected-label">{{ selectedMethodDef?.label }}</span>
-        </div>
-
-        <!-- Montant -->
-        <div class="pw-field">
-          <label class="pw-label">
-            {{ 'ADMIN.FINANCE.MONTANT_A_RETIRER' | translate }}
-          </label>
-          <div class="pw-amount-wrap">
-            <input type="number" formControlName="requestedAmount" class="pw-input"
-                   [class.pw-input--error]="withdrawalForm.get('requestedAmount')?.invalid && withdrawalForm.get('requestedAmount')?.touched"
-                   placeholder="Min. {{ formatCurrency(MIN_AMOUNT) }}">
-            <span class="pw-currency">FCFA</span>
-            <button type="button" class="pw-max-btn" (click)="setMaxAmount()" [disabled]="isLoading">{{ 'ADMIN.FINANCE.MAX' | translate }}</button>
-          </div>
-          <div *ngIf="withdrawalForm.get('requestedAmount')?.invalid && withdrawalForm.get('requestedAmount')?.touched" class="pw-error">
-            <span *ngIf="withdrawalForm.get('requestedAmount')?.errors?.['min']">{{ 'ADMIN.FINANCE.MINIMUM' | translate:{ p0: (formatCurrency(MIN_AMOUNT)) } }}</span>
-            <span *ngIf="withdrawalForm.get('requestedAmount')?.errors?.['max']">{{ 'ADMIN.FINANCE.MONTANT_TROP_ELEVE_MAX' | translate:{ p0: (formatCurrency(wMaxAmount)) } }}</span>
-            <span *ngIf="withdrawalForm.get('requestedAmount')?.errors?.['required']">{{ 'ADMIN.FINANCE.MONTANT_REQUIS' | translate }}</span>
-          </div>
-        </div>
-
-        <!-- Bénéficiaire -->
-        <div class="pw-field">
-          <label class="pw-label">
-            {{ 'ADMIN.FINANCE.NOM_DU_BENEFICIAIRE' | translate }}
-          </label>
-          <input type="text" formControlName="recipientName" class="pw-input"
-                 [class.pw-input--error]="withdrawalForm.get('recipientName')?.invalid && withdrawalForm.get('recipientName')?.touched"
-                 [placeholder]="'ADMIN.FINANCE.NOM_COMPLET' | translate">
-          <div *ngIf="withdrawalForm.get('recipientName')?.invalid && withdrawalForm.get('recipientName')?.touched" class="pw-error">
-            <span>{{ 'ADMIN.FINANCE.NOM_REQUIS' | translate }}</span>
-          </div>
-        </div>
-
-        <!-- Numéro Mobile Money -->
-        <div class="pw-field">
-          <label class="pw-label">
-            {{ 'ADMIN.FINANCE.NUMERO' | translate:{ p0: (selectedMethodDef?.label) } }}
-          </label>
-          <div class="pw-phone-wrap">
-            <span class="pw-prefix">+237</span>
-            <input type="tel" formControlName="recipientAccount" class="pw-input pw-input--phone"
-                   [class.pw-input--error]="withdrawalForm.get('recipientAccount')?.invalid && withdrawalForm.get('recipientAccount')?.touched"
-                   [class.pw-input--valid]="withdrawalForm.get('recipientAccount')?.valid && withdrawalForm.get('recipientAccount')?.touched"
-                   [placeholder]="selectedMethodDef?.placeholder || '6XXXXXXXX'"
-                   maxlength="9">
-            <span class="pw-phone-status" *ngIf="withdrawalForm.get('recipientAccount')?.touched">
-              <svg *ngIf="withdrawalForm.get('recipientAccount')?.valid" class="pw-phone-status--ok"
-                   fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-              </svg>
-              <svg *ngIf="withdrawalForm.get('recipientAccount')?.invalid" class="pw-phone-status--err"
-                   fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </span>
-          </div>
-          <div class="pw-phone-hint"
-               [class.pw-phone-hint--orange]="selectedMethodDef?.value === 'ORANGE_MONEY'"
-               [class.pw-phone-hint--mtn]="selectedMethodDef?.value === 'MTN_MONEY'">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <span *ngIf="selectedMethodDef?.value === 'ORANGE_MONEY'">
-              {{ 'ADMIN.FINANCE.NUMEROS_ORANGE' | translate }} <strong>{{ 'ADMIN.FINANCE.69X' | translate }}</strong>, <strong>{{ 'ADMIN.FINANCE.65_5_9_X' | translate }}</strong>, <strong>{{ 'ADMIN.FINANCE.66X' | translate }}</strong>
-            </span>
-            <span *ngIf="selectedMethodDef?.value === 'MTN_MONEY'">
-              {{ 'ADMIN.FINANCE.NUMEROS_MTN' | translate }} <strong>{{ 'ADMIN.FINANCE.67X' | translate }}</strong>, <strong>{{ 'ADMIN.FINANCE.68X' | translate }}</strong>, <strong>{{ 'ADMIN.FINANCE.65_0_4_X' | translate }}</strong>
-            </span>
-          </div>
-          <div *ngIf="phoneError" class="pw-error">
-            {{ phoneError }}
-          </div>
-        </div>
-
-        <!-- Récapitulatif -->
-        <div class="pw-recap" *ngIf="withdrawalForm.value.requestedAmount > 0">
-          <div class="pw-recap-title">{{ 'ADMIN.FINANCE.RECAPITULATIF' | translate }}</div>
-          <div class="pw-recap-row">
-            <span>{{ 'ADMIN.FINANCE.MONTANT_DEMANDE' | translate }}</span>
-            <strong>{{ formatCurrency(withdrawalForm.value.requestedAmount) }}</strong>
-          </div>
-          <div class="pw-recap-row pw-recap-row--fee">
-            <span>{{ 'ADMIN.FINANCE.FRAIS_0_ADMIN' | translate }}</span>
-            <span class="pw-fee">− {{ formatCurrency(0) }}</span>
-          </div>
-          <div class="pw-recap-divider"></div>
-          <div class="pw-recap-row pw-recap-row--net">
-            <span>{{ 'ADMIN.FINANCE.NET_VERSE' | translate }}</span>
-            <strong class="pw-net">{{ formatCurrency(wNetAmount) }}</strong>
-          </div>
-          <div class="pw-recap-row">
-            <span>{{ 'ADMIN.FINANCE.VIA' | translate }}</span>
-            <strong class="pw-method-label">{{ selectedMethodDef?.label }}</strong>
-          </div>
-          <div class="pw-recap-row">
-            <span>{{ 'ADMIN.FINANCE.BENEFICIAIRE' | translate }}</span>
-            <strong>{{ withdrawalForm.value.recipientName || '—' }}</strong>
-          </div>
-          <div class="pw-recap-row">
-            <span>{{ 'ADMIN.FINANCE.TELEPHONE' | translate }}</span>
-            <strong>+237 {{ withdrawalForm.value.recipientAccount || '—' }}</strong>
-          </div>
-        </div>
-
-        <!-- Erreur -->
-        <div *ngIf="wError" class="pw-alert">
-          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-          </svg>
-          {{ wError }}
-        </div>
-
-      </ng-container>
-    </div>
-
-    <!-- FOOTER étape 1 -->
-    <div class="pw-footer pw-footer--single" *ngIf="wStep === 'method'">
-      <button type="button" class="pw-btn pw-btn--secondary" (click)="showWithdrawalModal=false">{{ 'ADMIN.FINANCE.ANNULER' | translate }}</button>
-    </div>
-
-    <!-- FOOTER étape 2 -->
-    <div class="pw-footer" *ngIf="wStep === 'details'">
-      <button type="button" class="pw-btn pw-btn--secondary" (click)="backToMethod()" [disabled]="isLoading">
-        {{ 'ADMIN.FINANCE.RETOUR' | translate }}
-      </button>
-      <button type="button" class="pw-btn"
-              [class.pw-btn--orange]="selectedMethodDef?.value === 'ORANGE_MONEY'"
-              [class.pw-btn--mtn]="selectedMethodDef?.value === 'MTN_MONEY'"
-              [class.pw-btn--primary]="!(selectedMethodDef?.value === 'ORANGE_MONEY' || selectedMethodDef?.value === 'MTN_MONEY')"
-              (click)="submitWithdrawal()" [disabled]="withdrawalForm.invalid || isLoading">
-        <svg *ngIf="isLoading" class="pw-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-        </svg>
-        <svg *ngIf="!isLoading" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
-        </svg>
-        {{ isLoading ? ('ADMIN.FINANCE.TRAITEMENT' | translate) : ('ADMIN.FINANCE.EFFECTUER_LE_RETRAIT' | translate) }}
-      </button>
-    </div>
-
-  </div>
-</div>
-
-<!-- ── Modal Approuver ── -->
-<div class="admin-modal-overlay" *ngIf="showApproveModal" (click)="showApproveModal=false">
-  <div class="admin-modal" (click)="$event.stopPropagation()">
-    <div class="admin-modal-header">
-      <h3>{{ 'ADMIN.FINANCE.APPROUVER_LE_RETRAIT' | translate:{ p0: (selectedWithdrawal?.reference) } }}</h3>
-      <button class="admin-modal-close" (click)="showApproveModal=false"><i class="fas fa-times"></i></button>
-    </div>
-    <div class="admin-modal-body">
-      <p>{{ 'ADMIN.FINANCE.MONTANT_2' | translate }} <strong>{{ formatCurrency(selectedWithdrawal?.requestedAmount || 0) }}</strong></p>
-      <p>{{ 'ADMIN.FINANCE.BENEFICIAIRE_2' | translate }} <strong>{{ selectedWithdrawal?.recipientName }}</strong> — {{ selectedWithdrawal?.recipientAccount }}</p>
-      <label class="admin-form-label" style="margin-top:12px">{{ 'ADMIN.FINANCE.NOTES_OPTIONNEL' | translate }}</label>
-      <textarea class="admin-form-control" [(ngModel)]="approveNotes" rows="2"></textarea>
-    </div>
-    <div class="admin-modal-footer">
-      <button class="admin-btn admin-btn-secondary" (click)="showApproveModal=false">{{ 'ADMIN.FINANCE.ANNULER' | translate }}</button>
-      <button class="admin-btn admin-btn-success" (click)="confirmApprove()"><i class="fas fa-check"></i> {{ 'ADMIN.FINANCE.APPROUVER' | translate }}</button>
-    </div>
-  </div>
-</div>
-
-<!-- ── Modal Confirmer ── -->
-<div class="admin-modal-overlay" *ngIf="showConfirmModal" (click)="showConfirmModal=false">
-  <div class="admin-modal" (click)="$event.stopPropagation()">
-    <div class="admin-modal-header">
-      <h3>{{ 'ADMIN.FINANCE.CONFIRMER_LE_VIREMENT' | translate:{ p0: (selectedWithdrawal?.reference) } }}</h3>
-      <button class="admin-modal-close" (click)="showConfirmModal=false"><i class="fas fa-times"></i></button>
-    </div>
-    <div class="admin-modal-body">
-      <p>{{ 'ADMIN.FINANCE.MONTANT_NET_VERSE' | translate }} <strong>{{ formatCurrency(selectedWithdrawal?.netAmount || 0) }}</strong></p>
-      <div class="admin-form-group">
-        <label class="admin-form-label">{{ 'ADMIN.FINANCE.REFERENCE_EXTERNE_BANCAIRE_OPERATEUR' | translate }}</label>
-        <input type="text" class="admin-form-control" [(ngModel)]="confirmExternalRef" [placeholder]="'ADMIN.FINANCE.EX_TXN_2025_XXXXXX' | translate">
-      </div>
-      <div class="admin-form-group" style="margin-top:8px">
-        <label class="admin-form-label">{{ 'ADMIN.FINANCE.NOTES' | translate }}</label>
-        <textarea class="admin-form-control" [(ngModel)]="confirmNotes" rows="2"></textarea>
-      </div>
-    </div>
-    <div class="admin-modal-footer">
-      <button class="admin-btn admin-btn-secondary" (click)="showConfirmModal=false">{{ 'ADMIN.FINANCE.ANNULER' | translate }}</button>
-      <button class="admin-btn admin-btn-primary" (click)="submitConfirm()"><i class="fas fa-check-double"></i> {{ 'ADMIN.FINANCE.CONFIRMER_LE_VIREMENT_2' | translate }}</button>
-    </div>
-  </div>
-</div>
-
-<!-- ── Modal Échec ── -->
-<div class="admin-modal-overlay" *ngIf="showFailModal" (click)="showFailModal=false">
-  <div class="admin-modal" (click)="$event.stopPropagation()">
-    <div class="admin-modal-header">
-      <h3>{{ 'ADMIN.FINANCE.MARQUER_ECHOUE_2' | translate:{ p0: (selectedWithdrawal?.reference) } }}</h3>
-      <button class="admin-modal-close" (click)="showFailModal=false"><i class="fas fa-times"></i></button>
-    </div>
-    <div class="admin-modal-body">
-      <label class="admin-form-label">{{ 'ADMIN.FINANCE.RAISON_DE_L_ECHEC' | translate }}</label>
-      <textarea class="admin-form-control" [(ngModel)]="failReason" rows="3" [placeholder]="'ADMIN.FINANCE.EX_COMPTE_BANCAIRE_INVALIDE' | translate"></textarea>
-    </div>
-    <div class="admin-modal-footer">
-      <button class="admin-btn admin-btn-secondary" (click)="showFailModal=false">{{ 'ADMIN.FINANCE.ANNULER' | translate }}</button>
-      <button class="admin-btn admin-btn-danger" (click)="submitFail()" [disabled]="!failReason.trim()"><i class="fas fa-times"></i> {{ 'ADMIN.FINANCE.CONFIRMER_L_ECHEC' | translate }}</button>
-    </div>
-  </div>
-</div>
-
-<!-- ── Modal Annuler ── -->
-<div class="admin-modal-overlay" *ngIf="showCancelModal" (click)="showCancelModal=false">
-  <div class="admin-modal" (click)="$event.stopPropagation()">
-    <div class="admin-modal-header">
-      <h3>{{ 'ADMIN.FINANCE.ANNULER_LE_RETRAIT' | translate:{ p0: (selectedWithdrawal?.reference) } }}</h3>
-      <button class="admin-modal-close" (click)="showCancelModal=false"><i class="fas fa-times"></i></button>
-    </div>
-    <div class="admin-modal-body">
-      <label class="admin-form-label">{{ 'ADMIN.FINANCE.RAISON_OPTIONNEL' | translate }}</label>
-      <textarea class="admin-form-control" [(ngModel)]="cancelReason" rows="2"></textarea>
-    </div>
-    <div class="admin-modal-footer">
-      <button class="admin-btn admin-btn-secondary" (click)="showCancelModal=false">{{ 'ADMIN.FINANCE.FERMER' | translate }}</button>
-      <button class="admin-btn admin-btn-warning" (click)="submitCancel()"><i class="fas fa-ban"></i> {{ 'ADMIN.FINANCE.ANNULER_LE_RETRAIT_2' | translate }}</button>
-    </div>
-  </div>
-</div>
-
-<!-- ── Modal Config ── -->
-<div class="admin-modal-overlay" *ngIf="showConfigModal" (click)="showConfigModal=false">
-  <div class="admin-modal" (click)="$event.stopPropagation()">
-    <div class="admin-modal-header">
-      <h3>{{ 'ADMIN.FINANCE.CONFIGURATION_DU_WALLET_PLATEFORME' | translate }}</h3>
-      <button class="admin-modal-close" (click)="showConfigModal=false"><i class="fas fa-times"></i></button>
-    </div>
-    <div class="admin-modal-body">
-      <form [formGroup]="configForm">
-        <div class="admin-form-grid">
-          <div class="admin-form-group">
-            <label class="admin-form-label">{{ 'ADMIN.FINANCE.FRAIS_RETRAIT_UTILISATEURS' | translate }}</label>
-            <input type="number" class="admin-form-control" formControlName="userWithdrawalFeePercent" min="0" max="100">
-            <small class="pf-muted">{{ 'ADMIN.FINANCE.0_POUR_LES_ADMINS_NON' | translate }}</small>
-          </div>
-          <div class="admin-form-group">
-            <label class="admin-form-label">{{ 'ADMIN.FINANCE.MONTANT_MINIMUM_RETRAIT' | translate }}</label>
-            <input type="number" class="admin-form-control" formControlName="minWithdrawalAmount" min="0">
-          </div>
-          <div class="admin-form-group">
-            <label class="admin-form-label">{{ 'ADMIN.FINANCE.MONTANT_MAXIMUM_RETRAIT' | translate }}</label>
-            <input type="number" class="admin-form-control" formControlName="maxWithdrawalAmount" min="1">
-          </div>
-          <div class="admin-form-group">
-            <label class="admin-form-label">{{ 'ADMIN.FINANCE.DEVISE_PAR_DEFAUT' | translate }}</label>
-            <input type="text" class="admin-form-control" formControlName="defaultCurrency">
-          </div>
-          <div class="admin-form-group pf-full-width">
-            <label class="admin-form-label">{{ 'ADMIN.FINANCE.DOUBLE_VALIDATION_OBLIGATOIRE' | translate }}</label>
-            <label class="pf-check"><input type="checkbox" formControlName="requireDualValidation"> {{ 'ADMIN.FINANCE.OUI' | translate }}</label>
-          </div>
-          <div class="admin-form-group pf-full-width">
-            <label class="admin-form-label">{{ 'ADMIN.FINANCE.NOTIFICATIONS_EMAIL' | translate }}</label>
-            <label class="pf-check"><input type="checkbox" formControlName="notifyOnWithdrawal"> {{ 'ADMIN.FINANCE.ACTIVER_LES_NOTIFICATIONS' | translate }}</label>
-          </div>
-          <div class="admin-form-group pf-full-width" *ngIf="configForm.value.notifyOnWithdrawal">
-            <label class="admin-form-label" for="pf-notify-emails">{{ 'ADMIN.FINANCE.NOTIFY_EMAILS' | translate }}</label>
-            <input id="pf-notify-emails" type="text" class="admin-form-control" formControlName="notifyEmails" autocomplete="off">
-            <small class="pf-muted">{{ (configForm.get('notifyEmails')?.invalid ? 'ADMIN.FINANCE.NOTIFY_EMAILS_INVALID' : 'ADMIN.FINANCE.NOTIFY_EMAILS_HELP') | translate }}</small>
-          </div>
-        </div>
-      </form>
-    </div>
-    <div class="admin-modal-footer">
-      <button class="admin-btn admin-btn-secondary" (click)="showConfigModal=false">{{ 'ADMIN.FINANCE.ANNULER' | translate }}</button>
-      <button class="admin-btn admin-btn-primary" (click)="submitConfig()"><i class="fas fa-save"></i> {{ 'ADMIN.FINANCE.SAUVEGARDER' | translate }}</button>
-    </div>
-  </div>
-</div>
+<app-new-withdrawal *ngIf="creating" [available]="balance?.available || 0" [config]="config" (closed)="creating = false" (created)="onCreated()"></app-new-withdrawal>
+<app-withdrawal-decision *ngIf="decision as d" [withdrawal]="d.withdrawal" [action]="d.action" [amount]="money(d.withdrawal.netAmount)"
+  (closed)="decision = null" (done)="onDecided($event)"></app-withdrawal-decision>
+<ng-container *ngIf="config as c">
+  <app-finance-settings *ngIf="editingSettings" [config]="c" (closed)="editingSettings = false" (saved)="onSettingsSaved($event)"></app-finance-settings>
+</ng-container>

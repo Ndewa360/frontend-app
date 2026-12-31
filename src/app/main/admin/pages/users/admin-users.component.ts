@@ -1,15 +1,16 @@
 import { trackByFn } from '../../../../shared/utils/track-by.util';
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, finalize, takeUntil } from 'rxjs/operators';
 import { Store } from '@ngxs/store';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { UserProfileState } from 'src/app/shared/store/user-profile/user-profile.state';
 import { tierLabel } from '../../../../shared/pricing/pricing-grid';
-import { isSuperAdmin } from '../../utils/admin-roles';
+import { AdminAccessService } from '../../services/admin-access.service';
+import { serverMessage } from '../../utils/server-message';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
 import { AdminUsersAction } from '../../store/users/admin-users.actions';
 import { AdminUsersState } from '../../store/users/admin-users.state';
@@ -37,11 +38,11 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
   stats$      = this.store.select(AdminUsersState.selectStats);
   pagination$ = this.store.select(AdminUsersState.selectPagination);
   isLoading$  = this.store.select(AdminUsersState.selectIsLoading);
+  error$      = this.store.select(AdminUsersState.selectError);
 
   // Component state
   selectedUsers: string[] = [];
   isAllSelected  = false;
-  openMenuId: string | null = null;
   showCreateModal = false;
   showEditModal   = false;
   selectedUser: AdminUser | null = null;
@@ -60,11 +61,21 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
   selectedStatus       = '';
   selectedRole         = '';
   selectedVerification = '';
+  selectedSort         = 'createdAt:desc';
   availableRoles: any[] = [];
   viewMode: 'list' | 'grid' = 'grid';
 
   /** Création, suppression et rôles : réservés au super-admin (le serveur refuse sinon). */
   superAdmin = false;
+  canEdit = false;
+  canSeeAgents = false;
+  canSeeRoles = false;
+  /** Compte de la personne connectée : elle ne peut ni le bloquer ni le supprimer. */
+  ownId = '';
+  isSaving = false;
+  pendingBulk: 'activate' | 'deactivate' | 'delete' | null = null;
+  readonly sorts = ['createdAt:desc', 'createdAt:asc', 'name:asc', 'lastLoginAt:desc'];
+  private readonly search$ = new Subject<string>();
 
   userForm: FormGroup;
 
@@ -75,7 +86,9 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
     private languageUrlService: LanguageUrlService,
     private toastr: ToastrService,
     private translate: TranslateService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private cdr: ChangeDetectorRef,
+    private access: AdminAccessService,
   ) {
     this.userForm = this.fb.group({
       name:        ['', [Validators.required, Validators.minLength(2)]],
@@ -84,17 +97,44 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
       phoneNumber: [''],
       status:      ['active'],
       country:     [''],
-      roles:       [[]]
+      sendWelcomeEmail: [true]
     }, {
       // Un compte se crée avec un e-mail ou un numéro de téléphone.
-      validators: (form) => (form.get('email')?.value || form.get('phoneNumber')?.value ? null : { contactRequired: true }),
+      validators: (form) => {
+        if (!form.get('email')?.value && !form.get('phoneNumber')?.value) return { contactRequired: true };
+        // Mot de passe facultatif seulement si la personne reçoit le lien pour choisir le sien.
+        const invited = form.get('email')?.value && form.get('sendWelcomeEmail')?.value;
+        return this.showEditModal || invited || form.get('password')?.value ? null : { passwordRequired: true };
+      },
     });
   }
 
   ngOnInit(): void {
-    this.superAdmin = isSuperAdmin(this.store.selectSnapshot(UserProfileState.selectStateUserProfile));
+    this.superAdmin   = this.access.isSuperAdmin;
+    this.canEdit      = this.access.can('users.update');
+    this.canSeeAgents = this.access.can('agents.view');
+    this.canSeeRoles  = this.access.can('roles.view');
+    this.ownId        = this.store.selectSnapshot(UserProfileState.selectStateUserProfile)?._id || '';
+    this.restoreFilters();
+    this.search$.pipe(debounceTime(350), distinctUntilChanged(), takeUntil(this.destroy$)).subscribe(() => this.applyFilters());
+    this.users$.pipe(takeUntil(this.destroy$)).subscribe((users) => {
+      // La sélection ne garde que les comptes affichés.
+      const shown = new Set((users || []).map((u) => u._id));
+      this.selectedUsers = this.selectedUsers.filter((id) => shown.has(id));
+      this.isAllSelected = shown.size > 0 && this.selectedUsers.length === shown.size;
+    });
     this.loadData();
-    this.loadAvailableRoles();
+    if (this.canSeeRoles) this.loadAvailableRoles();
+  }
+
+  /** Au retour sur la page, les champs montrent les filtres réellement appliqués à la liste. */
+  private restoreFilters(): void {
+    const filters = this.store.selectSnapshot(AdminUsersState.selectFilters);
+    this.searchTerm           = filters.search || '';
+    this.selectedStatus       = filters.status || '';
+    this.selectedRole         = filters.role || '';
+    this.selectedVerification = filters.emailVerified === true ? 'verified' : filters.emailVerified === false ? 'unverified' : '';
+    this.selectedSort         = `${filters.sortBy || 'createdAt'}:${filters.sortOrder || 'desc'}`;
   }
 
   ngOnDestroy(): void {
@@ -114,29 +154,33 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
     this.store.select(AdminRolesState.selectRoles)
       .pipe(takeUntil(this.destroy$))
       .subscribe(roles => {
-        this.availableRoles = (roles || []).map((r: any) => ({ id: r._id, name: r.name }));
+        this.availableRoles = (roles || []).map((r: any) => ({ id: r._id, name: r.name, isDisabled: r.isDisabled }));
+        this.cdr.markForCheck();
       });
   }
 
   // ── Filtres ───────────────────────────────────────────────────────────────
 
+  /** Tous les filtres partent ensemble ; un changement de filtre revient à la première page. */
   applyFilters(): void {
-    const filters: AdminUserFilters = {
-      search:        this.searchTerm       || undefined,
-      status:        this.selectedStatus   || undefined,
-      role:          this.selectedRole     || undefined,
-      // CORRECTION : inclure le filtre vérification
-      emailVerified: this.selectedVerification === 'verified'   ? true
-        : this.selectedVerification === 'unverified' ? false
-          : undefined
-    };
-    this.store.dispatch(new AdminUsersAction.SetFilters(filters));
-    this.store.dispatch(new AdminUsersAction.LoadUsers());
+    const [sortBy, sortOrder] = this.selectedSort.split(':');
+    this.load({
+      search:        this.searchTerm.trim() || undefined,
+      status:        this.selectedStatus    || undefined,
+      role:          this.selectedRole      || undefined,
+      emailVerified: this.selectedVerification === 'verified' ? true : this.selectedVerification === 'unverified' ? false : undefined,
+      sortBy,
+      sortOrder:     sortOrder as 'asc' | 'desc',
+      page:          1,
+    });
   }
 
-  onSearch(event: any): void {
-    this.searchTerm = typeof event === 'string' ? event : (event?.target as HTMLInputElement)?.value || '';
-    this.applyFilters();
+  onSearch(): void {
+    this.search$.next(this.searchTerm);
+  }
+
+  get hasFilters(): boolean {
+    return !!(this.searchTerm || this.selectedStatus || this.selectedRole || this.selectedVerification);
   }
 
   onClearFilters(): void {
@@ -147,30 +191,17 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
-  onFilterChange(filters: AdminUserFilters): void {
-    this.store.dispatch(new AdminUsersAction.SetFilters({ ...filters, page: 1 }));
-    this.store.dispatch(new AdminUsersAction.LoadUsers(filters));
-  }
-
-  onSortChange(sortBy: string, sortOrder: 'asc' | 'desc'): void {
-    const filters: AdminUserFilters = { sortBy, sortOrder };
-    this.store.dispatch(new AdminUsersAction.SetFilters(filters));
-    this.store.dispatch(new AdminUsersAction.LoadUsers(filters));
-  }
-
   onPageChange(page: any): void {
-    if (typeof page === 'number' && page > 0) {
-      const filters = { search: this.searchTerm, status: this.selectedStatus, role: this.selectedRole, page };
-      this.store.dispatch(new AdminUsersAction.SetFilters(filters));
-      this.store.dispatch(new AdminUsersAction.LoadUsers(filters));
-    }
+    if (typeof page === 'number' && page > 0) this.load({ page });
   }
 
   onPageSizeChange(event: any): void {
-    const limit = parseInt(event.target ? event.target.value : event, 10);
-    const filters = { search: this.searchTerm, status: this.selectedStatus, role: this.selectedRole, page: 1, limit };
-    this.store.dispatch(new AdminUsersAction.SetFilters(filters));
-    this.store.dispatch(new AdminUsersAction.LoadUsers(filters));
+    this.load({ page: 1, limit: parseInt(event.target.value, 10) });
+  }
+
+  private load(changes: AdminUserFilters): void {
+    this.store.dispatch(new AdminUsersAction.SetFilters(changes));
+    this.store.dispatch(new AdminUsersAction.LoadUsers());
   }
 
   // ── Sélection ─────────────────────────────────────────────────────────────
@@ -207,54 +238,72 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
   // ── CRUD ──────────────────────────────────────────────────────────────────
 
   onCreateUser(): void {
-    this.userForm.reset({ status: 'active', roles: [] });
-    this.userForm.get('password')?.setValidators([Validators.required, Validators.minLength(8)]);
-    this.userForm.get('password')?.updateValueAndValidity();
     this.showCreateModal = true;
+    this.userForm.reset({ name: '', email: '', password: '', phoneNumber: '', country: '', status: 'active', sendWelcomeEmail: true });
   }
 
   onEditUser(user: AdminUser): void {
-    this.selectedUser = user;
-    this.userForm.patchValue({
+    this.selectedUser  = user;
+    this.showEditModal = true;
+    this.userForm.reset({
       name:        user.name,
-      email:       user.email,
+      email:       user.email || '',
+      password:    '',
       phoneNumber: user.phoneNumber || '',
       status:      user.status || 'active',
       country:     user.country || '',
-      roles:       user.roles?.map((r: any) => r._id) || []
+      sendWelcomeEmail: false,
     });
-    this.userForm.get('password')?.clearValidators();
-    this.userForm.get('password')?.updateValueAndValidity();
-    this.showEditModal = true;
+  }
+
+  /** Numéro d'un compte sans e-mail : identifiant de connexion, changé par un super-admin seulement. */
+  get phoneLocked(): boolean {
+    return this.showEditModal && !this.superAdmin && this.selectedUser?.loginMethod === 'phone';
   }
 
   onSubmitUser(): void {
     if (this.userForm.invalid) { this.userForm.markAllAsTouched(); return; }
-    const data = this.userForm.value;
-
-    if (this.showEditModal && this.selectedUser) {
-      const updateData: any = { status: data.status, country: data.country, phoneNumber: data.phoneNumber };
-      if (data.password) updateData.password = data.password;
-
-      this.store.dispatch(new AdminUsersAction.UpdateUser(this.selectedUser._id, updateData))
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next:  () => { this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_USER_UPDATED')); this.onCloseModal(); },
-          error: (e) => this.toastr.error(this.serverMessage(e) || this.translate.instant('NOTIFICATIONS.ADMIN_UPDATE_ERROR'))
-        });
-    } else {
-      const createData: any = {
-        name: data.name, email: data.email, password: data.password,
-        phoneNumber: data.phoneNumber, status: data.status || 'active',
-        country: data.country, roles: data.roles || []
+    if (this.isSaving) return;
+    const form = this.userForm.value;
+    const editing = this.showEditModal && this.selectedUser;
+    let action: any;
+    if (editing) {
+      // Seuls les champs modifiés partent : un numéro ou un e-mail inchangé n'est pas revérifié.
+      const before: Record<string, string> = {
+        name: editing.name, email: editing.email || '', phoneNumber: editing.phoneNumber || '',
+        status: editing.status || 'active', country: editing.country || '',
       };
-      this.store.dispatch(new AdminUsersAction.CreateUser(createData))
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next:  () => { this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_USER_CREATED')); this.onCloseModal(); },
-          error: (e) => this.toastr.error(this.serverMessage(e) || this.translate.instant('NOTIFICATIONS.ADMIN_CREATE_ERROR'))
-        });
+      const changes: any = {};
+      for (const key of Object.keys(before)) {
+        const value = (form[key] ?? '').toString().trim();
+        if (value !== before[key]) changes[key] = value;
+      }
+      if (!Object.keys(changes).length) { this.onCloseModal(); return; }
+      action = new AdminUsersAction.UpdateUser(editing._id, changes);
+    } else {
+      action = new AdminUsersAction.CreateUser({
+        name: form.name.trim(), email: form.email?.trim() || undefined, password: form.password || undefined,
+        phoneNumber: form.phoneNumber?.trim() || undefined, status: form.status || 'active',
+        country: form.country?.trim() || undefined, sendWelcomeEmail: !!form.email && !!form.sendWelcomeEmail,
+      });
     }
+    this.isSaving = true;
+    this.store.dispatch(action)
+      .pipe(takeUntil(this.destroy$), finalize(() => { this.isSaving = false; this.cdr.markForCheck(); }))
+      .subscribe({
+        next: () => {
+          if (editing) this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_USER_UPDATED'));
+          else this.announceCreation();
+          this.onCloseModal();
+        },
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant(editing ? 'NOTIFICATIONS.ADMIN_UPDATE_ERROR' : 'NOTIFICATIONS.ADMIN_CREATE_ERROR')))
+      });
+  }
+
+  private announceCreation(): void {
+    const sent = this.store.selectSnapshot(AdminUsersState.selectLastEmailSent);
+    if (sent === false) this.toastr.warning(this.translate.instant('ADMIN.USERS.CREATED_EMAIL_FAILED'));
+    else this.toastr.success(this.translate.instant(sent ? 'ADMIN.USERS.CREATED_EMAIL_SENT' : 'NOTIFICATIONS.ADMIN_USER_CREATED'));
   }
 
   onViewUserDetails(user: AdminUser): void {
@@ -283,7 +332,7 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next:  () => { this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_ROLES_UPDATED')); this.onCancelAssignRole(); },
-        error: (e) => this.toastr.error(this.serverMessage(e) || this.translate.instant('NOTIFICATIONS.ADMIN_ASSIGN_ERROR'))
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_ASSIGN_ERROR')))
       });
   }
 
@@ -308,20 +357,13 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next:  () => this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_USER_DELETED')),
-        error: (e) => this.toastr.error(this.serverMessage(e) || this.translate.instant('NOTIFICATIONS.ADMIN_DELETE_ERROR'))
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_DELETE_ERROR')))
       });
   }
 
   cancelDeleteUser(): void {
     this.showDeleteModal = false;
     this.userToDelete = null;
-  }
-
-  onToggleUserStatus(user: AdminUser): void {
-    const newStatus = user.status === 'active' ? 'inactive' : 'active';
-    this.store.dispatch(new AdminUsersAction.UpdateUser(user._id, { status: newStatus }))
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({ error: (e) => this.toastr.error(this.serverMessage(e) || this.translate.instant('COMMON.ERROR')) });
   }
 
   // Ouvre le modal de confirmation reset password (remplace window.confirm)
@@ -338,8 +380,11 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
     this.store.dispatch(new AdminUsersAction.ResetPassword(user._id))
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next:  () => this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_RESET_EMAIL_SENT')),
-        error: (e) => this.toastr.error(this.serverMessage(e) || this.translate.instant('NOTIFICATIONS.ADMIN_RESET_ERROR'))
+        next:  () => {
+          if (this.store.selectSnapshot(AdminUsersState.selectLastEmailSent)) this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_RESET_EMAIL_SENT'));
+          else this.toastr.error(this.translate.instant('ADMIN.USERS.RESET_EMAIL_FAILED'));
+        },
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_RESET_ERROR')))
       });
   }
 
@@ -348,16 +393,29 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
     this.userToResetPwd = null;
   }
 
-  onBulkAction(action: string): void {
+  onBulkAction(action: 'activate' | 'deactivate' | 'delete'): void {
     if (this.selectedUsers.length === 0) {
       this.toastr.warning(this.translate.instant('NOTIFICATIONS.ADMIN_SELECT_AT_LEAST_ONE'));
       return;
     }
+    this.pendingBulk = action;
+  }
+
+  confirmBulk(): void {
+    const action = this.pendingBulk;
+    if (!action) return;
+    this.pendingBulk = null;
     this.store.dispatch(new AdminUsersAction.BulkAction(action, this.selectedUsers))
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next:  () => { this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_BULK_ACTION_SUCCESS')); this.selectedUsers = []; },
-        error: (e) => this.toastr.error(this.serverMessage(e) || this.translate.instant('NOTIFICATIONS.ADMIN_BULK_ACTION_ERROR'))
+        next:  () => {
+          const refused = this.store.selectSnapshot(AdminUsersState.selectLastBulkResult)?.refused || [];
+          if (refused.length) this.toastr.warning(this.translate.instant('ADMIN.USERS.BULK_REFUSED', { count: refused.length, reason: refused[0].reason }));
+          else this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_BULK_ACTION_SUCCESS'));
+          this.selectedUsers = [];
+          this.cdr.markForCheck();
+        },
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_BULK_ACTION_ERROR')))
       });
   }
 
@@ -375,8 +433,6 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
     this.store.dispatch(new AdminUsersAction.RefreshData());
   }
 
-  onToggleFilters(): void {}
-
   onCloseModal(): void {
     this.showCreateModal = false;
     this.showEditModal   = false;
@@ -387,10 +443,6 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
     this.viewMode = this.viewMode === 'list' ? 'grid' : 'list';
   }
 
-  toggleUserMenu(userId: string): void {
-    this.openMenuId = this.openMenuId === userId ? null : userId;
-  }
-
   navigateToAgentValidation(): void {
     const lang = this.languageUrlService.getCurrentLanguage();
     this.router.navigate([`/${lang}/admin/agents`]);
@@ -398,20 +450,9 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
-  getStatusColor(status: string): string {
-    const map: Record<string, string> = {
-      active: 'success', inactive: 'secondary', suspended: 'warning', banned: 'danger', pending: 'info'
-    };
-    return map[status] || 'secondary';
-  }
-
   getStatusLabel(status: string): string {
-    const known = ['active', 'inactive', 'suspended', 'banned', 'pending'];
+    const known = ['active', 'inactive', 'suspended'];
     return known.includes(status) ? this.translate.instant(`ADMIN.USERS.STATUS.${status}`) : (status || '—');
-  }
-
-  getToggleStatusLabel(user: AdminUser): string {
-    return this.translate.instant(user.status === 'active' ? 'ADMIN.USERS.DEACTIVATE' : 'ADMIN.USERS.ACTIVATE');
   }
 
   /** Palier de la grille (Gratuit, Pro 1-4, Gold) de l'abonnement en cours. */
@@ -428,12 +469,6 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
     return `${new Intl.NumberFormat(this.translate.currentLang === 'en' ? 'en-US' : 'fr-FR').format(amount || 0)} FCFA`;
   }
 
-  /** Message d'erreur du serveur (tableau ou texte). */
-  private serverMessage(error: any): string {
-    const message = error?.error?.message;
-    return Array.isArray(message) ? message[0] : message;
-  }
-
   getInitials(name: string): string {
     if (!name) return '?';
     const words = name.trim().split(' ');
@@ -445,14 +480,6 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
     if (!name) return '#6c757d';
     const colors = ['#007bff','#28a745','#dc3545','#ffc107','#17a2b8','#6f42c1','#e83e8c','#fd7e14','#20c997','#6c757d'];
     return colors[name.charCodeAt(0) % colors.length];
-  }
-
-  getShortId(id: string): string { return id?.slice(-8); }
-
-  getPaginationInfo(pagination: any): string {
-    const start = (pagination.page - 1) * pagination.limit + 1;
-    const end   = Math.min(pagination.page * pagination.limit, pagination.total);
-    return this.translate.instant('ADMIN.USERS.RANGE', { start, end, total: pagination.total });
   }
 
   getDisplayRange(pagination: any): { start: number; end: number } {
@@ -482,10 +509,6 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
       pages.push('...'); pages.push(total);
     }
     return pages;
-  }
-
-  shouldShowEmptyState(isLoading: boolean, users: any[]): boolean {
-    return !isLoading && (!users || users.length === 0);
   }
 
   trackByUserId(_: number, user: AdminUser): string { return user._id; }

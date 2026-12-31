@@ -5,20 +5,13 @@ import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 
 // Models
-import { 
-  AdminUserSubscription, 
-  SubscriptionStats, 
-  SubscriptionFilters,
-  SubscriptionAction,
-  BulkSubscriptionAction,
-  CreateSubscriptionDto,
-  UpdateSubscriptionDto,
-  SubscriptionActionResult
-} from '../store/subscriptions/admin-subscriptions.model';
+import { AdminUserSubscription, SubscriptionFilters, SubscriptionStats } from '../store/subscriptions/admin-subscriptions.model';
 
 // Shared Models
 import { ApiResultFormat } from '../../../shared/store/global/api-result-format.model';
+import { silentHttp } from '../../../shared/http/http-error-context';
 import { CsvExport } from '../utils/csv-download';
+import { ReminderChannels } from '../utils/reminder-message';
 
 @Injectable({
   providedIn: 'root'
@@ -32,7 +25,7 @@ export class AdminSubscriptionsService {
    * Obtenir les statistiques des souscriptions
    */
   getSubscriptionsStats(): Observable<SubscriptionStats> {
-    return this.http.get<ApiResultFormat<SubscriptionStats>>(`${this.apiUrl}/stats`).pipe(
+    return this.http.get<ApiResultFormat<SubscriptionStats>>(`${this.apiUrl}/stats`, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -48,7 +41,7 @@ export class AdminSubscriptionsService {
         params = params.set(key, value instanceof Date ? value.toISOString() : value.toString());
       }
     });
-    return this.http.get<any>(`${this.apiUrl}`, { params }).pipe(
+    return this.http.get<any>(`${this.apiUrl}`, { params, context: silentHttp() }).pipe(
       map(response => ({
         subscriptions: response.data || [],
         total: response.meta?.total || 0,
@@ -61,7 +54,7 @@ export class AdminSubscriptionsService {
    * Obtenir une souscription par ID
    */
   getSubscriptionById(subscriptionId: string): Observable<AdminUserSubscription> {
-    return this.http.get<ApiResultFormat<AdminUserSubscription>>(`${this.apiUrl}/${subscriptionId}`).pipe(
+    return this.http.get<ApiResultFormat<AdminUserSubscription>>(`${this.apiUrl}/${subscriptionId}`, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -70,7 +63,7 @@ export class AdminSubscriptionsService {
    * Montant Gold négocié pour ce compte (null pour revenir au prix par défaut)
    */
   setCustomAmount(subscriptionId: string, amount: number | null, reason?: string): Observable<any> {
-    return this.http.patch<ApiResultFormat<any>>(`${this.apiUrl}/${subscriptionId}/custom-amount`, { amount, reason }).pipe(
+    return this.http.patch<ApiResultFormat<any>>(`${this.apiUrl}/${subscriptionId}/custom-amount`, { amount, reason }, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -78,8 +71,8 @@ export class AdminSubscriptionsService {
   /**
    * Suspendre un compte
    */
-  suspendAccount(subscriptionId: string, reason: string): Observable<SubscriptionActionResult> {
-    return this.http.patch<ApiResultFormat<SubscriptionActionResult>>(`${this.apiUrl}/${subscriptionId}/suspend`, { reason }).pipe(
+  suspendAccount(subscriptionId: string, reason: string): Observable<unknown> {
+    return this.http.patch<ApiResultFormat<unknown>>(`${this.apiUrl}/${subscriptionId}/suspend`, { reason }, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -87,8 +80,8 @@ export class AdminSubscriptionsService {
   /**
    * Réactiver un compte
    */
-  reactivateAccount(subscriptionId: string): Observable<SubscriptionActionResult> {
-    return this.http.patch<ApiResultFormat<SubscriptionActionResult>>(`${this.apiUrl}/${subscriptionId}/reactivate`, {}).pipe(
+  reactivateAccount(subscriptionId: string): Observable<unknown> {
+    return this.http.patch<ApiResultFormat<unknown>>(`${this.apiUrl}/${subscriptionId}/reactivate`, {}, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -96,8 +89,8 @@ export class AdminSubscriptionsService {
   /**
    * Envoyer un rappel de paiement
    */
-  sendPaymentReminder(subscriptionId: string): Observable<{ sent: boolean; message: string }> {
-    return this.http.post<ApiResultFormat<{ sent: boolean; message: string }>>(`${this.apiUrl}/${subscriptionId}/payment-reminder`, {}).pipe(
+  sendPaymentReminder(subscriptionId: string): Observable<{ sent: boolean; channels: ReminderChannels }> {
+    return this.http.post<ApiResultFormat<{ sent: boolean; channels: ReminderChannels }>>(`${this.apiUrl}/${subscriptionId}/payment-reminder`, {}, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -105,11 +98,11 @@ export class AdminSubscriptionsService {
   /**
    * Marquer un paiement comme payé
    */
-  markPaymentAsPaid(subscriptionId: string, periodId: string, paymentReference: string): Observable<SubscriptionActionResult> {
-    return this.http.post<ApiResultFormat<SubscriptionActionResult>>(`${this.apiUrl}/${subscriptionId}/mark-paid`, {
+  markPaymentAsPaid(subscriptionId: string, periodId: string, paymentReference: string): Observable<unknown> {
+    return this.http.post<ApiResultFormat<unknown>>(`${this.apiUrl}/${subscriptionId}/mark-paid`, {
       periodId,
       paymentReference
-    }).pipe(
+    }, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -122,7 +115,7 @@ export class AdminSubscriptionsService {
     const body = Object.fromEntries(
       Object.entries(filters || {}).filter(([, v]) => v !== undefined && v !== null && v !== '')
     );
-    return this.http.post<ApiResultFormat<CsvExport>>(`${this.apiUrl}/export`, body).pipe(
+    return this.http.post<ApiResultFormat<CsvExport>>(`${this.apiUrl}/export`, body, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -132,26 +125,26 @@ export class AdminSubscriptionsService {
    */
   getConversionMetrics(timeRange: string = '30d'): Observable<any> {
     const params = new HttpParams().set('timeRange', timeRange);
-    return this.http.get<ApiResultFormat<any>>(`${this.apiUrl}/analytics/conversion-metrics`, { params }).pipe(
+    return this.http.get<ApiResultFormat<any>>(`${this.apiUrl}/analytics/conversion-metrics`, { params, context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
 
   getRevenueTrends(timeRange: string = '30d'): Observable<any> {
     const params = new HttpParams().set('timeRange', timeRange);
-    return this.http.get<ApiResultFormat<any>>(`${this.apiUrl}/analytics/revenue-trends`, { params }).pipe(
+    return this.http.get<ApiResultFormat<any>>(`${this.apiUrl}/analytics/revenue-trends`, { params, context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
 
   getChurnRiskUsers(): Observable<AdminUserSubscription[]> {
-    return this.http.get<ApiResultFormat<AdminUserSubscription[]>>(`${this.apiUrl}/analytics/churn-risk`).pipe(
+    return this.http.get<ApiResultFormat<AdminUserSubscription[]>>(`${this.apiUrl}/analytics/churn-risk`, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
 
   getUpgradeOpportunities(): Observable<AdminUserSubscription[]> {
-    return this.http.get<ApiResultFormat<AdminUserSubscription[]>>(`${this.apiUrl}/analytics/upgrade-opportunities`).pipe(
+    return this.http.get<ApiResultFormat<AdminUserSubscription[]>>(`${this.apiUrl}/analytics/upgrade-opportunities`, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }

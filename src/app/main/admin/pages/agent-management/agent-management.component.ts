@@ -7,6 +7,9 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { FormsModule } from '@angular/forms';
 import { NgIf, NgFor, DatePipe } from '@angular/common';
+import { AdminAccessService } from '../../services/admin-access.service';
+import { serverMessage } from '../../utils/server-message';
+import { silentHttp } from '../../../../shared/http/http-error-context';
 
 type AgentTab = 'ADMIN_REVIEW' | 'APPROVED' | 'REJECTED';
 
@@ -61,6 +64,7 @@ export class AgentManagementComponent implements OnInit {
 
   selectedAgent: AgentApplication | null = null;
   isLoading = false;
+  loadFailed = false;
 
   agentToApprove: AgentApplication | null = null;
   isApproving = false;
@@ -72,8 +76,14 @@ export class AgentManagementComponent implements OnInit {
   constructor(
     private http: HttpClient,
     private toastr: ToastrService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private access: AdminAccessService
   ) {}
+
+  /** Approuver ou refuser (même droit que le serveur). */
+  get canManage(): boolean {
+    return this.access.can('agents.manage');
+  }
 
   ngOnInit(): void {
     this.load();
@@ -81,10 +91,11 @@ export class AgentManagementComponent implements OnInit {
 
   async load(): Promise<void> {
     this.isLoading = true;
+    this.loadFailed = false;
     try {
       let params = new HttpParams().set('status', this.selectedTab).set('page', this.page).set('limit', this.limit);
       if (this.searchTerm.trim()) params = params.set('search', this.searchTerm.trim());
-      const response: any = await firstValueFrom(this.http.get(`${environment.apiUrl}/agents/admin/list`, { params }));
+      const response: any = await firstValueFrom(this.http.get(`${environment.apiUrl}/agents/admin/list`, { params, context: silentHttp() }));
       const data = response?.data || {};
       this.agents = data.data || [];
       this.counts = data.counts || {};
@@ -95,7 +106,9 @@ export class AgentManagementComponent implements OnInit {
       }
     } catch {
       this.agents = [];
-      this.toastr.error(this.translate.instant('ADMIN.AGENTS.LOAD_ERROR'));
+      this.total = 0;
+      this.totalPages = 1;
+      this.loadFailed = true;
     } finally {
       this.isLoading = false;
     }
@@ -152,12 +165,12 @@ export class AgentManagementComponent implements OnInit {
     if (!this.agentToApprove || this.isApproving) return;
     this.isApproving = true;
     try {
-      await firstValueFrom(this.http.patch(`${environment.apiUrl}/agents/${this.agentToApprove.userId._id}/admin-approve`, {}));
+      await firstValueFrom(this.http.patch(`${environment.apiUrl}/agents/${this.agentToApprove.userId._id}/admin-approve`, {}, { context: silentHttp() }));
       this.toastr.success(this.translate.instant('ADMIN.AGENTS.APPROVED_TOAST'));
       this.selectedAgent = null;
       await this.load();
-    } catch {
-      this.toastr.error(this.translate.instant('ADMIN.AGENTS.APPROVE_ERROR'));
+    } catch (error) {
+      this.toastr.error(serverMessage(error, this.translate.instant('ADMIN.AGENTS.APPROVE_ERROR')));
     } finally {
       this.isApproving = false;
       this.agentToApprove = null;
@@ -171,35 +184,28 @@ export class AgentManagementComponent implements OnInit {
   }
 
   async rejectAgent(): Promise<void> {
-    if (!this.selectedAgent || !this.rejectionReason.trim() || this.isRejecting) {
-      this.toastr.warning(this.translate.instant('ADMIN.AGENTS.REJECT_REASON_REQUIRED'));
-      return;
-    }
+    if (!this.selectedAgent || this.rejectionReason.trim().length < 5 || this.isRejecting) return;
     this.isRejecting = true;
     try {
       await firstValueFrom(this.http.patch(`${environment.apiUrl}/agents/${this.selectedAgent.userId._id}/reject`, {
         reason: this.rejectionReason.trim()
-      }));
+      }, { context: silentHttp() }));
       this.toastr.success(this.translate.instant('ADMIN.AGENTS.REJECTED_TOAST'));
-      this.closeRejectModal();
+      this.showRejectModal = false;
+      this.selectedAgent = null;
       await this.load();
-    } catch {
-      this.toastr.error(this.translate.instant('ADMIN.AGENTS.REJECT_ERROR'));
+    } catch (error) {
+      // La fenêtre reste ouverte : le motif saisi n'est pas perdu.
+      this.toastr.error(serverMessage(error, this.translate.instant('ADMIN.AGENTS.REJECT_ERROR')));
     } finally {
       this.isRejecting = false;
     }
   }
 
   closeRejectModal(): void {
-    this.showRejectModal = false;
-    this.selectedAgent = null;
-    this.rejectionReason = '';
+    if (!this.isRejecting) this.showRejectModal = false;
   }
 
   openDocument(url: string): void { window.open(url, '_blank', 'noopener,noreferrer'); }
 
-  async refreshData(): Promise<void> {
-    await this.load();
-    this.toastr.success(this.translate.instant('ADMIN.AGENTS.REFRESHED'));
-  }
 }

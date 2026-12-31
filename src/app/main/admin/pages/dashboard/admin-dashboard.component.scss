@@ -16,44 +16,12 @@ $gray-700: #334155;
 $gray-900: #0f172a;
 
 .admin-dashboard {
-  // Le layout fournit déjà padding:24px via .admin-main-content
-  // On ne remet pas de padding ici pour éviter le double
-
-  // ── Loading ──────────────────────────────────────────────────────────────
-  .admin-dashboard-loading {
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    height: 400px; gap: 16px;
-
-    .admin-spinner {
-      width: 36px; height: 36px;
-      border: 3px solid rgba($primary, 0.15);
-      border-top-color: $primary;
-      border-radius: 50%;
-      animation: dashSpin 0.8s linear infinite;
-    }
-
-    p { color: var(--adm-text-muted); font-size: 0.875rem; }
-  }
-
-  // ── Header ────────────────────────────────────────────────────────────────
-  .admin-dashboard-header {
-    display: flex; justify-content: space-between;
-    align-items: flex-start; margin-bottom: 24px;
-
-    .admin-dashboard-title {
-      h2 { font-size: 1.5rem; font-weight: 700; color: var(--adm-text); margin: 0 0 4px; }
-      .admin-dashboard-subtitle { color: var(--adm-text-muted); font-size: 0.875rem; margin: 0; }
-    }
-
-    .admin-dashboard-actions { display: flex; gap: 8px; }
-  }
-
   // ── Stats grid ────────────────────────────────────────────────────────────
   .admin-stats-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 16px; margin-bottom: 24px;
+    gap: 16px;
+    margin: 0;
 
     .admin-stat-card {
       background: var(--adm-surface); border-radius: 10px; padding: 20px;
@@ -70,39 +38,33 @@ $gray-900: #0f172a;
         font-size: 1.25rem; flex-shrink: 0;
 
         &.users    { background: rgba($info,0.1);    color: $info;    }
-        &.revenue  { background: rgba($primary,0.1); color: $primary; }
+        &.wallet, &.revenue { background: rgba($primary,0.1); color: $primary; }
         &.premium  { background: rgba($warning,0.1); color: $warning; }
         &.geography{ background: rgba($success,0.1); color: $success; }
       }
 
       .admin-stat-content {
-        flex: 1;
-        h3 { font-size: 1.75rem; font-weight: 700; color: var(--adm-text); margin: 0 0 4px; }
+        flex: 1; min-width: 0;
+        h3 { font-size: 1.375rem; overflow-wrap: anywhere; font-weight: 700; color: var(--adm-text); margin: 0 0 4px; }
         p  { color: var(--adm-text-muted); font-size: 0.8rem; margin: 0 0 6px; }
 
         .admin-stat-change {
           font-size: 0.75rem; font-weight: 600;
-          padding: 2px 8px; border-radius: 4px;
-          &.positive { background: rgba($success,0.1); color: $success; }
-          &.warning  { background: rgba($warning,0.1); color: darken($warning, 15%); }
+          border-radius: 4px;
+          &.positive, &.warning { padding: 2px 8px; }
+          &.positive { background: rgba($success,0.1); color: var(--adm-success); }
+          &.warning  { background: rgba($warning,0.1); color: var(--adm-warning); }
         }
       }
     }
   }
 
-  // ── Bottom sections ───────────────────────────────────────────────────────
-  .admin-bottom-section {
-    margin-bottom: 24px;
-
-    .admin-bottom-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
-      @media (max-width: 900px) { grid-template-columns: 1fr; }
-    }
+  .admin-bottom-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; align-items: start;
   }
 
   // ── Cards ─────────────────────────────────────────────────────────────────
-  .admin-health-card,
-  .admin-activities-card {
+  .admin-health-card {
     background: var(--adm-surface); border-radius: 10px;
     box-shadow: 0 1px 4px rgba(0,0,0,0.08);
     border: 1px solid var(--adm-border); overflow: hidden;
@@ -112,18 +74,11 @@ $gray-900: #0f172a;
       padding: 16px 20px; border-bottom: 1px solid var(--adm-border);
       background: var(--adm-bg);
 
-      h3 { font-size: 0.9375rem; font-weight: 600; color: var(--adm-text); margin: 0; }
-
-      .admin-health-status {
-        padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;
-        &.healthy { background: rgba($success,0.1); color: darken($success,10%); }
-        &.warning { background: rgba($warning,0.1); color: darken($warning,20%); }
-        &.critical{ background: rgba($danger,0.1);  color: $danger; }
-      }
+      i { margin-right: 6px; color: var(--adm-primary); }
+      h2 { font-size: 0.9375rem; font-weight: 600; color: var(--adm-text); margin: 0; }
     }
 
-    .admin-health-content,
-    .admin-activities-content {
+    .admin-health-content {
       padding: 16px 20px; max-height: 360px; overflow-y: auto;
     }
   }
@@ -139,9 +94,9 @@ $gray-900: #0f172a;
     .admin-service-status {
       font-weight: 600; color: var(--adm-text);
       padding: 2px 8px; border-radius: 4px; font-size: 0.78rem;
-      &.up       { background: rgba($success,0.1); color: darken($success,10%); }
-      &.down     { background: rgba($danger,0.1);  color: $danger; }
-      &.degraded { background: rgba($warning,0.1); color: darken($warning,20%); }
+      &.up       { background: rgba($success,0.1); color: var(--adm-success); }
+      &.down     { background: rgba($danger,0.1);  color: var(--adm-danger); }
+      &.degraded { background: rgba($warning,0.1); color: var(--adm-warning); }
     }
   }
 
@@ -155,14 +110,8 @@ $gray-900: #0f172a;
       width: 32px; height: 32px; border-radius: 8px;
       display: flex; align-items: center; justify-content: center;
       font-size: 0.875rem; flex-shrink: 0;
-
-      &.user    { background: rgba($info,0.1);    color: $info;    }
-      &.property{ background: rgba($success,0.1); color: $success; }
-      &.payment { background: rgba($primary,0.1); color: $primary; }
-      &.system  { background: rgba($gray-500,0.1);color: var(--adm-text-muted);}
-      &.INFO    { background: rgba($info,0.1);    color: $info;    }
-      &.ERROR   { background: rgba($danger,0.1);  color: $danger;  }
-      &.WARNING { background: rgba($warning,0.1); color: darken($warning,15%); }
+      background: var(--adm-success-soft); color: var(--adm-success);
+      &.is-error { background: var(--adm-danger-soft); color: var(--adm-danger); }
     }
 
     .admin-activity-content {
@@ -212,7 +161,7 @@ $gray-900: #0f172a;
 
   // ── Quick actions ─────────────────────────────────────────────────────────
   .admin-quick-actions {
-    h3 { font-size: 1.125rem; font-weight: 600; color: var(--adm-text); margin: 0 0 16px; }
+    h2 { font-size: 1.125rem; font-weight: 600; color: var(--adm-text); margin: 0 0 16px; }
 
     .admin-actions-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
@@ -222,7 +171,7 @@ $gray-900: #0f172a;
         padding: 14px 18px; background: var(--adm-surface);
         border: 1px solid var(--adm-border); border-radius: 8px;
         color: var(--adm-text-2); font-size: 0.875rem; font-weight: 500;
-        cursor: pointer; transition: all 0.15s;
+        cursor: pointer; transition: all 0.15s; text-decoration: none;
 
         i { color: $primary; font-size: 1rem; }
 
@@ -235,65 +184,18 @@ $gray-900: #0f172a;
     }
   }
 
-  // ── Buttons ───────────────────────────────────────────────────────────────
-  .admin-btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 8px 16px; border-radius: 6px; border: none;
-    font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: all 0.15s;
-
-    &.admin-btn-secondary {
-      background: var(--adm-surface); color: var(--adm-text-2);
-      border: 1px solid var(--adm-border);
-      &:hover { background: var(--adm-bg); border-color: $primary; color: $primary-dark; }
-    }
-
-    &.admin-btn-ghost {
-      background: transparent; color: $primary; border: none;
-      font-size: 0.8rem;
-      &:hover { background: $primary-light; }
-    }
-
-    &.admin-btn-sm { padding: 5px 10px; font-size: 0.8rem; }
-  }
-
-  // ── Empty state ───────────────────────────────────────────────────────────
-  .admin-empty-state {
-    display: flex; flex-direction: column; align-items: center;
-    justify-content: center; padding: 32px; text-align: center;
-    i { font-size: 2rem; color: $gray-200; margin-bottom: 8px; }
-    p { color: var(--adm-text-faint); font-size: 0.875rem; margin: 0; }
-  }
 }
 
-@keyframes dashSpin { to { transform: rotate(360deg); } }
-
-// Responsive
-@media (max-width: 768px) {
-  .admin-dashboard {
-    .admin-stats-grid { grid-template-columns: 1fr 1fr; }
-    .admin-bottom-section .admin-bottom-grid { grid-template-columns: 1fr; }
-    .admin-quick-actions .admin-actions-grid { grid-template-columns: 1fr 1fr; }
-  }
-}
+.dash-chart-bars { overflow-x: auto; }
 
 @media (max-width: 480px) {
-  .admin-dashboard {
-    .admin-stats-grid { grid-template-columns: 1fr; }
-    .admin-quick-actions .admin-actions-grid { grid-template-columns: 1fr; }
-  }
+  .admin-dashboard .admin-stats-grid { grid-template-columns: 1fr; }
 }
 
 // Cartes de chiffres cliquables (mènent au détail).
-button.admin-stat-card {
-  width: 100%;
-  font: inherit;
+a.admin-stat-card {
   color: inherit;
-  text-align: left;
-  cursor: pointer;
-  &:hover { border-color: var(--adm-primary); }
+  text-decoration: none;
+  &[href]:hover { border-color: var(--adm-primary); }
   &:focus-visible { outline: 2px solid var(--adm-primary); outline-offset: 2px; }
 }
-
-.admin-card-icon { margin-right: 8px; color: var(--adm-primary); }
-
-.admin-empty-text { padding: 1rem; color: var(--adm-text-faint); text-align: center; }

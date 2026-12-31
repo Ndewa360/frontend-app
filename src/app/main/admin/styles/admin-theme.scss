@@ -209,7 +209,8 @@ html.app-theme--dark {
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-    h2 { margin: 0; font-size: 24px; font-weight: 700; i { color: var(--adm-primary); margin-right: 6px; } }
+    margin: 0;
+    h1, h2 { margin: 0; color: var(--adm-text); font-size: 24px; line-height: 1.25; font-weight: 700; i { color: var(--adm-primary); margin-right: 6px; } }
     p { margin: 4px 0 0; color: var(--adm-text-muted); }
   }
 
@@ -264,7 +265,7 @@ html.app-theme--dark {
   border-collapse: collapse;
   font-size: 14px;
 
-  th, td { padding: 10px 12px; border-bottom: 1px solid var(--adm-border); text-align: left; vertical-align: top; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--adm-border); text-align: left; vertical-align: middle; }
   th { color: var(--adm-text-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
   .is-open td { background: var(--adm-surface-2); }
 
@@ -284,6 +285,15 @@ html.app-theme--dark {
 }
 
 .adm-muted { color: var(--adm-text-muted); font-size: 12px; }
+.admin-main .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .adm-nowrap { white-space: nowrap; }
 
 .adm-detail {
@@ -307,6 +317,173 @@ html.app-theme--dark {
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+// Bouton réduit à une icône (toujours avec un aria-label).
+.adm-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--adm-text-muted);
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--adm-surface-2); color: var(--adm-text); }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+  &:focus-visible { outline: 2px solid var(--adm-primary); outline-offset: 1px; }
+  &--danger:hover:not(:disabled) { background: var(--adm-danger-soft); color: var(--adm-danger); }
+}
+
+// Onglets.
+.adm-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--adm-border);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--adm-text-muted);
+    font: inherit;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover { color: var(--adm-text); }
+    &[aria-selected='true'] { border-bottom-color: var(--adm-primary); color: var(--adm-text); }
+    &:focus-visible { outline: 2px solid var(--adm-primary); outline-offset: -2px; }
+  }
+}
+
+// Message dans une page ou une fenêtre.
+.adm-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--adm-info-soft);
+  color: var(--adm-text);
+  font-size: 14px;
+
+  > i { color: var(--adm-info); }
+  > span { flex: 1 1 200px; }
+  &--warning { background: var(--adm-warning-soft); > i { color: var(--adm-warning); } }
+  &--danger { background: var(--adm-danger-soft); > i { color: var(--adm-danger); } }
+}
+
+// Champs de formulaire en colonnes.
+.adm-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px 16px;
+}
+.adm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  color: var(--adm-text-2);
+  font-size: 13px;
+  font-weight: 500;
+
+  &--full { grid-column: 1 / -1; }
+  input:not([type='checkbox']), select, textarea {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--adm-border-strong);
+    border-radius: 8px;
+    background: var(--adm-surface);
+    color: var(--adm-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 400;
+
+    &:focus-visible { outline: 2px solid var(--adm-primary); outline-offset: 0; }
+    &:disabled { background: var(--adm-surface-2); color: var(--adm-text-muted); }
+    &.ng-invalid.ng-touched { border-color: var(--adm-danger); }
+  }
+  small { color: var(--adm-text-muted); font-weight: 400; }
+  &__error { color: var(--adm-danger) !important; }
+}
+.adm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--adm-text);
+  font-size: 14px;
+  cursor: pointer;
+
+  input { width: 18px; height: 18px; margin: 1px 0 0; flex: 0 0 auto; accent-color: var(--adm-primary); }
+  small { display: block; color: var(--adm-text-muted); }
+}
+
+// Fenêtre (components/admin-dialog).
+.adm-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--adm-overlay);
+}
+.adm-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 620px;
+  max-height: calc(100vh - 32px);
+  border-radius: 12px;
+  background: var(--adm-surface);
+  color: var(--adm-text);
+  box-shadow: var(--adm-shadow-lg);
+
+  &--wide { max-width: 860px; }
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px 12px;
+    h3 { margin: 0; font-size: 18px; font-weight: 600; }
+    p { margin: 4px 0 0; color: var(--adm-text-muted); font-size: 13px; }
+  }
+  &__body { flex: 1 1 auto; min-height: 0; padding: 4px 20px 16px; overflow-y: auto; }
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--adm-border);
+    [dialogFooter] { display: contents; }
+  }
+}
+@media (max-width: 640px) {
+  .adm-dialog-overlay { padding: 0; }
+  .adm-dialog { max-width: 100%; height: 100%; max-height: 100%; border-radius: 0; }
+}
+
+// Pages dont le contenu n'est pas dans `adm-page` : même espace sous l'en-tête.
+:where(.admin-users-container, .admin-payments, .admin-roles, .adm-settings) > .adm-page__header { margin-bottom: 24px; }
+:where(.admin-users-container, .admin-payments, .admin-roles) .admin-header-actions,
+:where(.admin-roles) .admin-roles-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 // ── Téléphone : toutes les pages de l'admin ────────────────────────────────
 @media (max-width: 768px) {

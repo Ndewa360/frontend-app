@@ -13,18 +13,18 @@
       <span class="admin-badge" [ngClass]="getPlanClass(subscription.plan)">{{ getPlanLabel(subscription.plan) }}</span>
       <span class="admin-badge" [ngClass]="getStatusClass(subscription.accountStatus)">{{ getStatusLabel(subscription.accountStatus) }}</span>
     </div>
-    <button class="sub-modal__close" (click)="close()">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <button type="button" class="sub-modal__close" (click)="close()" [attr.aria-label]="'ADMIN.COMMON.CLOSE' | translate">
+      <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
       </svg>
     </button>
   </div>
 
   <!-- Tabs -->
-  <div class="sub-modal__tabs">
-    <button [class.active]="activeTab === 'overview'" (click)="setTab('overview')">{{ 'ADMIN.SUB_MODAL.VUE_D_ENSEMBLE' | translate }}</button>
-    <button [class.active]="activeTab === 'periods'" (click)="setTab('periods')">{{ 'ADMIN.SUB_MODAL.PERIODES' | translate }}</button>
-    <button [class.active]="activeTab === 'actions'" (click)="setTab('actions')">{{ 'ADMIN.SUB_MODAL.ACTIONS' | translate }}</button>
+  <div class="sub-modal__tabs" role="tablist">
+    <button type="button" role="tab" [class.active]="activeTab === 'overview'" [attr.aria-selected]="activeTab === 'overview'" (click)="setTab('overview')">{{ 'ADMIN.SUB_MODAL.VUE_D_ENSEMBLE' | translate }}</button>
+    <button type="button" role="tab" [class.active]="activeTab === 'periods'" [attr.aria-selected]="activeTab === 'periods'" (click)="setTab('periods')">{{ 'ADMIN.SUB_MODAL.PERIODES' | translate }}</button>
+    <button type="button" role="tab" *ngIf="canManage" [class.active]="activeTab === 'actions'" [attr.aria-selected]="activeTab === 'actions'" (click)="setTab('actions')">{{ 'ADMIN.SUB_MODAL.ACTIONS' | translate }}</button>
   </div>
 
   <!-- Body -->
@@ -78,9 +78,14 @@
 
     <!-- Périodes -->
     <ng-container *ngIf="activeTab === 'periods'">
-      <div *ngIf="!subscription.periods || subscription.periods.length === 0" class="sub-modal__empty">{{ 'ADMIN.SUB_MODAL.AUCUNE_PERIODE_DE_FACTURATION' | translate }}</div>
-      <div *ngIf="subscription.periods?.length > 0" class="sub-modal__periods-list">
-        <div *ngFor="let period of subscription.periods trackBy: trackByFn" class="sub-modal__period-item">
+      <div *ngIf="periodsState === 'loading'" class="sub-modal__empty">{{ 'ADMIN.COMMON.LOADING' | translate }}</div>
+      <div *ngIf="periodsState === 'error'" class="adm-notice adm-notice--danger" role="alert">
+        <span>{{ 'ADMIN.SUB_MODAL.PERIODS_ERROR' | translate }}</span>
+        <button type="button" class="adm-btn adm-btn--sm" (click)="loadPeriods()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
+      </div>
+      <div *ngIf="periodsState === 'ready' && !periods.length" class="sub-modal__empty">{{ 'ADMIN.SUB_MODAL.AUCUNE_PERIODE_DE_FACTURATION' | translate }}</div>
+      <div *ngIf="periodsState === 'ready' && periods.length" class="sub-modal__periods-list">
+        <div *ngFor="let period of periods; trackBy: trackByFn" class="sub-modal__period-item">
           <div class="sub-modal__period-dates">
             <span>{{ formatDate(period.startedAt) }}</span>
             <span>→</span>
@@ -94,21 +99,21 @@
     </ng-container>
 
     <!-- Actions -->
-    <ng-container *ngIf="activeTab === 'actions'">
+    <ng-container *ngIf="activeTab === 'actions' && canManage">
       <div *ngIf="showReasonInput" class="sub-modal__reason-form">
         <ng-container *ngIf="pendingAction === 'custom-amount'">
-          <label>{{ 'ADMIN.SUB_MODAL.MONTANT_MENSUEL_GOLD_FCFA' | translate }}</label>
-          <input type="number" min="0" step="500" [(ngModel)]="customAmount" class="sub-modal__textarea"
+          <label for="sub-amount">{{ 'ADMIN.SUB_MODAL.MONTANT_MENSUEL_GOLD_FCFA' | translate }}</label>
+          <input id="sub-amount" type="number" min="0" step="500" [(ngModel)]="customAmount" class="sub-modal__textarea"
                  [placeholder]="'ADMIN.SUB_MODAL.VIDE_PRIX_PAR_DEFAUT_20' | translate" />
           <small class="sub-modal__hint">{{ 'ADMIN.SUB_MODAL.S_APPLIQUE_UNIQUEMENT_A_CE' | translate }}</small>
         </ng-container>
         <p *ngIf="pendingAction === 'suspend'" class="sub-modal__hint">{{ 'ADMIN.SUB_MODAL.LE_COMPTE_SERA_BLOQUE_PLUS' | translate }}</p>
-        <label>{{ pendingAction === 'custom-amount' ? ('ADMIN.SUB_MODAL.MOTIF_OPTIONNEL' | translate) : ('ADMIN.SUB_MODAL.MOTIF_DU_BLOCAGE_10_CARACTERES' | translate) }}</label>
-        <textarea [(ngModel)]="actionReason" rows="3" class="sub-modal__textarea"
+        <label for="sub-reason">{{ pendingAction === 'custom-amount' ? ('ADMIN.SUB_MODAL.MOTIF_OPTIONNEL' | translate) : ('ADMIN.SUB_MODAL.MOTIF_DU_BLOCAGE_10_CARACTERES' | translate) }}</label>
+        <textarea id="sub-reason" [(ngModel)]="actionReason" rows="3" class="sub-modal__textarea"
                   [placeholder]="pendingAction === 'custom-amount' ? ('ADMIN.SUB_MODAL.EX_ACCORD_COMMERCIAL_DU' | translate) : ('ADMIN.SUB_MODAL.EX_FACTURES_IMPAYEES' | translate)"></textarea>
         <div class="sub-modal__reason-actions">
-          <button class="admin-btn admin-btn--secondary" (click)="cancelAction()" [disabled]="savingAmount">{{ 'ADMIN.SUB_MODAL.ANNULER' | translate }}</button>
-          <button class="admin-btn admin-btn--primary" (click)="confirmAction()" [disabled]="savingAmount">{{ 'ADMIN.SUB_MODAL.CONFIRMER' | translate }}</button>
+          <button class="adm-btn" (click)="cancelAction()" [disabled]="savingAmount">{{ 'ADMIN.SUB_MODAL.ANNULER' | translate }}</button>
+          <button class="adm-btn adm-btn--primary" (click)="confirmAction()" [disabled]="savingAmount">{{ 'ADMIN.SUB_MODAL.CONFIRMER' | translate }}</button>
         </div>
       </div>
 
@@ -136,7 +141,7 @@
 
   <!-- Footer -->
   <div class="sub-modal__footer">
-    <button class="admin-btn admin-btn--secondary" (click)="close()">{{ 'ADMIN.SUB_MODAL.FERMER' | translate }}</button>
+    <button class="adm-btn" (click)="close()">{{ 'ADMIN.SUB_MODAL.FERMER' | translate }}</button>
   </div>
 
 </div>

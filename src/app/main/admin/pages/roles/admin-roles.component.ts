@@ -1,9 +1,9 @@
-import { UserProfileState } from '../../../../shared/store/user-profile/user-profile.state';
-import { isSuperAdmin } from '../../utils/admin-roles';
+import { AdminAccessService } from '../../services/admin-access.service';
+import { serverMessage } from '../../utils/server-message';
 import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Subject, firstValueFrom } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { finalize, takeUntil } from 'rxjs/operators';
 import { Store } from '@ngxs/store';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService, TranslateModule } from '@ngx-translate/core';
@@ -13,15 +13,18 @@ import { AdminRolesAction } from '../../store/roles/admin-roles.actions';
 import { AdminRolesState } from '../../store/roles/admin-roles.state';
 import { AdminRole, AdminPermission, MatrixPermission, PermissionsMatrix } from '../../store/roles/admin-roles.model';
 import { SelectModule } from 'carbon-components-angular';
-import { NgIf, NgFor, AsyncPipe, DecimalPipe, TitleCasePipe } from '@angular/common';
+import { NgIf, NgFor, AsyncPipe, DecimalPipe } from '@angular/common';
 import { ConfirmDeleteComponent } from 'src/app/shared/components/confirm-delete/confirm-delete.component';
+
+/** Même règle que le serveur. */
+const ROLE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
 
 @Component({
   selector: 'app-admin-roles',
   templateUrl: './admin-roles.component.html',
   styleUrls: ['./admin-roles.component.scss'],
   standalone: true,
-  imports: [TranslateModule, NgIf, FormsModule, SelectModule, NgFor, ReactiveFormsModule, AsyncPipe, DecimalPipe, TitleCasePipe, ConfirmDeleteComponent]
+  imports: [TranslateModule, NgIf, FormsModule, SelectModule, NgFor, ReactiveFormsModule, AsyncPipe, DecimalPipe, ConfirmDeleteComponent]
 })
 export class AdminRolesComponent implements OnInit, OnDestroy {
   /** Modifier les rôles et permissions : réservé au super-admin (le serveur refuse sinon). */
@@ -34,9 +37,10 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
   isLoading$   = this.store.select(AdminRolesState.selectIsLoading);
 
   filteredPermissions: AdminPermission[] = [];
-  totalPermissionsCount  = 0;
-  systemPermissionsCount = 0;
-  customPermissionsCount = 0;
+  /** Permissions attribuables, groupées par module (formulaire d'un rôle). */
+  assignableGroups: { name: string; permissions: AdminPermission[] }[] = [];
+  formPermissions = new Set<string>();
+  loadFailed = false;
 
   matrix$ = this.store.select(AdminRolesState.selectPermissionsMatrix);
 
@@ -79,11 +83,12 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private adminRolesService: AdminRolesService,
     private toastr: ToastrService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private access: AdminAccessService,
   ) {}
 
   ngOnInit(): void {
-    this.superAdmin = isSuperAdmin(this.store.selectSnapshot(UserProfileState.selectStateUserProfile));
+    this.superAdmin = this.access.isSuperAdmin;
     this.initRoleForm();
     this.loadData();
     // Réactivité de l'onglet permissions via observable
@@ -91,7 +96,8 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(permissions => {
         this._allPermissions = permissions || [];
-        this._recomputePermissions();
+        this.assignableGroups = this.group(this._allPermissions.filter((p) => !p.reserved));
+        this.recomputePermissions();
       });
   }
 
@@ -108,12 +114,13 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
   }
 
   private loadData(): void {
+    this.loadFailed = false;
     this.store.dispatch([
       new AdminRolesAction.LoadRoles(),
       new AdminRolesAction.LoadPermissions(),
       new AdminRolesAction.LoadRoleStats(),
       new AdminRolesAction.LoadPermissionsMatrix()
-    ]);
+    ]).pipe(takeUntil(this.destroy$)).subscribe({ error: () => (this.loadFailed = true) });
   }
 
   onTabChange(tab: string): void {
@@ -128,45 +135,52 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
 
   private initRoleForm(): void {
     this.roleForm = this.fb.group({
-      name:        ['', [Validators.required, Validators.pattern(/^[a-z0-9_-]+$/)]],
+      name:        ['', [Validators.required, Validators.minLength(2), Validators.pattern(ROLE_NAME)]],
       description: [''],
       color:       ['#6c757d'],
-      level:       [null]
     });
   }
 
   onCreateRole(): void {
-    this.roleForm.reset({ color: '#6c757d', level: null });
+    this.roleForm.reset({ name: '', description: '', color: '#6c757d' });
+    this.formPermissions = new Set();
     this.showCreateModal = true;
   }
 
   onEditRole(role: AdminRole): void {
     this.openMenuId  = null;
     this.selectedRole = role;
-    this.roleForm.patchValue({
-      name:        role.name,
-      description: role.description || '',
-      color:       role.color || '#6c757d',
-      level:       role.level ?? null
-    });
+    this.roleForm.reset({ name: role.name, description: role.description || '', color: role.color || '#6c757d' });
+    this.formPermissions = new Set(role.permissions.map((p) => p._id));
     this.showEditModal = true;
+  }
+
+  onFormPermission(id: string, event: Event): void {
+    if ((event.target as HTMLInputElement).checked) this.formPermissions.add(id);
+    else this.formPermissions.delete(id);
   }
 
   onSubmitRole(): void {
     if (this.roleForm.invalid) { this.roleForm.markAllAsTouched(); return; }
-    const data = this.roleForm.value;
-    const action$ = this.showEditModal && this.selectedRole
-      ? this.store.dispatch(new AdminRolesAction.UpdateRole(this.selectedRole._id, data))
-      : this.store.dispatch(new AdminRolesAction.CreateRole(data));
+    if (this.isSaving) return;
+    const editing = this.showEditModal ? this.selectedRole : null;
+    const data = { ...this.roleForm.value, permissions: [...this.formPermissions] };
+    this.isSaving = true;
+    this.store.dispatch(editing ? new AdminRolesAction.UpdateRole(editing._id, data) : new AdminRolesAction.CreateRole(data))
+      .pipe(takeUntil(this.destroy$), finalize(() => (this.isSaving = false)))
+      .subscribe({
+        next: () => {
+          this.toastr.success(this.translate.instant(editing ? 'NOTIFICATIONS.ADMIN_ROLE_UPDATED' : 'NOTIFICATIONS.ADMIN_ROLE_CREATED'));
+          this.onCloseModal();
+          this.refreshFigures();
+        },
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('COMMON.ERROR')))
+      });
+  }
 
-    action$.pipe(takeUntil(this.destroy$)).subscribe({
-      next:  () => {
-        this.toastr.success(this.showEditModal ? this.translate.instant('NOTIFICATIONS.ADMIN_ROLE_UPDATED') : this.translate.instant('NOTIFICATIONS.ADMIN_ROLE_CREATED'));
-        this.onCloseModal();
-        this.store.dispatch(new AdminRolesAction.LoadRoleStats());
-      },
-      error: (e) => this.toastr.error(e?.error?.message || this.translate.instant('COMMON.ERROR'))
-    });
+  /** Chiffres et matrice suivent chaque changement de rôle. */
+  private refreshFigures(): void {
+    this.store.dispatch([new AdminRolesAction.LoadRoleStats(), new AdminRolesAction.LoadPermissionsMatrix()]);
   }
 
   onCloseModal(): void {
@@ -179,7 +193,6 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
 
   onDeleteRole(role: AdminRole): void {
     this.openMenuId = null;
-    if (role.isSystemRole) { this.toastr.warning(this.translate.instant('NOTIFICATIONS.ADMIN_CANNOT_DELETE_SYSTEM_ROLE')); return; }
     this.roleToAction = role;
     this.showDeleteRoleModal = true;
   }
@@ -189,8 +202,8 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
     this.store.dispatch(new AdminRolesAction.DeleteRole(this.roleToAction._id))
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next:  () => { this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_ROLE_DELETED')); this.store.dispatch(new AdminRolesAction.LoadRoleStats()); },
-        error: (e) => this.toastr.error(e?.error?.message || this.translate.instant('NOTIFICATIONS.ADMIN_DELETE_ERROR'))
+        next:  () => { this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_ROLE_DELETED')); this.refreshFigures(); },
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_DELETE_ERROR')))
       });
     this.showDeleteRoleModal = false;
     this.roleToAction = null;
@@ -198,7 +211,6 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
 
   onToggleRoleStatus(role: AdminRole): void {
     this.openMenuId = null;
-    if (role.isSystemRole) { this.toastr.warning(this.translate.instant('NOTIFICATIONS.ADMIN_CANNOT_MODIFY_SYSTEM_ROLE')); return; }
     this.roleToAction = role;
     this.showToggleStatusModal = true;
   }
@@ -208,8 +220,8 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
     this.store.dispatch(new AdminRolesAction.UpdateRole(this.roleToAction._id, { isDisabled: !this.roleToAction.isDisabled }))
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next:  () => { this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_STATUS_UPDATED')); },
-        error: (e) => this.toastr.error(e?.error?.message || this.translate.instant('COMMON.ERROR'))
+        next:  () => { this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_STATUS_UPDATED')); this.refreshFigures(); },
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('COMMON.ERROR')))
       });
     this.showToggleStatusModal = false;
     this.roleToAction = null;
@@ -217,24 +229,27 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
 
   onDuplicateRole(role: AdminRole): void {
     this.openMenuId = null;
-    if (role.isSystemRole) { this.toastr.warning(this.translate.instant('NOTIFICATIONS.ADMIN_CANNOT_DUPLICATE_SYSTEM_ROLE')); return; }
     this.roleToAction = role;
     this.duplicateRoleName = `${role.name}_copy`;
     this.showDuplicateRoleModal = true;
   }
 
+  get duplicateNameValid(): boolean {
+    return this.duplicateRoleName.length >= 2 && ROLE_NAME.test(this.duplicateRoleName);
+  }
+
   confirmDuplicateRole(): void {
-    if (!this.roleToAction || !this.duplicateRoleName.trim()) return;
+    if (!this.roleToAction || !this.duplicateNameValid) return;
     this.adminRolesService.duplicateRole(this.roleToAction._id, this.duplicateRoleName)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next:  (role) => {
           const state = this.store.selectSnapshot(AdminRolesState.selectRoles);
           this.store.dispatch(new AdminRolesAction.LoadRolesSuccess([role, ...state]));
-          this.store.dispatch(new AdminRolesAction.LoadRoleStats());
+          this.refreshFigures();
           this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_ROLE_DUPLICATED'));
         },
-        error: () => this.toastr.error(this.translate.instant('NOTIFICATIONS.ADMIN_DUPLICATE_ERROR'))
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_DUPLICATE_ERROR')))
       });
     this.showDuplicateRoleModal = false;
     this.roleToAction = null;
@@ -248,7 +263,7 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
   }
 
   onRefreshData(): void {
-    this.store.dispatch(new AdminRolesAction.RefreshData());
+    this.loadData();
   }
 
   // ==================== ROLES FILTERS ====================
@@ -275,7 +290,6 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
 
   // ==================== HELPERS ====================
 
-  getStatusLabel(isDisabled: boolean): string { return isDisabled ? 'Inactif' : 'Actif'; }
   trackByRoleId(_i: number, r: { _id: string }): string { return r._id; }
   trackByPermissionId(_i: number, p: AdminPermission): string { return p._id; }
   trackByPermId(_i: number, p: MatrixPermission): string { return p._id; }
@@ -336,7 +350,7 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
       if (!changed) continue;
 
       const permIds = matrix.permissions
-        .filter(p => local[p._id])
+        .filter(p => local[p._id] && !p.reserved)
         .map(p => p._id);
 
       saves.push(
@@ -350,12 +364,13 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
       await Promise.all(saves);
       // Recharger la matrice depuis le serveur
       await firstValueFrom(this.store.dispatch(new AdminRolesAction.LoadPermissionsMatrix()));
+      this.store.dispatch([new AdminRolesAction.LoadRoles(), new AdminRolesAction.LoadRoleStats()]);
       this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_PERMISSIONS_SAVED'));
       this.localMatrix = null;
       this.matrixDirty = false;
       this.isEditMode  = false;
-    } catch {
-      this.toastr.error(this.translate.instant('NOTIFICATIONS.ADMIN_SAVE_ERROR'));
+    } catch (e) {
+      this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_SAVE_ERROR')));
     } finally {
       this.isSaving = false;
     }
@@ -385,74 +400,54 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
     if (this.permissionSearchTerm) {
       const t = this.permissionSearchTerm.toLowerCase();
       filtered = filtered.filter(p =>
-        (p.displayName && p.displayName.toLowerCase().includes(t)) ||
-        (p.code && p.code.toLowerCase().includes(t)) ||
-        p.module.toLowerCase().includes(t)
+        `${this.permLabel(p)} ${this.permHelp(p)} ${p.name} ${this.moduleLabel(p.module)}`.toLowerCase().includes(t)
       );
     }
     return filtered;
   }
 
   getGroupedPermissions(permissions: MatrixPermission[]): { name: string; permissions: MatrixPermission[] }[] {
-    const grouped = permissions.reduce((acc, p) => {
-      if (!acc[p.module]) acc[p.module] = [];
-      acc[p.module].push(p);
-      return acc;
-    }, {} as { [m: string]: MatrixPermission[] });
-    return Object.keys(grouped).sort().map(m => ({
-      name: m,
-      permissions: grouped[m].sort((a, b) => (a.displayName || a.name).localeCompare(b.displayName || b.name))
-    }));
+    return this.group(permissions);
   }
 
-  getInitials(name: string): string {
-    if (!name) return '?';
-    const w = name.trim().split(' ');
-    return w.length === 1 ? w[0][0].toUpperCase() : (w[0][0] + w[w.length - 1][0]).toUpperCase();
+  private group<T extends { module: string }>(permissions: T[]): { name: string; permissions: T[] }[] {
+    const modules = [...new Set(permissions.map((p) => p.module))];
+    return modules.map((name) => ({ name, permissions: permissions.filter((p) => p.module === name) }));
   }
 
-  onModuleFilter(): void        {}
-  onMatrixPermissionSearch(): void {}
+  /** Nom et explication traduits ; à défaut, ceux du serveur. */
+  permLabel(p: { name: string; displayName?: string }): string {
+    return this.text(`ADMIN.PERMS.${p.name.replace('.', '_')}.LABEL`, p.displayName || p.name);
+  }
 
-  isSystemPermission(p: AdminPermission | MatrixPermission): boolean {
-    return !!(p.isSystem || (p as any).isSystemPermission);
+  permHelp(p: { name: string; description?: string }): string {
+    return this.text(`ADMIN.PERMS.${p.name.replace('.', '_')}.HELP`, p.description || '');
+  }
+
+  moduleLabel(module: string): string {
+    return this.text(`ADMIN.PERM_MODULES.${module}`, module);
+  }
+
+  private text(key: string, fallback: string): string {
+    const value = this.translate.instant(key);
+    return value === key ? fallback : value;
   }
 
   // ==================== PERMISSIONS LIST (lecture seule) ====================
 
   private _allPermissions: AdminPermission[] = [];
 
-  private _recomputePermissions(): void {
-    let filtered = this._allPermissions;
-    if (this.selectedPermissionModule) filtered = filtered.filter(p => p.module === this.selectedPermissionModule);
-    if (this.selectedPermissionType === 'system') filtered = filtered.filter(p =>  this.isSystemPermission(p));
-    if (this.selectedPermissionType === 'custom') filtered = filtered.filter(p => !this.isSystemPermission(p));
-    if (this.permissionSearchQuery) {
-      const q = this.permissionSearchQuery.toLowerCase();
-      filtered = filtered.filter(p =>
-        (p.displayName && p.displayName.toLowerCase().includes(q)) ||
-        p.name.toLowerCase().includes(q) ||
-        (p.description && p.description.toLowerCase().includes(q)) ||
-        p.module.toLowerCase().includes(q)
-      );
-    }
-    this.filteredPermissions      = filtered;
-    this.totalPermissionsCount    = this._allPermissions.length;
-    this.systemPermissionsCount   = this._allPermissions.filter(p => p.isSystem).length;
-    this.customPermissionsCount   = this._allPermissions.filter(p => !this.isSystemPermission(p)).length;
+  recomputePermissions(): void {
+    const q = this.permissionSearchQuery.trim().toLowerCase();
+    this.filteredPermissions = this._allPermissions.filter((p) =>
+      (!this.selectedPermissionModule || p.module === this.selectedPermissionModule)
+      && (!this.selectedPermissionType || !!p.reserved === (this.selectedPermissionType === 'reserved'))
+      && (!q || `${this.permLabel(p)} ${this.permHelp(p)} ${p.name} ${this.moduleLabel(p.module)}`.toLowerCase().includes(q)));
   }
 
   getPermissionModules(): string[] {
     return [...new Set(this._allPermissions.map(p => p.module))].sort();
   }
-
-  getFilteredPermissionsList(): AdminPermission[] { return this.filteredPermissions; }
-
-  getTotalPermissionsCount():  number { return this.totalPermissionsCount; }
-  getSystemPermissionsCount(): number { return this.systemPermissionsCount; }
-  getCustomPermissionsCount(): number { return this.customPermissionsCount; }
-
-  getPermissionDisplayName(p: AdminPermission): string { return p.displayName || p.name || this.translate.instant('ADMIN.ROLES.TS.UNNAMED_PERMISSION'); }
 
   getModuleIcon(moduleName: string): string {
     const icons: { [k: string]: string } = {
@@ -460,7 +455,8 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
       properties: 'fas fa-building', contracts: 'fas fa-file-contract',
       payments: 'fas fa-credit-card', billing: 'fas fa-receipt',
       settings: 'fas fa-sliders-h', dashboard: 'fas fa-chart-line',
-      notifications: 'fas fa-bell', reports: 'fas fa-chart-bar'
+      subscriptions: 'fas fa-crown', agents: 'fas fa-user-tie', geography: 'fas fa-globe-africa',
+      breach: 'fas fa-shield-virus', monitoring: 'fas fa-bug', 'platform-finance': 'fas fa-wallet'
     };
     return icons[moduleName?.toLowerCase()] || 'fas fa-folder';
   }
@@ -482,15 +478,6 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
     this.selectedPermissionModule = '';
     this.selectedPermissionType   = '';
     this.permissionSearchQuery    = '';
-    this._recomputePermissions();
-  }
-  onPermissionModuleFilter(): void { this._recomputePermissions(); }
-  onPermissionTypeFilter(): void   { this._recomputePermissions(); }
-  onPermissionSearch(): void       { this._recomputePermissions(); }
-
-  getEmptyStateMessage(): string {
-    return this.hasActiveFilters()
-      ? this.translate.instant('NOTIFICATIONS.ADMIN_NO_PERMISSIONS_MATCH')
-      : this.translate.instant('NOTIFICATIONS.ADMIN_PERMISSIONS_AUTO_GENERATED');
+    this.recomputePermissions();
   }
 }

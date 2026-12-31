@@ -1,0 +1,57 @@
+<app-admin-dialog [busy]="saving" (closed)="closed.emit()" [title]="'ADMIN.FINANCE.NOUVEAU_RETRAIT_PLATEFORME' | translate"
+  [subtitle]="('ADMIN.FINANCE.SOLDE_DISPONIBLE_2' | translate) + ' ' + fcfa(available)">
+  <form class="nw" id="withdrawal-form" [formGroup]="form" (ngSubmit)="submit()">
+    <div class="adm-notice adm-notice--danger" role="alert" *ngIf="error">
+      <i class="fas fa-exclamation-circle" aria-hidden="true"></i><span>{{ error }}</span>
+    </div>
+    <div class="adm-notice adm-notice--warning" *ngIf="available < min">
+      <i class="fas fa-exclamation-triangle" aria-hidden="true"></i><span>{{ 'ADMIN.FINANCE.BALANCE_TOO_LOW' | translate:{ min: fcfa(min) } }}</span>
+    </div>
+    <fieldset class="nw__methods">
+      <legend>{{ 'ADMIN.FINANCE.METHODE' | translate }}</legend>
+      <label *ngFor="let m of methods" class="nw__method" [class.is-selected]="form.controls.method.value === m.value">
+        <input type="radio" formControlName="method" [value]="m.value">
+        <i [class]="m.icon" aria-hidden="true"></i>
+        <span>{{ 'ADMIN.FINANCE.METHOD.' + m.value | translate }}<small>{{ 'ADMIN.FINANCE.METHOD.' + m.value + '_HELP' | translate }}</small></span>
+      </label>
+    </fieldset>
+    <p class="adm-muted" *ngIf="methods.length === 1">
+      {{ 'ADMIN.FINANCE.NO_WITHDRAWAL_METHOD' | translate }}
+      <a [routerLink]="settingsRoute" [queryParams]="{ tab: 'payment' }">{{ 'ADMIN.FINANCE.OPEN_CONFIGURATION' | translate }}</a>
+    </p>
+
+    <div class="adm-form">
+      <label class="adm-field adm-field--full">{{ 'ADMIN.FINANCE.MONTANT_A_RETIRER' | translate }} (FCFA)
+        <span class="nw__amount">
+          <input type="number" formControlName="requestedAmount" inputmode="numeric" step="1">
+          <button type="button" class="adm-btn" (click)="useMax()" [disabled]="max < min">{{ 'ADMIN.FINANCE.MAX' | translate }}</button>
+        </span>
+        <small *ngIf="max >= min">{{ 'ADMIN.FINANCE.AMOUNT_RANGE' | translate:{ min: fcfa(min), max: fcfa(max) } }}</small>
+        <small class="adm-field__error" *ngIf="form.controls.requestedAmount.touched && form.controls.requestedAmount.invalid">{{ 'ADMIN.FINANCE.AMOUNT_INVALID' | translate }}</small>
+      </label>
+      <label class="adm-field">{{ 'ADMIN.FINANCE.NOM_DU_BENEFICIAIRE' | translate }}
+        <input type="text" formControlName="recipientName" maxlength="120" autocomplete="off">
+        <small class="adm-field__error" *ngIf="form.controls.recipientName.touched && form.controls.recipientName.invalid">{{ 'ADMIN.FINANCE.NOM_REQUIS' | translate }}</small>
+      </label>
+      <label class="adm-field" *ngIf="isBank">{{ 'ADMIN.FINANCE.BANK_NAME' | translate }}
+        <input type="text" formControlName="bankName" maxlength="120" autocomplete="off">
+        <small class="adm-field__error" *ngIf="form.controls.bankName.touched && form.controls.bankName.invalid">{{ 'ADMIN.FINANCE.BANK_NAME_REQUIRED' | translate }}</small>
+      </label>
+      <label class="adm-field" [class.adm-field--full]="isBank">{{ (isBank ? 'ADMIN.FINANCE.BANK_ACCOUNT' : 'ADMIN.FINANCE.PHONE_NUMBER') | translate }}
+        <input type="text" formControlName="recipientAccount" [attr.inputmode]="isBank ? null : 'tel'" [attr.maxlength]="isBank ? 40 : 9" [placeholder]="isBank ? '' : '6XXXXXXXX'" autocomplete="off">
+        <small *ngIf="!isBank">{{ 'ADMIN.FINANCE.PHONE_HELP.' + form.controls.method.value | translate }}</small>
+        <small class="adm-field__error" *ngIf="form.controls.recipientAccount.touched && form.controls.recipientAccount.invalid">{{ (isBank ? 'ADMIN.FINANCE.BANK_ACCOUNT_INVALID' : 'ADMIN.FINANCE.TS.PHONE_INVALID') | translate }}</small>
+      </label>
+      <label class="adm-field adm-field--full">{{ 'ADMIN.FINANCE.NOTES_OPTIONNEL' | translate }}
+        <input type="text" formControlName="notes" maxlength="500" autocomplete="off">
+      </label>
+    </div>
+    <div class="adm-notice"><i class="fas fa-info-circle" aria-hidden="true"></i><span>{{ 'ADMIN.FINANCE.TWO_PEOPLE' | translate }}</span></div>
+  </form>
+  <ng-container dialogFooter>
+    <button type="button" class="adm-btn" (click)="closed.emit()" [disabled]="saving">{{ 'ADMIN.COMMON.CANCEL' | translate }}</button>
+    <button type="submit" form="withdrawal-form" class="adm-btn adm-btn--primary" [disabled]="saving || available < min">
+      <i class="fas fa-spinner fa-spin" *ngIf="saving" aria-hidden="true"></i> {{ 'ADMIN.FINANCE.EFFECTUER_LE_RETRAIT' | translate }}
+    </button>
+  </ng-container>
+</app-admin-dialog>

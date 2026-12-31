@@ -1,0 +1,59 @@
+<app-admin-dialog [wide]="true" [busy]="saving" (closed)="closed.emit()"
+  [title]="'ADMIN.GEOGRAPHY.ADD_COUNTRIES' | translate" [subtitle]="'ADMIN.GEOGRAPHY.CATALOG.SUBTITLE' | translate">
+  <div class="geo-stack">
+    <div class="adm-notice adm-notice--danger" role="alert" *ngIf="error">
+      <i class="fas fa-exclamation-circle" aria-hidden="true"></i><span>{{ error }}</span>
+      <button type="button" class="adm-btn adm-btn--sm" *ngIf="!catalog" (click)="load()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
+    </div>
+    <p class="geo-center" *ngIf="loading"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> {{ 'ADMIN.GEOGRAPHY.CATALOG.LOADING' | translate }}</p>
+
+    <ng-container *ngIf="catalog as c">
+      <div class="adm-notice adm-notice--warning" *ngIf="c.stale">
+        <i class="fas fa-clock" aria-hidden="true"></i>
+        <span>{{ 'ADMIN.GEOGRAPHY.CATALOG.STALE' | translate:{ date: (c.updatedAt | date:'dd/MM/yyyy') } }}</span>
+      </div>
+      <div class="geo-filters">
+        <label class="adm-field">{{ 'ADMIN.COMMON.SEARCH' | translate }}
+          <input type="search" [(ngModel)]="search" (ngModelChange)="filter()" [placeholder]="'ADMIN.GEOGRAPHY.CATALOG.SEARCH' | translate" cdkFocusInitial />
+        </label>
+        <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.FIELD.CONTINENT' | translate }}
+          <select [(ngModel)]="continent" (ngModelChange)="filter()">
+            <option value="">{{ 'ADMIN.COMMON.ALL' | translate }}</option>
+            <option *ngFor="let k of continents" [value]="k">{{ 'ADMIN.REGIONS.' + k.toUpperCase() | translate }}</option>
+          </select>
+        </label>
+      </div>
+      <div class="geo-line">
+        <label class="adm-check" *ngIf="selectable.length">
+          <input type="checkbox" [checked]="allSelected" (change)="toggleAll()" />
+          <span>{{ 'ADMIN.GEOGRAPHY.CATALOG.SELECT_ALL' | translate:{ count: selectable.length } }}</span>
+        </label>
+        <span class="adm-muted">{{ 'ADMIN.GEOGRAPHY.COUNT' | translate:{ count: visible.length } }}</span>
+      </div>
+      <ul class="geo-list">
+        <li *ngFor="let country of visible; trackBy: trackByCode">
+          <label class="adm-check" [class.is-disabled]="country.status !== 'available'">
+            <input type="checkbox" [checked]="country.status !== 'available' || selected.has(country.iso2)"
+                   [disabled]="country.status !== 'available' || saving" (change)="toggle(country)" />
+            <span class="geo-list__main">
+              <span aria-hidden="true">{{ country.flag }}</span> {{ nameOf(country) }}
+              <small>{{ country.iso2 }} · {{ country.capital || '—' }} · {{ country.currency.code }} · {{ country.phoneCode }}</small>
+            </span>
+          </label>
+          <span class="adm-pill" *ngIf="country.status !== 'available'" [class.adm-pill--success]="country.status === 'active'">
+            {{ (country.status === 'active' ? 'ADMIN.GEOGRAPHY.CATALOG.ALREADY' : 'ADMIN.GEOGRAPHY.CATALOG.ALREADY_INACTIVE') | translate }}
+          </span>
+        </li>
+      </ul>
+      <p class="geo-center" *ngIf="!visible.length">{{ 'ADMIN.GEOGRAPHY.NO_MATCH' | translate }}</p>
+      <p class="adm-muted">{{ 'ADMIN.GEOGRAPHY.CATALOG.SOURCE' | translate:{ source: c.source, date: (c.updatedAt | date:'dd/MM/yyyy') } }}</p>
+    </ng-container>
+  </div>
+  <ng-container dialogFooter>
+    <button type="button" class="adm-btn" (click)="closed.emit()" [disabled]="saving">{{ 'ADMIN.COMMON.CANCEL' | translate }}</button>
+    <button type="button" class="adm-btn adm-btn--primary" (click)="save()" [disabled]="saving || !selected.size">
+      <i class="fas fa-spinner fa-spin" *ngIf="saving" aria-hidden="true"></i>
+      {{ (selected.size ? 'ADMIN.GEOGRAPHY.CATALOG.ADD_COUNT' : 'ADMIN.GEOGRAPHY.CATALOG.ADD_NONE') | translate:{ count: selected.size } }}
+    </button>
+  </ng-container>
+</app-admin-dialog>

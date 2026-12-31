@@ -1,34 +1,32 @@
 <div class="admin-users-container">
 
   <!-- Header -->
-  <div class="admin-page-header">
-    <div class="admin-header-content">
-      <div class="admin-header-text">
-        <button class="admin-btn admin-btn-ghost admin-btn-sm" (click)="goBack()">
-          <i class="fas fa-arrow-left"></i> {{ 'ADMIN.USER_DETAILS.RETOUR' | translate }}
-        </button>
-        <h1 class="admin-page-title" *ngIf="user">{{ getUserDisplayName() }}</h1>
-        <p class="admin-page-subtitle" *ngIf="user">{{ user.email || user.phoneNumber }}</p>
-      </div>
+  <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm user-back" (click)="goBack()">
+    <i class="fas fa-arrow-left" aria-hidden="true"></i> {{ 'ADMIN.USER_DETAILS.RETOUR' | translate }}
+  </button>
+  <header class="adm-page__header">
+    <div>
+      <h1 *ngIf="user">{{ getUserDisplayName() }}</h1>
+      <p *ngIf="user">{{ user.email || user.phoneNumber }}</p>
+    </div>
       <div class="admin-header-actions" *ngIf="user">
         <button class="admin-btn admin-btn-secondary" (click)="refreshData()">
-          <i class="fas fa-sync-alt"></i> {{ 'ADMIN.USER_DETAILS.ACTUALISER' | translate }}
+          <i class="fas fa-sync-alt" aria-hidden="true"></i> {{ 'ADMIN.USER_DETAILS.ACTUALISER' | translate }}
         </button>
         <!-- Suspendre : visible si compte actif -->
         <button class="admin-btn admin-btn-warning"
-          *ngIf="user.subscription?.accountStatus === 'active'"
+          *ngIf="canManageSub && user.subscription?.accountStatus === 'active'"
           (click)="suspendAccount()">
-          <i class="fas fa-pause"></i> {{ 'ADMIN.USER_DETAILS.SUSPENDRE' | translate }}
+          <i class="fas fa-pause" aria-hidden="true"></i> {{ 'ADMIN.USER_DETAILS.SUSPENDRE' | translate }}
         </button>
         <!-- Réactiver : visible si compte suspendu OU désactivé -->
         <button class="admin-btn admin-btn-success"
-          *ngIf="user.subscription?.accountStatus === 'suspended' || user.subscription?.accountStatus === 'disabled'"
+          *ngIf="canManageSub && (user.subscription?.accountStatus === 'suspended' || user.subscription?.accountStatus === 'disabled')"
           (click)="reactivateAccount()">
-          <i class="fas fa-play"></i> {{ 'ADMIN.USER_DETAILS.REACTIVER' | translate }}
+          <i class="fas fa-play" aria-hidden="true"></i> {{ 'ADMIN.USER_DETAILS.REACTIVER' | translate }}
         </button>
       </div>
-    </div>
-  </div>
+  </header>
 
   <!-- Loading -->
   <div class="admin-loading-overlay" *ngIf="isLoading">
@@ -40,7 +38,7 @@
 
   <!-- Error State -->
   <div class="admin-empty-state" *ngIf="!isLoading && !user">
-    <i class="fas fa-exclamation-triangle admin-empty-icon"></i>
+    <i class="fas fa-exclamation-triangle admin-empty-icon" aria-hidden="true"></i>
     <h3>{{ 'ADMIN.USER_DETAILS.UTILISATEUR_NON_TROUVE' | translate }}</h3>
     <p>{{ 'ADMIN.USER_DETAILS.L_UTILISATEUR_DEMANDE_N_EXISTE' | translate }}</p>
     <button class="admin-btn admin-btn-primary" (click)="goBack()">{{ 'ADMIN.USER_DETAILS.RETOUR_A_LA_LISTE' | translate }}</button>
@@ -52,7 +50,7 @@
     <!-- ── KPI Cards ── -->
     <div class="admin-stats-grid">
       <div class="admin-stat-card admin-stat-success">
-        <div class="admin-stat-icon"><i class="fas fa-building"></i></div>
+        <div class="admin-stat-icon"><i class="fas fa-building" aria-hidden="true"></i></div>
         <div class="admin-stat-content">
           <div class="admin-stat-number">{{ user.properties?.total || 0 }}</div>
           <div class="admin-stat-label">{{ 'ADMIN.USER_DETAILS.PROPRIETES' | translate }}</div>
@@ -60,7 +58,7 @@
         </div>
       </div>
       <div class="admin-stat-card admin-stat-info">
-        <div class="admin-stat-icon"><i class="fas fa-door-open"></i></div>
+        <div class="admin-stat-icon"><i class="fas fa-door-open" aria-hidden="true"></i></div>
         <div class="admin-stat-content">
           <div class="admin-stat-number">{{ user.properties?.totalUnits || 0 }}</div>
           <div class="admin-stat-label">{{ 'ADMIN.USER_DETAILS.UNITES_TOTALES' | translate }}</div>
@@ -68,7 +66,7 @@
         </div>
       </div>
       <div class="admin-stat-card admin-stat-warning">
-        <div class="admin-stat-icon"><i class="fas fa-dollar-sign"></i></div>
+        <div class="admin-stat-icon"><i class="fas fa-coins" aria-hidden="true"></i></div>
         <div class="admin-stat-content">
           <div class="admin-stat-number">{{ formatCurrency(user.financialSummary?.totalRevenue || 0) }}</div>
           <div class="admin-stat-label">{{ 'ADMIN.USER_DETAILS.REVENUS_TOTAUX' | translate }}</div>
@@ -76,13 +74,13 @@
         </div>
       </div>
       <div class="admin-stat-card admin-stat-primary">
-        <div class="admin-stat-icon"><i class="fas fa-chart-pie"></i></div>
+        <div class="admin-stat-icon"><i class="fas fa-chart-pie" aria-hidden="true"></i></div>
         <div class="admin-stat-content">
           <div class="admin-stat-number" [ngClass]="getOccupancyClass(user.financialSummary?.averageOccupancy || 0)">
             {{ user.financialSummary?.averageOccupancy || 0 }}%
           </div>
           <div class="admin-stat-label">{{ 'ADMIN.USER_DETAILS.TAUX_D_OCCUPATION' | translate }}</div>
-          <div class="admin-stat-trend" *ngIf="(user.financialSummary?.unpaidAmount || 0) > 0" style="color:#ef4444">
+          <div class="admin-stat-trend" *ngIf="(user.financialSummary?.unpaidAmount || 0) > 0" style="color:var(--adm-danger)">
             {{ 'ADMIN.USER_DETAILS.IMPAYES' | translate:{ p0: (formatCurrency(user.financialSummary.unpaidAmount)) } }}
           </div>
         </div>
@@ -95,7 +93,7 @@
       <!-- Informations utilisateur -->
       <div class="admin-health-card">
         <div class="admin-card-header">
-          <h3><i class="fas fa-user" style="color:#cc8c0a;margin-right:8px"></i>{{ 'ADMIN.USER_DETAILS.INFORMATIONS_UTILISATEUR' | translate }}</h3>
+          <h3><i class="fas fa-user" aria-hidden="true" style="color:var(--adm-primary);margin-right:8px"></i>{{ 'ADMIN.USER_DETAILS.INFORMATIONS_UTILISATEUR' | translate }}</h3>
         </div>
         <div class="admin-health-content">
           <div class="admin-health-services">
@@ -113,7 +111,7 @@
             </div>
             <div class="admin-service-item">
               <span class="admin-service-name">{{ 'ADMIN.USER_DETAILS.TYPE_DE_COMPTE' | translate }}</span>
-              <span class="admin-badge admin-badge-info">{{ user.userType }}</span>
+              <span class="admin-badge admin-badge-info">{{ userTypeKey | translate }}</span>
             </div>
             <div class="admin-service-item">
               <span class="admin-service-name">{{ 'ADMIN.USER_DETAILS.STATUT_UTILISATEUR' | translate }}</span>
@@ -141,10 +139,7 @@
       <!-- Souscription -->
       <div class="admin-health-card">
         <div class="admin-card-header">
-          <h3><i class="fas fa-crown" style="color:#cc8c0a;margin-right:8px"></i>{{ 'ADMIN.USER_DETAILS.SOUSCRIPTION' | translate }}</h3>
-          <button class="admin-btn admin-btn-ghost admin-btn-sm" (click)="refreshData()">
-            <i class="fas fa-sync-alt"></i>
-          </button>
+          <h3><i class="fas fa-crown" aria-hidden="true" style="color:var(--adm-primary);margin-right:8px"></i>{{ 'ADMIN.USER_DETAILS.SOUSCRIPTION' | translate }}</h3>
         </div>
         <div class="admin-health-content" *ngIf="user.subscription; else noSubscription">
           <div class="admin-health-services">
@@ -194,25 +189,13 @@
     <div class="admin-bottom-grid" *ngIf="user.subscription">
       <div class="admin-health-card">
         <div class="admin-card-header">
-          <h3><i class="fas fa-credit-card" style="color:#cc8c0a;margin-right:8px"></i>{{ 'ADMIN.USER_DETAILS.ETAT_DES_PAIEMENTS' | translate }}</h3>
-          <button class="admin-btn admin-btn-ghost admin-btn-sm"
-            *ngIf="user.subscription.hasUnpaidInvoices"
-            (click)="sendPaymentReminder()" [title]="'ADMIN.USER_DETAILS.ENVOYER_UN_RAPPEL' | translate">
-            <i class="fas fa-envelope"></i>
-          </button>
+          <h3><i class="fas fa-credit-card" aria-hidden="true" style="color:var(--adm-primary);margin-right:8px"></i>{{ 'ADMIN.USER_DETAILS.ETAT_DES_PAIEMENTS' | translate }}</h3>
         </div>
         <div class="admin-health-content">
           <!-- Bannière statut -->
-          <div style="padding:10px 14px;border-radius:8px;margin-bottom:14px;display:flex;align-items:center;gap:8px"
-               [style.background]="user.subscription.hasUnpaidInvoices ? '#FEF3C7' : '#D1FAE5'"
-               [style.border]="user.subscription.hasUnpaidInvoices ? '1px solid #FDE68A' : '1px solid #A7F3D0'">
-            <i class="fas"
-               [class.fa-check-circle]="!user.subscription.hasUnpaidInvoices"
-               [class.fa-exclamation-triangle]="user.subscription.hasUnpaidInvoices"
-               [style.color]="user.subscription.hasUnpaidInvoices ? '#D97706' : '#059669'"></i>
-            <span [style.color]="user.subscription.hasUnpaidInvoices ? '#92400E' : '#065F46'" style="font-weight:600">
-              {{ user.subscription.hasUnpaidInvoices ? ('ADMIN.USER_DETAILS.PAIEMENTS_EN_RETARD' | translate) : ('ADMIN.USER_DETAILS.PAIEMENTS_A_JOUR' | translate) }}
-            </span>
+          <div class="adm-notice user-payment-state" [class.adm-notice--warning]="user.subscription.hasUnpaidInvoices" [class.user-payment-state--ok]="!user.subscription.hasUnpaidInvoices">
+            <i class="fas" aria-hidden="true" [class.fa-check-circle]="!user.subscription.hasUnpaidInvoices" [class.fa-exclamation-triangle]="user.subscription.hasUnpaidInvoices"></i>
+            <strong>{{ (user.subscription.hasUnpaidInvoices ? 'ADMIN.USER_DETAILS.PAIEMENTS_EN_RETARD' : 'ADMIN.USER_DETAILS.PAIEMENTS_A_JOUR') | translate }}</strong>
           </div>
 
           <div class="admin-health-services" *ngIf="user.subscription.hasUnpaidInvoices">
@@ -236,14 +219,14 @@
           </div>
 
           <!-- Actions paiement -->
-          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap" *ngIf="user.subscription.hasUnpaidInvoices">
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap" *ngIf="canManageSub && user.subscription.hasUnpaidInvoices">
             <button class="admin-btn admin-btn-success admin-btn-sm"
               (click)="markAsPaid()" [disabled]="isMarkingPaid">
               <i class="fas" [class.fa-check]="!isMarkingPaid" [class.fa-spinner]="isMarkingPaid" [class.fa-spin]="isMarkingPaid"></i>
               {{ isMarkingPaid ? ('ADMIN.USER_DETAILS.EN_COURS' | translate) : ('ADMIN.USER_DETAILS.MARQUER_PAYE' | translate) }}
             </button>
             <button class="admin-btn admin-btn-outline admin-btn-sm" (click)="sendPaymentReminder()">
-              <i class="fas fa-envelope"></i> {{ 'ADMIN.USER_DETAILS.RAPPEL_EMAIL' | translate }}
+              <i class="fas fa-envelope" aria-hidden="true"></i> {{ 'ADMIN.USER_DETAILS.RAPPEL_EMAIL' | translate }}
             </button>
           </div>
         </div>
@@ -252,7 +235,7 @@
       <!-- Historique des périodes -->
       <div class="admin-health-card" *ngIf="user.subscription.recentPeriods?.length > 0">
         <div class="admin-card-header">
-          <h3><i class="fas fa-history" style="color:#cc8c0a;margin-right:8px"></i>{{ 'ADMIN.USER_DETAILS.HISTORIQUE_DES_PERIODES' | translate }}</h3>
+          <h3><i class="fas fa-history" aria-hidden="true" style="color:var(--adm-primary);margin-right:8px"></i>{{ 'ADMIN.USER_DETAILS.HISTORIQUE_DES_PERIODES' | translate }}</h3>
         </div>
         <div class="admin-health-content" style="max-height:280px;overflow-y:auto">
           <table style="width:100%;border-collapse:collapse;font-size:11px">
@@ -290,20 +273,20 @@
       <div class="admin-table-container">
         <div class="admin-table-header" style="display:flex;justify-content:space-between;align-items:center">
           <h3 class="admin-table-title">
-            <i class="fas fa-exchange-alt" style="color:#cc8c0a"></i>
+            <i class="fas fa-exchange-alt" aria-hidden="true" style="color:var(--adm-primary)"></i>
             {{ 'ADMIN.USER_DETAILS.HISTORIQUE_DES_TRANSACTIONS_LOYER_SOUSCRIPTION' | translate }}
             <span *ngIf="rentTransactions.length > 0" class="admin-badge admin-badge-secondary" style="margin-left:8px">
               {{ rentTransactions.length }}
             </span>
           </h3>
-          <button class="admin-btn admin-btn-ghost admin-btn-sm" (click)="loadRentTransactions()" [disabled]="isLoadingRentTx">
+          <button class="admin-btn admin-btn-ghost admin-btn-sm" (click)="loadRentTransactions()" [attr.aria-label]="'ADMIN.COMMON.REFRESH' | translate" [disabled]="isLoadingRentTx">
             <i class="fas" [class.fa-sync-alt]="!isLoadingRentTx" [class.fa-spinner]="isLoadingRentTx" [class.fa-spin]="isLoadingRentTx"></i>
           </button>
         </div>
 
         <!-- Loader -->
         <div *ngIf="isLoadingRentTx" style="padding:24px;text-align:center;color:var(--adm-text-faint)">
-          <i class="fas fa-spinner fa-spin"></i> {{ 'ADMIN.USER_DETAILS.CHARGEMENT' | translate }}
+          <i class="fas fa-spinner fa-spin" aria-hidden="true"></i> {{ 'ADMIN.USER_DETAILS.CHARGEMENT' | translate }}
         </div>
 
         <!-- Tableau -->
@@ -323,7 +306,7 @@
             <tbody>
               <tr *ngFor="let tx of rentTransactions trackBy: trackByFn"
                   style="border-bottom:1px solid var(--adm-border)"
-                  [style.background]="isTxBusy(tx.externalRef) ? '#FFFBEB' : 'white'">
+                  [style.background]="isTxBusy(tx.externalRef) ? 'var(--adm-warning-soft)' : null">
                 <td style="padding:8px 12px;color:var(--adm-text-muted)">{{ formatDate(tx.createdAt) }}</td>
                 <td style="padding:8px 12px">
                   <span [class]="getTxContextClass(tx.context)">{{ getTxContextLabel(tx.context) }}</span>
@@ -345,7 +328,7 @@
                 <td style="padding:8px 12px;color:var(--adm-text-2)">{{ getProviderLabel(tx.provider) }}</td>
                 <td style="padding:8px 12px;text-align:center">
                   <span [class]="getTxStatusClass(tx.status)">{{ getTxStatusLabel(tx.status) }}</span>
-                  <div *ngIf="tx.failureReason" style="font-size:10px;color:#EF4444;margin-top:2px">{{ tx.failureReason }}</div>
+                  <div *ngIf="tx.failureReason" style="font-size:10px;color:var(--adm-danger);margin-top:2px">{{ tx.failureReason }}</div>
                 </td>
                 <td style="padding:8px 12px;text-align:center">
                   <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
@@ -353,14 +336,15 @@
                     <button
                       class="admin-btn admin-btn-ghost admin-btn-sm"
                       (click)="openTxDetail(tx)"
+                      [attr.aria-label]="'ADMIN.USER_DETAILS.VOIR_LES_DETAILS_COMPLETS' | translate"
                       [title]="'ADMIN.USER_DETAILS.VOIR_LES_DETAILS_COMPLETS' | translate">
-                      <i class="fas fa-eye"></i>
+                      <i class="fas fa-eye" aria-hidden="true"></i>
                     </button>
 
                     <!-- Actions uniquement pour les transactions non finalisées -->
                     <ng-container *ngIf="tx.status === 'PENDING' || tx.status === 'FAILED'">
                       <!-- Re-vérifier : uniquement pour PENDING -->
-                      <button *ngIf="tx.status === 'PENDING'"
+                      <button *ngIf="canProcess && tx.status === 'PENDING'"
                         class="admin-btn admin-btn-outline admin-btn-sm"
                         (click)="recheckTransaction(tx.externalRef)"
                         [disabled]="isTxBusy(tx.externalRef)"
@@ -386,10 +370,11 @@
                     </ng-container>
 
                     <!-- Supprimer : FAILED / CANCELLED / EXPIRED -->
-                    <button *ngIf="canDeleteTx(tx.status)"
+                    <button *ngIf="superAdmin && canDeleteTx(tx.status)"
                       class="admin-btn admin-btn-danger admin-btn-sm"
                       (click)="openDeleteTxModal(tx.externalRef)"
                       [disabled]="isDeletingThisTx(tx.externalRef)"
+                      [attr.aria-label]="'ADMIN.USER_DETAILS.SUPPRIMER_CETTE_TRANSACTION' | translate"
                       [title]="'ADMIN.USER_DETAILS.SUPPRIMER_CETTE_TRANSACTION' | translate">
                       <i class="fas"
                          [class.fa-trash]="!isDeletingThisTx(tx.externalRef)"
@@ -408,9 +393,13 @@
         </div>
 
         <!-- Empty -->
-        <div *ngIf="!isLoadingRentTx && rentTransactions.length === 0"
+        <div *ngIf="!isLoadingRentTx && rentTxFailed" class="adm-notice adm-notice--danger user-tx-error" role="alert">
+          <span>{{ 'ADMIN.USER_DETAILS.TX_LOAD_ERROR' | translate }}</span>
+          <button type="button" class="adm-btn adm-btn--sm" (click)="loadRentTransactions()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
+        </div>
+        <div *ngIf="!isLoadingRentTx && !rentTxFailed && rentTransactions.length === 0"
              style="padding:20px;text-align:center;color:var(--adm-text-faint);font-size:13px">
-          <i class="fas fa-inbox" style="margin-right:6px"></i>
+          <i class="fas fa-inbox" aria-hidden="true" style="margin-right:6px"></i>
           {{ 'ADMIN.USER_DETAILS.AUCUNE_TRANSACTION_ENREGISTREE' | translate }}
         </div>
       </div>
@@ -420,24 +409,24 @@
     <div class="admin-content-section">
       <div class="admin-table-container">
         <div class="admin-table-header">
-          <h3 class="admin-table-title"><i class="fas fa-chart-bar"></i> {{ 'ADMIN.USER_DETAILS.RESUME_FINANCIER' | translate }}</h3>
+          <h3 class="admin-table-title"><i class="fas fa-chart-bar" aria-hidden="true"></i> {{ 'ADMIN.USER_DETAILS.RESUME_FINANCIER' | translate }}</h3>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;padding:16px">
-          <div style="background:var(--adm-success-soft);border:1px solid #BBF7D0;border-radius:8px;padding:14px;text-align:center">
-            <div style="font-size:18px;font-weight:800;color:#059669">{{ formatCurrency(user.financialSummary?.totalRevenue || 0) }}</div>
+          <div style="background:var(--adm-success-soft);border:1px solid var(--adm-success);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:18px;font-weight:800;color:var(--adm-success)">{{ formatCurrency(user.financialSummary?.totalRevenue || 0) }}</div>
             <div style="font-size:11px;color:var(--adm-text-muted);margin-top:4px">{{ 'ADMIN.USER_DETAILS.REVENUS_TOTAUX_ENCAISSES' | translate }}</div>
           </div>
-          <div style="background:var(--adm-info-soft);border:1px solid #BFDBFE;border-radius:8px;padding:14px;text-align:center">
-            <div style="font-size:18px;font-weight:800;color:#2563EB">{{ formatCurrency(user.financialSummary?.monthlyRevenue || 0) }}</div>
+          <div style="background:var(--adm-info-soft);border:1px solid var(--adm-info);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:18px;font-weight:800;color:var(--adm-info)">{{ formatCurrency(user.financialSummary?.monthlyRevenue || 0) }}</div>
             <div style="font-size:11px;color:var(--adm-text-muted);margin-top:4px">{{ 'ADMIN.USER_DETAILS.REVENUS_CE_MOIS' | translate }}</div>
           </div>
           <div style="background:var(--adm-bg);border:1px solid var(--adm-border);border-radius:8px;padding:14px;text-align:center">
-            <div style="font-size:18px;font-weight:800;color:#BB890B">{{ user.financialSummary?.averageOccupancy || 0 }}%</div>
+            <div style="font-size:18px;font-weight:800;color:var(--adm-primary)">{{ user.financialSummary?.averageOccupancy || 0 }}%</div>
             <div style="font-size:11px;color:var(--adm-text-muted);margin-top:4px">{{ 'ADMIN.USER_DETAILS.TAUX_D_OCCUPATION_MOYEN' | translate }}</div>
           </div>
           <div *ngIf="(user.financialSummary?.unpaidAmount || 0) > 0"
-               style="background:var(--adm-danger-soft);border:1px solid #FECACA;border-radius:8px;padding:14px;text-align:center">
-            <div style="font-size:18px;font-weight:800;color:#DC2626">{{ formatCurrency(user.financialSummary.unpaidAmount) }}</div>
+               style="background:var(--adm-danger-soft);border:1px solid var(--adm-danger);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:18px;font-weight:800;color:var(--adm-danger)">{{ formatCurrency(user.financialSummary.unpaidAmount) }}</div>
             <div style="font-size:11px;color:var(--adm-text-muted);margin-top:4px">{{ 'ADMIN.USER_DETAILS.SOUSCRIPTION_IMPAYEE' | translate }}</div>
           </div>
           <div style="background:var(--adm-bg);border:1px solid var(--adm-border);border-radius:8px;padding:14px;text-align:center">
@@ -459,19 +448,19 @@
 <div class="admin-modal-overlay" *ngIf="showSuspendModal" (click)="cancelSuspend()">
   <div class="admin-modal-container" (click)="$event.stopPropagation()" style="max-width:480px">
     <div class="admin-modal-header">
-      <h3 class="admin-modal-title"><i class="fas fa-pause" style="color:#D97706"></i> {{ 'ADMIN.USER_DETAILS.SUSPENDRE_LE_COMPTE' | translate }}</h3>
-      <button class="admin-modal-close" (click)="cancelSuspend()"><i class="fas fa-times"></i></button>
+      <h3 class="admin-modal-title"><i class="fas fa-pause" aria-hidden="true" style="color:var(--adm-warning)"></i> {{ 'ADMIN.USER_DETAILS.SUSPENDRE_LE_COMPTE' | translate }}</h3>
+      <button type="button" class="admin-modal-close" [attr.aria-label]="'ADMIN.COMMON.CLOSE' | translate" (click)="cancelSuspend()"><i class="fas fa-times" aria-hidden="true"></i></button>
     </div>
     <div class="admin-modal-content">
-      <label class="admin-form-label">{{ 'ADMIN.USER_DETAILS.RAISON_DE_LA_SUSPENSION' | translate }} <span style="color:red">*</span></label>
-      <textarea class="admin-form-control" rows="3" [(ngModel)]="suspendReason"
+      <label class="admin-form-label" for="suspend-reason">{{ 'ADMIN.USER_DETAILS.RAISON_DE_LA_SUSPENSION' | translate }} <span style="color:var(--adm-danger)">*</span></label>
+      <textarea id="suspend-reason" class="admin-form-control" rows="3" [(ngModel)]="suspendReason"
         [placeholder]="'ADMIN.USER_DETAILS.EXPLIQUEZ_LA_RAISON_DE_LA' | translate"></textarea>
       <small style="color:var(--adm-text-faint);font-size:11px">{{ 'ADMIN.USER_DETAILS.UN_EMAIL_DE_NOTIFICATION_SERA' | translate }}</small>
     </div>
     <div class="admin-modal-footer">
       <button class="admin-btn admin-btn-secondary" (click)="cancelSuspend()">{{ 'ADMIN.USER_DETAILS.ANNULER' | translate }}</button>
       <button class="admin-btn admin-btn-warning" (click)="confirmSuspend()" [disabled]="suspendReason.trim().length < 10">
-        <i class="fas fa-pause"></i> {{ 'ADMIN.USER_DETAILS.CONFIRMER_LA_SUSPENSION' | translate }}
+        <i class="fas fa-pause" aria-hidden="true"></i> {{ 'ADMIN.USER_DETAILS.CONFIRMER_LA_SUSPENSION' | translate }}
       </button>
     </div>
   </div>
@@ -481,8 +470,8 @@
 <div class="admin-modal-overlay" *ngIf="showMarkPaidModal" (click)="cancelMarkPaid()">
   <div class="admin-modal-container" (click)="$event.stopPropagation()" style="max-width:480px">
     <div class="admin-modal-header">
-      <h3 class="admin-modal-title"><i class="fas fa-check" style="color:#059669"></i> {{ 'ADMIN.USER_DETAILS.MARQUER_COMME_PAYE' | translate }}</h3>
-      <button class="admin-modal-close" (click)="cancelMarkPaid()"><i class="fas fa-times"></i></button>
+      <h3 class="admin-modal-title"><i class="fas fa-check" aria-hidden="true" style="color:var(--adm-success)"></i> {{ 'ADMIN.USER_DETAILS.MARQUER_COMME_PAYE' | translate }}</h3>
+      <button type="button" class="admin-modal-close" [attr.aria-label]="'ADMIN.COMMON.CLOSE' | translate" (click)="cancelMarkPaid()"><i class="fas fa-times" aria-hidden="true"></i></button>
     </div>
     <div class="admin-modal-content">
       <div *ngIf="user?.subscription?.firstUnpaidPeriod" style="background:var(--adm-bg);border:1px solid var(--adm-border);border-radius:8px;padding:12px;margin-bottom:14px;font-size:12px">
@@ -501,7 +490,7 @@
     <div class="admin-modal-footer">
       <button class="admin-btn admin-btn-secondary" (click)="cancelMarkPaid()">{{ 'ADMIN.USER_DETAILS.ANNULER' | translate }}</button>
       <button class="admin-btn admin-btn-success" (click)="confirmMarkPaid()" [disabled]="!paymentRefValid">
-        <i class="fas fa-check"></i> {{ 'ADMIN.USER_DETAILS.CONFIRMER_LE_PAIEMENT' | translate }}
+        <i class="fas fa-check" aria-hidden="true"></i> {{ 'ADMIN.USER_DETAILS.CONFIRMER_LE_PAIEMENT' | translate }}
       </button>
     </div>
   </div>
@@ -511,12 +500,12 @@
 <div class="admin-modal-overlay" *ngIf="showConfirmModal" (click)="cancelConfirmModal()">
   <div class="admin-modal-container" (click)="$event.stopPropagation()" style="max-width:500px">
     <div class="admin-modal-header">
-      <h3 class="admin-modal-title"><i class="fas fa-check-circle" style="color:#059669"></i> {{ 'ADMIN.USER_DETAILS.CONFIRMER_LE_PAIEMENT_MANUELLEMENT' | translate }}</h3>
-      <button class="admin-modal-close" (click)="cancelConfirmModal()"><i class="fas fa-times"></i></button>
+      <h3 class="admin-modal-title"><i class="fas fa-check-circle" aria-hidden="true" style="color:var(--adm-success)"></i> {{ 'ADMIN.USER_DETAILS.CONFIRMER_LE_PAIEMENT_MANUELLEMENT' | translate }}</h3>
+      <button type="button" class="admin-modal-close" [attr.aria-label]="'ADMIN.COMMON.CLOSE' | translate" (click)="cancelConfirmModal()"><i class="fas fa-times" aria-hidden="true"></i></button>
     </div>
     <div class="admin-modal-content">
-      <div style="background:var(--adm-warning-soft);border:1px solid #FDE68A;border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--adm-warning)">
-        <i class="fas fa-exclamation-triangle" style="margin-right:6px"></i>
+      <div style="background:var(--adm-warning-soft);border:1px solid var(--adm-warning);border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--adm-warning)">
+        <i class="fas fa-exclamation-triangle" aria-hidden="true" style="margin-right:6px"></i>
         <strong>{{ 'ADMIN.USER_DETAILS.ACTION_IRREVERSIBLE' | translate }}</strong> {{ 'ADMIN.USER_DETAILS.CETTE_ACTION_VA' | translate }}
         <ul style="margin:6px 0 0 16px;padding:0">
           <li *ngIf="pendingConfirmContext === 'RENT'">{{ 'ADMIN.USER_DETAILS.CREER_LE_PAIEMENT_DE_LOYER' | translate }}</li>
@@ -530,14 +519,14 @@
       <p style="font-size:12px;color:var(--adm-text-muted);margin:8px 0">
         {{ 'ADMIN.USER_DETAILS.L_OPERATEUR_EST_D_ABORD' | translate }}
       </p>
-      <label class="admin-form-label">{{ 'ADMIN.USER_DETAILS.JUSTIFICATION_OBLIGATOIRE_10_CARACTERES_MINIMUM' | translate }}</label>
-      <input type="text" class="admin-form-control" [(ngModel)]="adminNote"
+      <label class="admin-form-label" for="confirm-note">{{ 'ADMIN.USER_DETAILS.JUSTIFICATION_OBLIGATOIRE_10_CARACTERES_MINIMUM' | translate }}</label>
+      <input id="confirm-note" type="text" class="admin-form-control" [(ngModel)]="adminNote"
         [placeholder]="'ADMIN.USER_DETAILS.EX_RECU_MTN_N_123456789' | translate">
     </div>
     <div class="admin-modal-footer">
       <button class="admin-btn admin-btn-secondary" (click)="cancelConfirmModal()">{{ 'ADMIN.USER_DETAILS.ANNULER' | translate }}</button>
       <button class="admin-btn admin-btn-success" (click)="confirmTransaction()" [disabled]="(adminNote || '').trim().length < 10">
-        <i class="fas fa-check"></i> {{ 'ADMIN.USER_DETAILS.CONFIRMER_LA_RECEPTION' | translate }}
+        <i class="fas fa-check" aria-hidden="true"></i> {{ 'ADMIN.USER_DETAILS.CONFIRMER_LA_RECEPTION' | translate }}
       </button>
     </div>
   </div>
@@ -550,32 +539,18 @@
 
     <!-- Header fixe -->
     <div class="admin-modal-header" style="flex-shrink:0">
-      <h3><i class="fas fa-receipt" style="color:#cc8c0a"></i> {{ 'ADMIN.USER_DETAILS.DETAIL_DE_LA_TRANSACTION' | translate }}</h3>
-      <button class="admin-modal-close" (click)="closeTxDetail()"><i class="fas fa-times"></i></button>
+      <h3><i class="fas fa-receipt" aria-hidden="true" style="color:var(--adm-primary)"></i> {{ 'ADMIN.USER_DETAILS.DETAIL_DE_LA_TRANSACTION' | translate }}</h3>
+      <button type="button" class="admin-modal-close" [attr.aria-label]="'ADMIN.COMMON.CLOSE' | translate" (click)="closeTxDetail()"><i class="fas fa-times" aria-hidden="true"></i></button>
     </div>
 
     <!-- Body scrollable -->
     <div style="flex:1;overflow-y:auto;min-height:0">
 
       <!-- Bandeau statut coloré selon les 5 statuts -->
-      <div style="padding:14px 20px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--adm-border)"
-           [ngStyle]="{
-             background: selectedTx.status === 'SUCCESS'   ? '#D1FAE5' :
-                         selectedTx.status === 'PENDING'   ? '#FEF3C7' :
-                         selectedTx.status === 'FAILED'    ? '#FEE2E2' :
-                         selectedTx.status === 'CANCELLED' ? '#F3F4F6' : '#FFF7ED'
-           }">
-        <span [class]="getTxStatusClass(selectedTx.status)" style="font-size:13px">{{ getTxStatusLabel(selectedTx.status) }}</span>
+      <div [class]="'user-tx-band user-tx-band--' + getTxTone(selectedTx.status)">
+        <span [class]="getTxStatusClass(selectedTx.status)">{{ getTxStatusLabel(selectedTx.status) }}</span>
         <span [class]="getTxContextClass(selectedTx.context)">{{ getTxContextLabel(selectedTx.context) }}</span>
-        <span style="margin-left:auto;font-size:22px;font-weight:800"
-              [ngStyle]="{
-                color: selectedTx.status === 'SUCCESS'   ? '#059669' :
-                       selectedTx.status === 'PENDING'   ? '#D97706' :
-                       selectedTx.status === 'FAILED'    ? '#DC2626' :
-                       selectedTx.status === 'CANCELLED' ? '#6B7280' : '#EA580C'
-              }">
-          {{ formatCurrency(selectedTx.amount) }}
-        </span>
+        <strong>{{ formatCurrency(selectedTx.amount) }}</strong>
       </div>
 
       <div style="padding:18px 20px;display:flex;flex-direction:column;gap:18px">
@@ -622,7 +597,7 @@
 
               <ng-container *ngIf="selectedTx.failureReason">
                 <div style="padding:7px 0;color:var(--adm-text-muted)">{{ 'ADMIN.USER_DETAILS.RAISON_ECHEC' | translate }}</div>
-                <div style="padding:7px 0 7px 12px;color:#DC2626;font-weight:500">{{ selectedTx.failureReason }}</div>
+                <div style="padding:7px 0 7px 12px;color:var(--adm-danger);font-weight:500">{{ selectedTx.failureReason }}</div>
               </ng-container>
             </div>
           </div>
@@ -643,10 +618,6 @@
               <div style="padding:7px 0 7px 12px;color:var(--adm-text-2);border-bottom:1px solid var(--adm-border)">{{ selectedTx.locataire?.phoneNumber || '—' }}</div>
               <div style="padding:7px 0;color:var(--adm-text-muted);border-bottom:1px solid var(--adm-border)">{{ 'ADMIN.USER_DETAILS.PAYS' | translate }}</div>
               <div style="padding:7px 0 7px 12px;color:var(--adm-text-2);border-bottom:1px solid var(--adm-border)">{{ selectedTx.locataire?.country || '—' }}</div>
-              <ng-container *ngIf="selectedTx.locataire?.idCardNumber">
-                <div style="padding:7px 0;color:var(--adm-text-muted);border-bottom:1px solid var(--adm-border)">{{ 'ADMIN.USER_DETAILS.PIECE_D_IDENTITE' | translate }}</div>
-                <div style="padding:7px 0 7px 12px;color:var(--adm-text-2);border-bottom:1px solid var(--adm-border)">{{ selectedTx.locataire?.idCardType }} — {{ selectedTx.locataire?.idCardNumber }}</div>
-              </ng-container>
               <ng-container *ngIf="selectedTx.locataire?.fullNameRef">
                 <div style="padding:7px 0;color:var(--adm-text-muted);border-bottom:1px solid var(--adm-border)">{{ 'ADMIN.USER_DETAILS.CONTACT_URGENCE' | translate }}</div>
                 <div style="padding:7px 0 7px 12px;color:var(--adm-text-2);border-bottom:1px solid var(--adm-border)">{{ selectedTx.locataire?.fullNameRef }} — {{ selectedTx.locataire?.phoneNumberRef }}</div>
@@ -743,20 +714,20 @@
     <!-- Footer fixe -->
     <div class="admin-modal-footer" style="flex-shrink:0">
       <button class="admin-btn admin-btn-secondary" (click)="closeTxDetail()">{{ 'ADMIN.USER_DETAILS.FERMER' | translate }}</button>
-      <button *ngIf="selectedTx.status === 'PENDING'"
+      <button *ngIf="canProcess && selectedTx.status === 'PENDING'"
         class="admin-btn admin-btn-outline"
         (click)="closeTxDetail(); recheckTransaction(selectedTx.externalRef)">
-        <i class="fas fa-search"></i> {{ 'ADMIN.USER_DETAILS.VERIFIER' | translate }}
+        <i class="fas fa-search" aria-hidden="true"></i> {{ 'ADMIN.USER_DETAILS.VERIFIER' | translate }}
       </button>
       <button *ngIf="superAdmin && (selectedTx.status === 'PENDING' || selectedTx.status === 'FAILED')"
         class="admin-btn admin-btn-success"
         (click)="closeTxDetail(); openConfirmModal(selectedTx.externalRef)">
-        <i class="fas fa-check"></i> {{ 'ADMIN.USER_DETAILS.CONFIRMER' | translate }}
+        <i class="fas fa-check" aria-hidden="true"></i> {{ 'ADMIN.USER_DETAILS.CONFIRMER' | translate }}
       </button>
-      <button *ngIf="canDeleteTx(selectedTx.status)"
+      <button *ngIf="superAdmin && canDeleteTx(selectedTx.status)"
         class="admin-btn admin-btn-danger"
         (click)="closeTxDetail(); openDeleteTxModal(selectedTx.externalRef)">
-        <i class="fas fa-trash"></i> {{ 'ADMIN.USER_DETAILS.SUPPRIMER' | translate }}
+        <i class="fas fa-trash" aria-hidden="true"></i> {{ 'ADMIN.USER_DETAILS.SUPPRIMER' | translate }}
       </button>
     </div>
   </div>
@@ -767,7 +738,7 @@
   [title]="'ADMIN.USER_DETAILS.SUPPRIMER_LA_TRANSACTION' | translate"
   [subtitle]="'ADMIN.USER_DETAILS.CETTE_ACTION_EST_IRREVERSIBLE' | translate"
   [lead]="'ADMIN.USER_DETAILS.LA_TRANSACTION_SERA_DEFINITIVEMENT_SUPPRIMEE' | translate"
-  [note]="('ADMIN.USER_DETAILS.SEULES_LES_TRANSACTIONS' | translate) + ' ' + ('ADMIN.USER_DETAILS.ECHOUEES' | translate) + ', ' + ('ADMIN.USER_DETAILS.ANNULEES' | translate) + ' ' + ('ADMIN.USER_DETAILS.OU' | translate) + ' ' + ('ADMIN.USER_DETAILS.EXPIREES' | translate) + ' ' + ('ADMIN.USER_DETAILS.PEUVENT_ETRE_SUPPRIMEES' | translate)"
+  [note]="'ADMIN.USER_DETAILS.DELETE_TX_NOTE' | translate"
   [cancelLabel]="'ADMIN.USER_DETAILS.ANNULER' | translate"
   [confirmLabel]="'ADMIN.USER_DETAILS.CONFIRMER_LA_SUPPRESSION' | translate"
   (cancel)="cancelDeleteTx()"

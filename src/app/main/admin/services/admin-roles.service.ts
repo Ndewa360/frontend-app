@@ -17,6 +17,7 @@ import {
 
 // Shared Models
 import { ApiResultFormat } from '../../../shared/store/global/api-result-format.model';
+import { silentHttp } from '../../../shared/http/http-error-context';
 
 @Injectable({
   providedIn: 'root'
@@ -85,7 +86,7 @@ export class AdminRolesService {
    * Créer un nouveau rôle
    */
   createRole(roleData: CreateRoleDto): Observable<AdminRole> {
-    return this.http.post<ApiResultFormat<AdminRole>>(`${this.apiUrl}`, roleData).pipe(
+    return this.http.post<ApiResultFormat<AdminRole>>(`${this.apiUrl}`, roleData, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -94,7 +95,7 @@ export class AdminRolesService {
    * Mettre à jour un rôle
    */
   updateRole(roleId: string, roleData: UpdateRoleDto): Observable<AdminRole> {
-    return this.http.put<ApiResultFormat<AdminRole>>(`${this.apiUrl}/${roleId}`, roleData).pipe(
+    return this.http.put<ApiResultFormat<AdminRole>>(`${this.apiUrl}/${roleId}`, roleData, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -103,7 +104,7 @@ export class AdminRolesService {
    * Supprimer un rôle
    */
   deleteRole(roleId: string): Observable<void> {
-    return this.http.delete<ApiResultFormat<void>>(`${this.apiUrl}/${roleId}`).pipe(
+    return this.http.delete<ApiResultFormat<void>>(`${this.apiUrl}/${roleId}`, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -112,7 +113,7 @@ export class AdminRolesService {
    * Assigner des permissions à un rôle (via toggleRolePermission en lot)
    */
   assignPermissions(roleId: string, permissionIds: string[]): Observable<AdminRole> {
-    return this.http.put<ApiResultFormat<AdminRole>>(`${this.apiUrl}/${roleId}/permissions/bulk`, { permissions: permissionIds }).pipe(
+    return this.http.put<ApiResultFormat<AdminRole>>(`${this.apiUrl}/${roleId}/permissions/bulk`, { permissions: permissionIds }, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -144,7 +145,7 @@ export class AdminRolesService {
    * Dupliquer un rôle (endpoint /clone côté backend)
    */
   duplicateRole(roleId: string, newName: string): Observable<AdminRole> {
-    return this.http.post<ApiResultFormat<AdminRole>>(`${this.apiUrl}/${roleId}/clone`, { name: newName }).pipe(
+    return this.http.post<ApiResultFormat<AdminRole>>(`${this.apiUrl}/${roleId}/clone`, { name: newName }, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -176,7 +177,7 @@ export class AdminRolesService {
    * Synchroniser les permissions système
    */
   syncSystemPermissions(): Observable<{ created: number, updated: number }> {
-    return this.http.post<ApiResultFormat<{ created: number, updated: number }>>(`${this.apiUrl}/permissions/sync`, {}).pipe(
+    return this.http.post<ApiResultFormat<{ created: number, updated: number }>>(`${this.apiUrl}/permissions/sync`, {}, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -189,7 +190,7 @@ export class AdminRolesService {
    */
   toggleRolePermission(roleId: string, permissionCode: string, granted?: boolean): Observable<AdminRole> {
     const body = granted !== undefined ? { granted } : {};
-    return this.http.put<ApiResultFormat<AdminRole>>(`${this.apiUrl}/${roleId}/permissions/${permissionCode}/toggle`, body).pipe(
+    return this.http.put<ApiResultFormat<AdminRole>>(`${this.apiUrl}/${roleId}/permissions/${permissionCode}/toggle`, body, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }

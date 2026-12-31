@@ -3,7 +3,6 @@ import { NgFor, NgIf, DatePipe, JsonPipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
-import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 import { AdminAuditFilters, AdminAuditLog, AdminAuditPage, AdminAuditService } from '../../services/admin-audit.service';
@@ -23,11 +22,12 @@ export class AdminAuditComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   page: AdminAuditPage = { data: [], total: 0, page: 1, limit: 30, totalPages: 0 };
-  filters: AdminAuditFilters = { page: 1, limit: 30, success: '', target: '' };
+  filters: AdminAuditFilters = { page: 1, limit: 30, success: '', target: '', from: '', to: '' };
   isLoading = false;
+  loadFailed = false;
   expandedId: string | null = null;
 
-  constructor(private audit: AdminAuditService, private toastr: ToastrService, private translate: TranslateService) {}
+  constructor(private audit: AdminAuditService, private translate: TranslateService) {}
 
   ngOnInit(): void {
     this.load();
@@ -41,11 +41,12 @@ export class AdminAuditComponent implements OnInit, OnDestroy {
   load(page = this.filters.page || 1): void {
     this.filters = { ...this.filters, page, target: (this.filters.target || '').trim() };
     this.isLoading = true;
+    this.loadFailed = false;
     this.audit.list(this.filters)
       .pipe(finalize(() => this.isLoading = false), takeUntil(this.destroy$))
       .subscribe({
         next: result => this.page = result,
-        error: () => this.toastr.error(this.translate.instant('ADMIN.AUDIT.LOAD_ERROR'))
+        error: () => (this.loadFailed = true)
       });
   }
 
@@ -55,7 +56,7 @@ export class AdminAuditComponent implements OnInit, OnDestroy {
   }
 
   clearFilters(): void {
-    this.filters = { page: 1, limit: 30, success: '', target: '' };
+    this.filters = { page: 1, limit: 30, success: '', target: '', from: '', to: '' };
     this.applyFilters();
   }
 

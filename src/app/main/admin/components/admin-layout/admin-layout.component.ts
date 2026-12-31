@@ -8,6 +8,7 @@ import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { UserProfileState } from '../../../../shared/store/user-profile/user-profile.state';
 import { UserProfileAction } from '../../../../shared/store/user-profile/user-profile.actions';
 import { LanguagePreservationService } from '../../../../shared/services/language-preservation.service';
+import { AdminAccessService } from '../../services/admin-access.service';
 import { AdminCurrencyService } from '../../services/admin-currency.service';
 import { SelectModule } from 'carbon-components-angular';
 import { NgFor, NgIf, AsyncPipe } from '@angular/common';
@@ -49,7 +50,8 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     private store: Store,
     private languagePreservation: LanguagePreservationService,
     private translate: TranslateService,
-    private currencyService: AdminCurrencyService
+    private currencyService: AdminCurrencyService,
+    private access: AdminAccessService,
   ) {}
 
   ngOnInit(): void {
@@ -96,7 +98,8 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
       ['audit',            'AUDIT',             'history'],
       ['settings',         'SETTINGS',          'cog'],
     ];
-    this.menuItems = items.map(([id, key, icon]) => ({
+    // Seules les pages que le compte peut ouvrir sont proposées.
+    this.menuItems = items.filter(([id]) => this.access.canOpen(id)).map(([id, key, icon]) => ({
       id,
       label: this.translate.instant(`ADMIN.MENU.${key}`),
       icon,
@@ -133,6 +136,14 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
         this.breadcrumbs.push(this.translate.instant(data['breadcrumb']));
       }
     });
+    this.revealActiveLink();
+  }
+
+  /** Téléphone : le menu défile en largeur, on amène la page ouverte sous les yeux. */
+  private revealActiveLink(): void {
+    if (typeof document === 'undefined') return;
+    setTimeout(() => document.querySelector('.admin-nav-link[aria-current="page"]')
+      ?.scrollIntoView?.({ inline: 'center', block: 'nearest' }));
   }
 
   isActiveRoute(itemId: string): boolean {

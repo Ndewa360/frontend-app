@@ -15,70 +15,7 @@ $ndiye-light: #f4f4f4;
 $ndiye-medium: #6f6f6f;
 $ndiye-dark: #161616;
 
-.admin-users-container {
-  padding: 0;
-  background: var(--theme-appUIBg);
-  min-height: 100vh;
-}
-
-// Header Section
-.admin-page-header {
-  background: var(--theme-appUIForegroundBg);
-  border-bottom: 1px solid var(--theme-appBorderColor);
-  padding: 2rem;
-  margin-bottom: 2rem;
-
-  .admin-header-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    max-width: 1400px;
-    margin: 0 auto;
-
-    @media (max-width: 768px) {
-      flex-direction: column;
-      gap: 1.5rem;
-    }
-  }
-
-  .admin-header-text {
-    flex: 1;
-
-    .admin-page-title {
-      font-size: 2rem;
-      font-weight: 600;
-      color: var(--theme-appText);
-      margin: 0 0 0.5rem 0;
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-
-      .admin-title-icon {
-        color: $ndiye-primary;
-        font-size: 1.75rem;
-      }
-    }
-
-    .admin-page-subtitle {
-      font-size: 1rem;
-      color: var(--theme-appText);
-      opacity: 0.7;
-      margin: 0;
-      line-height: 1.5;
-    }
-  }
-
-  .admin-header-actions {
-    display: flex;
-    gap: 0.75rem;
-    align-items: center;
-
-    @media (max-width: 768px) {
-      width: 100%;
-      justify-content: flex-start;
-    }
-  }
-}
+.admin-header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 // Loading Overlay
 .admin-loading-overlay {
@@ -87,7 +24,8 @@ $ndiye-dark: #161616;
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--adm-surface);
+  opacity: 0.92;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -122,13 +60,9 @@ $ndiye-dark: #161616;
 // Stats Grid
 .admin-stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.5rem;
-  padding: 0 2rem;
-  margin-bottom: 2rem;
-  max-width: 1400px;
-  margin-left: auto;
-  margin-right: auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1rem;
+  margin: 20px 0;
 }
 
 .admin-stat-card {
@@ -161,6 +95,7 @@ $ndiye-dark: #161616;
 
   .admin-stat-content {
     flex: 1;
+    min-width: 0;
 
     .admin-stat-number {
       font-size: 2rem;
@@ -218,11 +153,6 @@ $ndiye-dark: #161616;
 }
 
 // Content Section
-.admin-content-section {
-  padding: 0 2rem;
-  max-width: 1400px;
-  margin: 0 auto;
-}
 
 // Filters Container
 .admin-filters-container {
@@ -393,23 +323,17 @@ $ndiye-dark: #161616;
 
 // Responsive Design
 @media (max-width: 768px) {
-  .admin-users-container {
-    padding: 0;
-  }
-
-  .admin-page-header {
-    padding: 1.5rem 1rem;
-    margin-bottom: 1.5rem;
-  }
-
   .admin-stats-grid {
-    grid-template-columns: 1fr;
-    padding: 0 1rem;
-    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
-  .admin-content-section {
-    padding: 0 1rem;
+  .admin-stat-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1rem;
+
+    .admin-stat-icon { width: 40px; height: 40px; font-size: 1rem; }
   }
 
   .admin-filters-container {
@@ -1207,3 +1131,9 @@ button.assign-role-item {
   .adm-user-form__grid { grid-template-columns: 1fr; }
   .admin-user-tier, .admin-user-login { min-width: 0; }
 }
+
+// Rafraîchissement : la liste reste lisible, les filtres restent utilisables.
+.admin-users-content.is-refreshing { opacity: .55; pointer-events: none; transition: opacity .15s; }
+.admin-select-all { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.adm-user-form__check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.adm-user-form__check input { width: auto; }

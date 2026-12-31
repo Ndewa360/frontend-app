@@ -1,6 +1,6 @@
-import { Store } from '@ngxs/store';
-import { UserProfileState } from '../../../../shared/store/user-profile/user-profile.state';
-import { isSuperAdmin } from '../../utils/admin-roles';
+import { AdminAccessService } from '../../services/admin-access.service';
+import { reminderMessageKey } from '../../utils/reminder-message';
+import { serverMessage } from '../../utils/server-message';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { tierLabel } from '../../../../shared/pricing/pricing-grid';
 import { Component, OnInit, OnDestroy } from '@angular/core';
@@ -15,7 +15,7 @@ import { AdminCurrencyService } from '../../services/admin-currency.service';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
 import { FormsModule } from '@angular/forms';
 import { ExtendedModule } from '@angular/flex-layout/extended';
-import { NgIf, NgClass, NgFor, NgStyle, JsonPipe } from '@angular/common';
+import { NgIf, NgClass, NgFor, JsonPipe } from '@angular/common';
 import { ConfirmDeleteComponent } from 'src/app/shared/components/confirm-delete/confirm-delete.component';
 
 interface SubscriptionPeriodSummary {
@@ -50,8 +50,6 @@ interface RentTransaction {
     email: string;
     phoneNumber?: string;
     country?: string;
-    idCardNumber?: string;
-    idCardType?: string;
     fullNameRef?: string;
     phoneNumberRef?: string;
   };
@@ -137,11 +135,13 @@ interface UserDetails {
   templateUrl: './user-details.component.html',
   styleUrls: ['./user-details.component.scss'],
   standalone: true,
-  imports: [TranslateModule, NgIf, NgClass, ExtendedModule, NgFor, FormsModule, NgStyle, JsonPipe, ConfirmDeleteComponent]
+  imports: [TranslateModule, NgIf, NgClass, ExtendedModule, NgFor, FormsModule, JsonPipe, ConfirmDeleteComponent]
 })
 export class UserDetailsComponent implements OnInit, OnDestroy {
   /** Confirmation forcée d'un paiement : réservée au super-admin (le serveur refuse sinon). */
   superAdmin = false;
+  canManageSub = false;
+  canProcess = false;
   trackByFn = trackByFn;
 
   private destroy$ = new Subject<void>();
@@ -155,6 +155,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
   rentTransactions: RentTransaction[] = [];
   isLoadingRentTx  = false;
   rentTxLoaded     = false;
+  rentTxFailed     = false;
   recheckingRef: string | null = null;
   confirmingRef: string | null = null;
 
@@ -176,7 +177,6 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
   // Modals
   showSuspendModal  = false;
   showMarkPaidModal = false;
-  showPeriodsModal  = false;
   suspendReason = '';
   paymentRef    = '';
 
@@ -192,11 +192,13 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
     private toastr: ToastrService,
     private translate: TranslateService,
     private currencyService: AdminCurrencyService,
-    private store: Store
+    private access: AdminAccessService
   ) {}
 
   ngOnInit(): void {
-    this.superAdmin = isSuperAdmin(this.store.selectSnapshot(UserProfileState.selectStateUserProfile));
+    this.superAdmin   = this.access.isSuperAdmin;
+    this.canManageSub = this.access.can('subscriptions.manage');
+    this.canProcess   = this.access.can('payments.process');
     this.userId = this.route.snapshot.params['id'];
     if (!this.userId) {
       this.toastr.error(this.translate.instant('NOTIFICATIONS.ADMIN_NO_USER_SPECIFIED'));
@@ -241,6 +243,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
 
   loadRentTransactions(): void {
     this.isLoadingRentTx = true;
+    this.rentTxFailed    = false;
     this.usersService.getPendingRentTransactions(this.userId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -251,6 +254,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
         },
         error: () => {
           this.isLoadingRentTx = false;
+          this.rentTxFailed    = true;
           this.rentTxLoaded    = true;
         }
       });
@@ -273,7 +277,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
         },
         error: (e) => {
           this.recheckingRef = null;
-          this.toastr.error(e?.error?.message || this.translate.instant('NOTIFICATIONS.ADMIN_VERIFY_ERROR'));
+          this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_VERIFY_ERROR')));
         }
       });
   }
@@ -310,7 +314,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
         },
         error: (e) => {
           this.confirmingRef = null;
-          this.toastr.error(e?.error?.message || this.translate.instant('NOTIFICATIONS.ADMIN_CONFIRM_ERROR'));
+          this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_CONFIRM_ERROR')));
         }
       });
   }
@@ -330,7 +334,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next:  () => { this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_ACCOUNT_SUSPENDED')); this.loadUserDetails(); },
-        error: (e) => this.toastr.error(e?.error?.message || this.translate.instant('NOTIFICATIONS.ADMIN_SUSPEND_ERROR'))
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_SUSPEND_ERROR')))
       });
   }
 
@@ -342,7 +346,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next:  () => { this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_ACCOUNT_REACTIVATED')); this.loadUserDetails(); },
-        error: (e) => this.toastr.error(e?.error?.message || this.translate.instant('NOTIFICATIONS.ADMIN_REACTIVATE_ERROR'))
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_REACTIVATE_ERROR')))
       });
   }
 
@@ -351,8 +355,8 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
     this.subscriptionsService.sendPaymentReminder(this.user.subscription._id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next:  () => this.toastr.success(this.translate.instant('NOTIFICATIONS.ADMIN_PAYMENT_REMINDER_SENT')),
-        error: (e) => this.toastr.error(e?.error?.message || this.translate.instant('NOTIFICATIONS.ADMIN_REMINDER_ERROR'))
+        next:  (result) => this.toastr.success(this.translate.instant(reminderMessageKey(result?.channels))),
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_REMINDER_ERROR')))
       });
   }
 
@@ -398,7 +402,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
           this.loadUserDetails();
         },
         error: (e) => {
-          this.toastr.error(e?.error?.message || this.translate.instant('NOTIFICATIONS.ADMIN_MARK_PAID_ERROR'));
+          this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_MARK_PAID_ERROR')));
           this.isMarkingPaid = false;
         }
       });
@@ -414,7 +418,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
 
   getUserDisplayName(): string {
     if (!this.user) return '';
-    const full = `${this.user.firstName} ${this.user.lastName}`.trim();
+    const full = `${this.user.firstName || ''} ${this.user.lastName || ''}`.trim();
     return full || this.user.name || this.user.email;
   }
 
@@ -427,7 +431,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
   }
 
   getPlanLabel(plan?: string, tier?: string | null): string {
-    if (plan === 'trial' && !tier) return 'Essai';
+    if (plan === 'trial' && !tier) return this.translate.instant('ADMIN.USER_DETAILS.TS.TRIAL');
     return tierLabel(tier, plan, this.translate.currentLang);
   }
 
@@ -447,7 +451,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
   }
 
   getUserStatusLabel(status?: string): string {
-    return ['active', 'inactive', 'suspended', 'banned', 'disabled'].includes(status || '')
+    return ['active', 'inactive', 'suspended', 'disabled'].includes(status || '')
       ? this.translate.instant(`ADMIN.USER_DETAILS.TS.USER_${status}`)
       : status || this.translate.instant('ADMIN.USER_DETAILS.TS.UNKNOWN');
   }
@@ -457,7 +461,6 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
       active:    'admin-badge admin-badge-success',
       inactive:  'admin-badge admin-badge-secondary',
       suspended: 'admin-badge admin-badge-warning',
-      banned:    'admin-badge admin-badge-danger',
       disabled:  'admin-badge admin-badge-danger'
     };
     return map[status || ''] || 'admin-badge admin-badge-secondary';
@@ -510,6 +513,17 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
     return 'text-red-600';
   }
 
+  /** Type de compte en toutes lettres. */
+  get userTypeKey(): string {
+    return `ADMIN.USER_DETAILS.TS.TYPE_${this.user?.userType || 'PROPERTY_OWNER'}`;
+  }
+
+  /** Couleur du bandeau d'une transaction (thème clair ou sombre). */
+  getTxTone(status: string): string {
+    const tones: Record<string, string> = { SUCCESS: 'success', PENDING: 'warning', FAILED: 'danger' };
+    return tones[status] || 'neutral';
+  }
+
   getTxStatusLabel(status: string): string {
     return ['PENDING', 'FAILED', 'SUCCESS', 'CANCELLED', 'EXPIRED'].includes(status)
       ? this.translate.instant(`ADMIN.USER_DETAILS.TS.TX_${status}`)
@@ -528,7 +542,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
   }
 
   getTxContextLabel(context: string): string {
-    return context === 'RENT' ? '🏠 Loyer' : '💳 Souscription';
+    return this.translate.instant(context === 'RENT' ? 'ADMIN.USER_DETAILS.TS.CONTEXT_RENT' : 'ADMIN.USER_DETAILS.TS.CONTEXT_SUBSCRIPTION');
   }
 
   getTxContextClass(context: string): string {
@@ -588,7 +602,7 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
         },
         error: (e) => {
           this.isDeletingTx = false;
-          this.toastr.error(e?.error?.message || this.translate.instant('NOTIFICATIONS.ADMIN_DELETE_ERROR'));
+          this.toastr.error(serverMessage(e, this.translate.instant('NOTIFICATIONS.ADMIN_DELETE_ERROR')));
         }
       });
   }

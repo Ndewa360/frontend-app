@@ -6,7 +6,9 @@ import { Store } from '@ngxs/store';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService, TranslateModule } from '@ngx-translate/core';
 import { AdminSubscriptionsAction } from '../../store/subscriptions/admin-subscriptions.actions';
-import { AdminUserSubscription } from '../../store/subscriptions/admin-subscriptions.model';
+import { AdminUserSubscription, SubscriptionPeriod } from '../../store/subscriptions/admin-subscriptions.model';
+import { AdminAccessService } from '../../services/admin-access.service';
+import { serverMessage } from '../../utils/server-message';
 import { AdminCurrencyService } from '../../services/admin-currency.service';
 import { AdminSubscriptionsService } from '../../services/admin-subscriptions.service';
 import { FormsModule } from '@angular/forms';
@@ -36,6 +38,9 @@ export class SubscriptionDetailsModalComponent implements OnInit {
   pendingAction: string | null = null;
   customAmount: number | null = null;
   savingAmount = false;
+  /** Factures de l'abonnement, relues à l'ouverture (la liste ne les contient pas). */
+  periods: SubscriptionPeriod[] = [];
+  periodsState: 'loading' | 'ready' | 'error' = 'loading';
 
   constructor(
     public dialogRef: MatDialogRef<SubscriptionDetailsModalComponent>,
@@ -44,11 +49,28 @@ export class SubscriptionDetailsModalComponent implements OnInit {
     private toastr: ToastrService,
     private translate: TranslateService,
     private currencyService: AdminCurrencyService,
-    private subscriptionsService: AdminSubscriptionsService
+    private subscriptionsService: AdminSubscriptionsService,
+    private access: AdminAccessService
   ) {}
+
+  get canManage(): boolean {
+    return this.access.can('subscriptions.manage');
+  }
 
   ngOnInit(): void {
     this.customAmount = this.subscription.customMonthlyAmount ?? null;
+    this.loadPeriods();
+  }
+
+  loadPeriods(): void {
+    this.periodsState = 'loading';
+    this.subscriptionsService.getSubscriptionById(this.subscription._id).subscribe({
+      next: (details) => {
+        this.periods = [...(details?.periods || [])].sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
+        this.periodsState = 'ready';
+      },
+      error: () => this.periodsState = 'error'
+    });
   }
 
   get subscription(): AdminUserSubscription {
@@ -56,7 +78,8 @@ export class SubscriptionDetailsModalComponent implements OnInit {
   }
 
   get userName(): string {
-    return `${this.subscription.user.firstName} ${this.subscription.user.lastName}`;
+    const { firstName, lastName, name, email } = this.subscription.user || ({} as AdminUserSubscription['user']);
+    return `${firstName || ''} ${lastName || ''}`.trim() || name || email || '—';
   }
 
   setTab(tab: 'overview' | 'periods' | 'actions'): void {
@@ -84,11 +107,11 @@ export class SubscriptionDetailsModalComponent implements OnInit {
         this.toastr.success(res?.appliesNow
           ? this.i18n.instant('ADMIN.SUB_MODAL.TS.GOLD_APPLIED')
           : this.i18n.instant('ADMIN.SUB_MODAL.TS.GOLD_SAVED'));
-        this.dialogRef.close({ action: 'custom-amount' });
+        this.dialogRef.close({ refresh: true });
       },
-      error: () => {
+      error: (error) => {
         this.savingAmount = false;
-        this.toastr.error(this.translate.instant('ADMIN.TOASTS.AMOUNT_SAVE_FAILED'));
+        this.toastr.error(serverMessage(error, this.translate.instant('ADMIN.TOASTS.AMOUNT_SAVE_FAILED')));
       }
     });
   }
@@ -100,13 +123,12 @@ export class SubscriptionDetailsModalComponent implements OnInit {
 
   onReactivate(): void {
     this.store.dispatch(new AdminSubscriptionsAction.ReactivateAccount(this.subscription._id));
-    this.dialogRef.close({ action: 'reactivate' });
+    this.dialogRef.close();
   }
 
   onSendReminder(): void {
     this.store.dispatch(new AdminSubscriptionsAction.SendPaymentReminder(this.subscription._id));
-    this.toastr.success(this.translate.instant('ADMIN.SUBSCRIPTION.PAYMENT_REMINDER_SENT'));
-    this.dialogRef.close({ action: 'reminder' });
+    this.dialogRef.close();
   }
 
   confirmAction(): void {
@@ -125,7 +147,7 @@ export class SubscriptionDetailsModalComponent implements OnInit {
       this.store.dispatch(new AdminSubscriptionsAction.SuspendAccount(
         this.subscription._id, this.actionReason.trim()
       ));
-      this.dialogRef.close({ action: 'suspend' });
+      this.dialogRef.close();
       break;
     }
 
@@ -187,8 +209,8 @@ export class SubscriptionDetailsModalComponent implements OnInit {
   }
 
   formatDate(date: any): string {
-    if (!date) return 'N/A';
-    return new Date(date).toLocaleDateString('fr-FR', {
+    if (!date) return '—';
+    return new Date(date).toLocaleDateString(this.i18n.currentLang === 'en' ? 'en-GB' : 'fr-FR', {
       day: '2-digit', month: 'short', year: 'numeric'
     });
   }

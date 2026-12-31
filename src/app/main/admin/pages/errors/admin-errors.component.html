@@ -1,7 +1,7 @@
 <div class="adm-page">
   <header class="adm-page__header">
     <div>
-      <h2><i class="fas fa-bug" aria-hidden="true"></i> {{ 'ADMIN.ERRORS.TITLE' | translate }}</h2>
+      <h1><i class="fas fa-bug" aria-hidden="true"></i> {{ 'ADMIN.ERRORS.TITLE' | translate }}</h1>
       <p>{{ 'ADMIN.ERRORS.SUBTITLE' | translate }}</p>
     </div>
     <button type="button" class="adm-btn" (click)="load()" [disabled]="isLoading">
@@ -73,7 +73,7 @@
                 <div class="adm-muted" *ngIf="error.url">{{ error.method }} {{ error.url }}</div>
               </td>
               <td><span class="adm-pill" [class]="'adm-pill ' + levelClass(error.level)">{{ 'ADMIN.ERRORS.LEVELS.' + error.level | translate }}</span></td>
-              <td>{{ error.source }}</td>
+              <td>{{ 'ADMIN.ERRORS.SOURCES.' + error.source | translate }}</td>
               <td>{{ error.occurrenceCount | number }}</td>
               <td class="adm-nowrap">{{ error.lastOccurrence | date:'dd/MM/yyyy HH:mm' }}</td>
               <td><span [class]="'adm-pill ' + statusClass(error.status)">{{ 'ADMIN.ERRORS.STATUSES.' + error.status | translate }}</span></td>
@@ -87,7 +87,7 @@
                   <div *ngIf="error.resolvedBy"><dt>{{ 'ADMIN.ERRORS.RESOLVED_BY' | translate }}</dt><dd>{{ error.resolvedBy }} · {{ error.resolvedAt | date:'dd/MM/yyyy HH:mm' }}</dd></div>
                 </dl>
                 <pre class="adm-code" *ngIf="stack(error)">{{ stack(error) }}</pre>
-                <div class="adm-page__actions">
+                <div class="adm-page__actions" *ngIf="canManage">
                   <button type="button" class="adm-btn adm-btn--sm" *ngIf="error.status === 'NEW'" (click)="setStatus(error, 'ACKNOWLEDGED')" [disabled]="updatingId === error._id">
                     {{ 'ADMIN.ERRORS.ACTIONS.ACKNOWLEDGE' | translate }}
                   </button>
@@ -108,7 +108,12 @@
       </table>
     </div>
 
-    <p class="adm-page__empty" *ngIf="!isLoading && !errors.length">{{ 'ADMIN.ERRORS.EMPTY' | translate }}</p>
+    <div *ngIf="loadFailed" class="adm-notice adm-notice--danger" role="alert">
+      <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+      <span>{{ 'ADMIN.ERRORS.LOAD_ERROR' | translate }}</span>
+      <button type="button" class="adm-btn adm-btn--sm" (click)="load()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
+    </div>
+    <p class="adm-page__empty" *ngIf="!isLoading && !loadFailed && !errors.length">{{ 'ADMIN.ERRORS.EMPTY' | translate }}</p>
 
     <div class="adm-pagination" *ngIf="total > limit">
       <span>{{ 'ADMIN.COMMON.PAGE_OF' | translate:{ page: page, pages: totalPages, total: total } }}</span>

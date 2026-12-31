@@ -1,97 +1,82 @@
-import { trackByFn } from '../../../../shared/utils/track-by.util';
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { Store, Select } from '@ngxs/store';
-import { TranslateModule } from '@ngx-translate/core';
-import { Observable, Subject, interval } from 'rxjs';
-import { map, takeUntil } from 'rxjs/operators';
-import { AdminBreachState } from '../../store/breach/admin-breach.state';
-import { AdminBreachAction } from '../../store/breach/admin-breach.actions';
-import { BreachIncident, CreateBreachDto } from '../../services/admin-breach.service';
-import { SelectModule } from 'carbon-components-angular';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { NgIf, NgFor, AsyncPipe, DatePipe } from '@angular/common';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { ToastrService } from 'ngx-toastr';
+import { Subject, interval } from 'rxjs';
+import { finalize, takeUntil } from 'rxjs/operators';
 
+import { AdminDialogComponent } from '../../components/admin-dialog/admin-dialog.component';
+import { AdminAccessService } from '../../services/admin-access.service';
+import { AdminBreachService, BreachIncident, UpdateBreachStatusDto } from '../../services/admin-breach.service';
+import { serverMessage } from '../../utils/server-message';
+import { trackByFn } from '../../../../shared/utils/track-by.util';
+
+/** Étapes d'un incident, dans l'ordre (le serveur refuse un retour en arrière). */
+const STATUSES = ['detected', 'investigating', 'notified', 'resolved'];
+
+/** Valeur d'un champ « datetime-local » : heure de l'appareil, pas l'heure UTC. */
+function toLocalInput(date: Date): string {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+/**
+ * Registre des violations de données : déclaration, compte à rebours légal de
+ * 72 h pour prévenir l'autorité, suivi jusqu'à la résolution.
+ */
 @Component({
   selector: 'app-admin-breach',
   templateUrl: './admin-breach.component.html',
   styleUrls: ['./admin-breach.component.scss'],
   standalone: true,
-  imports: [TranslateModule, 
-    NgIf,
-    FormsModule,
-    SelectModule,
-    NgFor,
-    AsyncPipe,
-    DatePipe
-  ]
+  imports: [NgIf, NgFor, FormsModule, DatePipe, DecimalPipe, TranslateModule, AdminDialogComponent]
 })
 export class AdminBreachComponent implements OnInit, OnDestroy {
   trackByFn = trackByFn;
-
   private destroy$ = new Subject<void>();
 
-  @Select(AdminBreachState.incidents) incidents$: Observable<BreachIncident[]>;
-  @Select(AdminBreachState.loading)   loading$: Observable<boolean>;
-  @Select(AdminBreachState.saving)    saving$: Observable<boolean>;
-  @Select(AdminBreachState.selected)  selected$: Observable<BreachIncident | null>;
+  readonly types = ['unauthorized_access', 'data_leak', 'bulk_export', 'ransomware', 'accidental_exposure', 'other'];
+  readonly severities = ['low', 'medium', 'high', 'critical'];
+  readonly statuses = STATUSES;
 
-  /** Heure courante, rafraîchie chaque minute pour le compte à rebours des 72 h. */
-  now = Date.now();
-
-  /** Incidents dont l'autorité n'est pas encore notifiée, du plus urgent au moins urgent. */
-  pendingNotification$: Observable<BreachIncident[]>;
+  /** Tous les incidents ; le filtre s'applique à l'écran pour que l'alerte des 72 h reste complète. */
+  private all: BreachIncident[] = [];
+  incidents: BreachIncident[] = [];
+  /** Autorité pas encore notifiée, du plus urgent au moins urgent. */
+  pending: BreachIncident[] = [];
 
   filterStatus = '';
-  showDeclareForm = false;
-  showUpdatePanel = false;
+  isLoading = false;
+  loadFailed = false;
+  isSaving = false;
+  /** Rafraîchie chaque minute pour le compte à rebours. */
+  now = Date.now();
 
-  // Formulaire déclaration
-  form: CreateBreachDto = {
-    type: '',
-    severity: '',
-    description: '',
-    affectedDataTypes: [],
-    affectedUsersCount: 0,
-    detectedAt: new Date().toISOString().slice(0, 16)
-  };
-  dataTypesInput = '';
+  showDeclare = false;
+  form = this.emptyForm();
 
-  // Formulaire mise à jour statut
-  updateForm = { status: '', resolutionNotes: '', authorityNotifiedAt: '' };
+  selected: BreachIncident | null = null;
+  update = { status: '', resolutionNotes: '', authorityNotifiedAt: '' };
 
-  readonly types = [
-    { value: 'unauthorized_access', label: 'ADMIN.BREACH.TYPES.unauthorized_access' },
-    { value: 'data_leak',           label: 'ADMIN.BREACH.TYPES.data_leak' },
-    { value: 'bulk_export',         label: 'ADMIN.BREACH.TYPES.bulk_export' },
-    { value: 'ransomware',          label: 'ADMIN.BREACH.TYPES.ransomware' },
-    { value: 'accidental_exposure', label: 'ADMIN.BREACH.TYPES.accidental_exposure' },
-    { value: 'other',               label: 'ADMIN.BREACH.TYPES.other' }
-  ];
+  constructor(
+    private breach: AdminBreachService,
+    private access: AdminAccessService,
+    private toastr: ToastrService,
+    private translate: TranslateService
+  ) {}
 
-  readonly severities = [
-    { value: 'low',      label: 'ADMIN.BREACH.SEVERITIES.low',    color: '#22c55e' },
-    { value: 'medium',   label: 'ADMIN.BREACH.SEVERITIES.medium',     color: '#f59e0b' },
-    { value: 'high',     label: 'ADMIN.BREACH.SEVERITIES.high',     color: '#f97316' },
-    { value: 'critical', label: 'ADMIN.BREACH.SEVERITIES.critical',  color: '#ef4444' }
-  ];
+  get canManage(): boolean {
+    return this.access.can('breach.manage');
+  }
 
-  readonly statuses = [
-    { value: 'detected',      label: 'ADMIN.BREACH.STATUSES.detected' },
-    { value: 'investigating', label: 'ADMIN.BREACH.STATUSES.investigating' },
-    { value: 'notified',      label: 'ADMIN.BREACH.STATUSES.notified' },
-    { value: 'resolved',      label: 'ADMIN.BREACH.STATUSES.resolved' }
-  ];
-
-  constructor(private store: Store) {}
+  /** Dernière date acceptée dans les formulaires. */
+  get maxDate(): string {
+    return toLocalInput(new Date(this.now));
+  }
 
   ngOnInit(): void {
     this.load();
-    interval(60_000).pipe(takeUntil(this.destroy$)).subscribe(() => this.now = Date.now());
-    this.pendingNotification$ = this.incidents$.pipe(
-      map(list => (list || [])
-        .filter(i => this.needsNotification(i))
-        .sort((a, b) => new Date(a.notificationDeadline).getTime() - new Date(b.notificationDeadline).getTime()))
-    );
+    interval(60_000).pipe(takeUntil(this.destroy$)).subscribe(() => (this.now = Date.now()));
   }
 
   ngOnDestroy(): void {
@@ -100,78 +85,139 @@ export class AdminBreachComponent implements OnInit, OnDestroy {
   }
 
   load(): void {
-    this.store.dispatch(new AdminBreachAction.LoadAll(this.filterStatus || undefined));
+    this.isLoading = true;
+    this.loadFailed = false;
+    this.breach.getAll()
+      .pipe(finalize(() => (this.isLoading = false)), takeUntil(this.destroy$))
+      .subscribe({
+        next: (incidents) => this.setIncidents(incidents || []),
+        error: () => (this.loadFailed = true)
+      });
   }
 
-  selectIncident(incident: BreachIncident): void {
-    this.store.dispatch(new AdminBreachAction.SelectIncident(incident._id));
-    this.updateForm = { status: incident.status, resolutionNotes: '', authorityNotifiedAt: '' };
-    this.showUpdatePanel = true;
-    this.showDeclareForm = false;
+  applyFilter(): void {
+    this.incidents = this.filterStatus ? this.all.filter((i) => i.status === this.filterStatus) : this.all;
   }
 
-  closeDetail(): void {
-    this.store.dispatch(new AdminBreachAction.SelectIncident(null));
-    this.showUpdatePanel = false;
+  // ── Déclaration ───────────────────────────────────────────────────────────
+
+  openDeclare(): void {
+    this.form = this.emptyForm();
+    this.showDeclare = true;
   }
 
-  submitDeclare(): void {
-    this.form.affectedDataTypes = this.dataTypesInput
-      .split(',').map(s => s.trim()).filter(Boolean);
-    this.store.dispatch(new AdminBreachAction.Declare({ ...this.form }));
-    this.showDeclareForm = false;
-    this.resetForm();
+  get canDeclare(): boolean {
+    const f = this.form;
+    return !!f.type && !!f.severity && !!f.description.trim() && !!f.detectedAt && Number(f.affectedUsersCount) >= 0;
   }
 
-  submitUpdate(id: string): void {
-    const dto: any = { status: this.updateForm.status };
-    if (this.updateForm.resolutionNotes)    dto.resolutionNotes    = this.updateForm.resolutionNotes;
-    if (this.updateForm.authorityNotifiedAt) dto.authorityNotifiedAt = new Date(this.updateForm.authorityNotifiedAt).toISOString();
-    this.store.dispatch(new AdminBreachAction.UpdateStatus(id, dto));
-    this.showUpdatePanel = false;
+  declare(): void {
+    if (!this.canDeclare || this.isSaving) return;
+    const { dataTypes, detectedAt, affectedUsersCount, description, type, severity } = this.form;
+    this.isSaving = true;
+    this.breach.declare({
+      type,
+      severity,
+      description: description.trim(),
+      affectedUsersCount: Number(affectedUsersCount) || 0,
+      affectedDataTypes: dataTypes.split(',').map((s) => s.trim()).filter(Boolean),
+      detectedAt: new Date(detectedAt).toISOString()
+    }).pipe(finalize(() => (this.isSaving = false)), takeUntil(this.destroy$)).subscribe({
+      next: (incident) => {
+        this.setIncidents([incident, ...this.all]);
+        this.showDeclare = false;
+        this.toastr.success(this.translate.instant('ADMIN.BREACH.DECLARED'));
+      },
+      // La fenêtre reste ouverte : rien de ce qui a été saisi n'est perdu.
+      error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('ADMIN.BREACH.DECLARE_ERROR')))
+    });
   }
 
-  /** Heures restantes avant la limite de notification (arrondi inférieur, jamais négatif). */
-  hoursLeft(deadline: string): number {
-    return Math.max(0, Math.floor((new Date(deadline).getTime() - this.now) / 3600000));
+  // ── Suivi ─────────────────────────────────────────────────────────────────
+
+  open(incident: BreachIncident): void {
+    this.selected = incident;
+    this.update = {
+      status: incident.status,
+      resolutionNotes: incident.resolutionNotes || '',
+      authorityNotifiedAt: incident.authorityNotifiedAt ? toLocalInput(new Date(incident.authorityNotifiedAt)) : ''
+    };
   }
 
-  isOverdue(deadline: string): boolean {
-    return new Date(deadline).getTime() < this.now;
+  /** Étapes possibles : l'étape actuelle et les suivantes. */
+  nextStatuses(incident: BreachIncident): string[] {
+    return STATUSES.slice(Math.max(0, STATUSES.indexOf(incident.status)));
   }
 
-  /** L'autorité doit encore être notifiée : ni notifié ni résolu, et pas de date de notification. */
+  get asksNotification(): boolean {
+    return this.update.status === 'notified' || this.update.status === 'resolved';
+  }
+
+  get canUpdate(): boolean {
+    return !!this.update.status && (this.update.status !== 'notified' || !!this.update.authorityNotifiedAt);
+  }
+
+  onStatusChange(): void {
+    if (this.update.status === 'notified' && !this.update.authorityNotifiedAt) this.update.authorityNotifiedAt = this.maxDate;
+  }
+
+  save(): void {
+    if (!this.selected || !this.canUpdate || this.isSaving) return;
+    const dto: UpdateBreachStatusDto = { status: this.update.status };
+    const notes = this.update.resolutionNotes.trim();
+    if (this.update.status === 'resolved' && notes) dto.resolutionNotes = notes;
+    if (this.asksNotification && this.update.authorityNotifiedAt) dto.authorityNotifiedAt = new Date(this.update.authorityNotifiedAt).toISOString();
+    this.isSaving = true;
+    this.breach.updateStatus(this.selected._id, dto)
+      .pipe(finalize(() => (this.isSaving = false)), takeUntil(this.destroy$))
+      .subscribe({
+        next: (updated) => {
+          this.setIncidents(this.all.map((i) => (i._id === updated._id ? updated : i)));
+          this.selected = null;
+          this.toastr.success(this.translate.instant('ADMIN.BREACH.UPDATED'));
+        },
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('ADMIN.BREACH.UPDATE_ERROR')))
+      });
+  }
+
+  // ── Délai de 72 h ─────────────────────────────────────────────────────────
+
+  /** Heures restantes (arrondi inférieur, jamais négatif). */
+  hoursLeft(incident: BreachIncident): number {
+    return Math.max(0, Math.floor((new Date(incident.notificationDeadline).getTime() - this.now) / 3600_000));
+  }
+
+  isOverdue(incident: BreachIncident): boolean {
+    return this.needsNotification(incident) && new Date(incident.notificationDeadline).getTime() < this.now;
+  }
+
   needsNotification(incident: BreachIncident): boolean {
     return !incident.authorityNotifiedAt && incident.status !== 'notified' && incident.status !== 'resolved';
   }
 
-  /** Moins de 24 h avant la limite. */
-  isUrgent(incident: BreachIncident): boolean {
-    return this.needsNotification(incident) && !this.isOverdue(incident.notificationDeadline) && this.hoursLeft(incident.notificationDeadline) < 24;
+  deadlineClass(incident: BreachIncident): string {
+    if (!this.needsNotification(incident)) return 'adm-pill';
+    return `adm-pill ${this.isOverdue(incident) ? 'adm-pill--danger' : this.hoursLeft(incident) < 24 ? 'adm-pill--warning' : 'adm-pill--info'}`;
   }
 
-  severityColor(severity: string): string {
-    return this.severities.find(s => s.value === severity)?.color ?? '#6b7280';
+  severityClass(severity: string): string {
+    return `adm-pill ${severity === 'critical' || severity === 'high' ? 'adm-pill--danger' : severity === 'medium' ? 'adm-pill--warning' : 'adm-pill--info'}`;
   }
 
-  severityLabel(severity: string): string {
-    return this.severities.find(s => s.value === severity)?.label ?? severity;
+  statusClass(status: string): string {
+    const classes: Record<string, string> = { detected: '--danger', investigating: '--warning', notified: '--info', resolved: '--success' };
+    return `adm-pill ${classes[status] ? 'adm-pill' + classes[status] : ''}`;
   }
 
-  statusLabel(status: string): string {
-    return this.statuses.find(s => s.value === status)?.label ?? status;
+  private setIncidents(incidents: BreachIncident[]): void {
+    this.all = incidents;
+    this.pending = incidents
+      .filter((i) => this.needsNotification(i))
+      .sort((a, b) => new Date(a.notificationDeadline).getTime() - new Date(b.notificationDeadline).getTime());
+    this.applyFilter();
   }
 
-  typeLabel(type: string): string {
-    return this.types.find(t => t.value === type)?.label ?? type;
-  }
-
-  private resetForm(): void {
-    this.form = {
-      type: '', severity: '', description: '',
-      affectedDataTypes: [], affectedUsersCount: 0,
-      detectedAt: new Date().toISOString().slice(0, 16)
-    };
-    this.dataTypesInput = '';
+  private emptyForm() {
+    return { type: '', severity: '', description: '', dataTypes: '', affectedUsersCount: 0, detectedAt: toLocalInput(new Date()) };
   }
 }

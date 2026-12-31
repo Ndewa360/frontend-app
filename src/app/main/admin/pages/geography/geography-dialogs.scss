@@ -1,0 +1,40 @@
+.geo-stack { display: flex; flex-direction: column; gap: 14px; }
+.geo-center { margin: 0; padding: 20px 0; color: var(--adm-text-muted); text-align: center; }
+
+.geo-filters { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.geo-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+.geo-list {
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    // Les 250 pays restent fluides : les lignes hors de l'écran ne sont pas dessinées.
+    content-visibility: auto;
+    contain-intrinsic-size: auto 54px;
+    + li { border-top: 1px solid var(--adm-border); }
+  }
+  .adm-check { flex: 1; min-width: 0; }
+  .is-disabled { color: var(--adm-text-muted); cursor: default; }
+  &__main { min-width: 0; overflow-wrap: anywhere; }
+  small { display: block; color: var(--adm-text-muted); font-size: 12px; }
+}
+
+.geo-heading { margin: 4px 0 0; font-size: 14px; font-weight: 600; }
+.geo-cities { display: flex; flex-wrap: wrap; gap: 6px; }
+.geo-preview { font-size: 16px; font-weight: 600; }
+
+@media (max-width: 640px) {
+  .geo-filters { grid-template-columns: 1fr; }
+  .geo-list { max-height: none; }
+}

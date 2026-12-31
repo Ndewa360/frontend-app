@@ -1,331 +1,225 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { EMPTY, Observable } from 'rxjs';
+import { expand, map, reduce } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
+import { silentHttp } from '../../../shared/http/http-error-context';
 
-// Models
-import { 
-  AdminCountry, 
-  AdminCity, 
-  AdminCurrency, 
-  GeographyStats,
-  GeographyFilters,
-  CreateCountryDto, 
-  UpdateCountryDto,
-  CreateCityDto,
-  UpdateCityDto
-} from '../store/geography/admin-geography.model';
+export type Continent = 'Africa' | 'Americas' | 'Asia' | 'Europe' | 'Oceania';
+export const CONTINENTS: readonly Continent[] = ['Africa', 'Americas', 'Asia', 'Europe', 'Oceania'];
 
-// Shared Models
-import { ApiResultFormat } from '../../../shared/store/global/api-result-format.model';
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
+}
 
-@Injectable({
-  providedIn: 'root'
-})
+export interface AdminCountry {
+  _id: string;
+  name: string;
+  code: string;
+  iso3?: string;
+  flag?: string;
+  continent?: string;
+  region?: string;
+  capital?: string;
+  currency?: string;
+  currencyName?: string;
+  currencySymbol?: string;
+  phoneCode?: string;
+  timezone?: string;
+  languages: string[];
+  population: number;
+  area: number;
+  coordinates?: Coordinates;
+  isActive: boolean;
+  cityCount: number;
+  propertyCount: number;
+  userCount: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AdminCity {
+  _id: string;
+  name: string;
+  country: { _id: string; name: string; code: string; flag?: string; isActive: boolean } | null;
+  region?: string;
+  population: number;
+  coordinates?: Coordinates;
+  timezone?: string;
+  isCapital: boolean;
+  isActive: boolean;
+  propertyCount: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AdminCurrency {
+  _id: string;
+  code: string;
+  name: string;
+  symbol: string;
+  decimals: number;
+  symbolPosition: 'before' | 'after';
+  isActive: boolean;
+  isDefault: boolean;
+  countryCount: number;
+  /** Valeur du jour d'une unité en francs CFA ; null si le taux est inconnu. */
+  valueInXaf: number | null;
+}
+
+export interface GeographyStats {
+  countries: { total: number; active: number; inactive: number; withProperties: number };
+  cities: { total: number; active: number; inactive: number; withProperties: number };
+  currencies: { total: number; active: number; inactive: number; defaultCurrency: string };
+}
+
+/** Pays du service externe, avec son état dans l'application. */
+export interface CatalogCountry {
+  iso2: string;
+  iso3: string;
+  name: string;
+  nameEn: string;
+  continent: Continent;
+  region: string;
+  capital: string;
+  currency: { code: string; name: string; symbol: string; decimals: number };
+  languages: string[];
+  timezone: string;
+  phoneCode: string;
+  latitude: number;
+  longitude: number;
+  population: number;
+  area: number;
+  flag: string;
+  status: 'available' | 'active' | 'inactive';
+}
+
+export interface CountryCatalog {
+  countries: CatalogCountry[];
+  source: string;
+  updatedAt: string;
+  stale: boolean;
+}
+
+export interface GeonamesCity {
+  geonameId: number;
+  name: string;
+  region: string;
+  latitude: number;
+  longitude: number;
+  timezone: string;
+  population: number;
+  elevation: number;
+  isCapital: boolean;
+  added: boolean;
+}
+
+export interface GeographyQuery {
+  search?: string;
+  isActive?: boolean;
+  continent?: string;
+  currency?: string;
+  countryId?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  page?: number;
+  limit?: number;
+}
+
+export interface Page<T> {
+  rows: T[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export type GeographyKind = 'countries' | 'cities' | 'currencies';
+
+/** Plus grande page acceptée par le serveur. */
+const MAX_LIMIT = 500;
+
+@Injectable({ providedIn: 'root' })
 export class AdminGeographyService {
-  private readonly apiUrl = `${environment.apiUrl}/admin/geography`;
+  private readonly url = `${environment.apiUrl}/admin/geography`;
 
   constructor(private http: HttpClient) {}
 
-  /**
-   * Obtenir les statistiques géographiques
-   */
-  getGeographyStats(): Observable<GeographyStats> {
-    return this.http.get<ApiResultFormat<GeographyStats>>(`${this.apiUrl}/stats`).pipe(
-      map(response => response.data)
+  stats(): Observable<GeographyStats> {
+    return this.http.get<any>(`${this.url}/stats`, { context: silentHttp() }).pipe(map((r) => r.data));
+  }
+
+  list<T>(kind: GeographyKind, query: GeographyQuery = {}): Observable<Page<T>> {
+    return this.http.get<any>(`${this.url}/${kind}`, { params: this.params(query), context: silentHttp() }).pipe(
+      map((r) => ({
+        rows: r.data ?? [],
+        total: r.meta?.total ?? 0,
+        page: r.meta?.page ?? 1,
+        totalPages: r.meta?.totalPages ?? 1,
+      })),
     );
   }
 
-  /**
-   * Obtenir la liste des pays avec filtres
-   */
-  getCountries(filters: GeographyFilters = {}): Observable<{ countries: AdminCountry[], total: number }> {
+  /** Toutes les lignes qui correspondent aux filtres (export, listes de choix). */
+  listAll<T>(kind: GeographyKind, query: GeographyQuery = {}): Observable<T[]> {
+    const page = (n: number) => this.list<T>(kind, { ...query, page: n, limit: MAX_LIMIT });
+    return page(1).pipe(
+      expand((p) => (p.page < p.totalPages ? page(p.page + 1) : EMPTY)),
+      reduce((rows, p) => rows.concat(p.rows), [] as T[]),
+    );
+  }
+
+  create<T>(kind: 'cities' | 'currencies', body: object): Observable<T> {
+    return this.http.post<any>(`${this.url}/${kind}`, body, { context: silentHttp() }).pipe(map((r) => r.data));
+  }
+
+  update<T>(kind: GeographyKind, id: string, body: object): Observable<T> {
+    return this.http.put<any>(`${this.url}/${kind}/${id}`, body, { context: silentHttp() }).pipe(map((r) => r.data));
+  }
+
+  remove(kind: GeographyKind, id: string): Observable<void> {
+    return this.http.delete<any>(`${this.url}/${kind}/${id}`, { context: silentHttp() }).pipe(map(() => undefined));
+  }
+
+  setActive(kind: GeographyKind, id: string, isActive: boolean): Observable<unknown> {
+    return kind === 'currencies'
+      ? this.update(kind, id, { isActive })
+      : this.http.patch(`${this.url}/${kind}/${id}/toggle`, { isActive }, { context: silentHttp() });
+  }
+
+  setDefaultCurrency(id: string): Observable<unknown> {
+    return this.http.patch(`${this.url}/currencies/${id}/set-default`, {}, { context: silentHttp() });
+  }
+
+  /** Pays du service externe. */
+  catalog(): Observable<CountryCatalog> {
+    return this.http.get<any>(`${this.url}/catalog`, { context: silentHttp() }).pipe(map((r) => ({ countries: r.data ?? [], ...r.meta })));
+  }
+
+  addCountries(codes: string[]): Observable<{ added: string[]; already: string[] }> {
+    return this.http.post<any>(`${this.url}/countries`, { codes }, { context: silentHttp() }).pipe(map((r) => r.data));
+  }
+
+  countryUsage(id: string): Observable<{ properties: number; cities: number }> {
+    return this.http.get<any>(`${this.url}/countries/${id}/usage`, { context: silentHttp() }).pipe(map((r) => r.data));
+  }
+
+  /** Recherche GeoNames ; sans nom, les villes les plus peuplées du pays. */
+  searchGeonames(countryId: string, name: string, startRow = 0, maxRows = 20): Observable<{ cities: GeonamesCity[]; total: number }> {
+    return this.http.get<any>(`${this.url}/geonames`, { params: this.params({ countryId, name, startRow, maxRows }), context: silentHttp() }).pipe(
+      map((r) => ({ cities: r.data ?? [], total: r.meta?.total ?? 0 })),
+    );
+  }
+
+  importCities(countryId: string, count: number, activate: boolean): Observable<{ country: string; imported: number; already: number }> {
+    return this.http.post<any>(`${this.url}/countries/${countryId}/import-cities`, { count, activate }, { context: silentHttp() }).pipe(map((r) => r.data));
+  }
+
+  private params(query: object): HttpParams {
     let params = new HttpParams();
-    
-    // Ajouter les filtres aux paramètres
-    Object.keys(filters).forEach(key => {
-      const value = filters[key];
-      if (value !== undefined && value !== null && value !== '') {
-        params = params.set(key, value.toString());
-      }
-    });
-
-    return this.http.get<any>(`${this.apiUrl}/countries`, { params }).pipe(
-      map(response => {
-        if (response?.data && Array.isArray(response.data)) {
-          return { countries: response.data, total: response.meta?.total || response.data.length };
-        }
-        return { countries: [], total: 0 };
-      })
-    );
-  }
-
-  /**
-   * Créer un nouveau pays
-   */
-  createCountry(countryData: CreateCountryDto): Observable<AdminCountry> {
-    return this.http.post<ApiResultFormat<AdminCountry>>(`${this.apiUrl}/countries`, countryData).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Mettre à jour un pays
-   */
-  updateCountry(countryId: string, countryData: UpdateCountryDto): Observable<AdminCountry> {
-    return this.http.put<ApiResultFormat<AdminCountry>>(`${this.apiUrl}/countries/${countryId}`, countryData).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Supprimer un pays
-   */
-  deleteCountry(countryId: string): Observable<void> {
-    return this.http.delete<ApiResultFormat<void>>(`${this.apiUrl}/countries/${countryId}`).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Biens et villes rattachés à un pays (la suppression est refusée s'il y a des biens)
-   */
-  getCountryUsage(countryId: string): Observable<{ properties: number; cities: number }> {
-    return this.http.get<ApiResultFormat<{ properties: number; cities: number }>>(`${this.apiUrl}/countries/${countryId}/usage`).pipe(
-      map(response => response.data || { properties: 0, cities: 0 })
-    );
-  }
-
-  /**
-   * Obtenir les villes d'un pays
-   */
-  getCitiesByCountry(countryId: string): Observable<AdminCity[]> {
-    return this.http.get<ApiResultFormat<AdminCity[]>>(`${this.apiUrl}/countries/${countryId}/cities`).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Obtenir la liste des villes avec filtres
-   */
-  getCities(filters: GeographyFilters = {}): Observable<{ cities: AdminCity[], total: number }> {
-    let params = new HttpParams();
-    
-    // Ajouter les filtres aux paramètres
-    Object.keys(filters).forEach(key => {
-      const value = filters[key];
-      if (value !== undefined && value !== null && value !== '') {
-        params = params.set(key, value.toString());
-      }
-    });
-
-    return this.http.get<any>(`${this.apiUrl}/cities`, { params }).pipe(
-      map(response => {
-        if (response?.data && Array.isArray(response.data)) {
-          return { cities: response.data, total: response.meta?.total || response.data.length };
-        }
-        return { cities: [], total: 0 };
-      })
-    );
-  }
-
-  /**
-   * Créer une nouvelle ville
-   */
-  createCity(cityData: CreateCityDto): Observable<AdminCity> {
-    return this.http.post<ApiResultFormat<AdminCity>>(`${this.apiUrl}/cities`, cityData).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Mettre à jour une ville
-   */
-  updateCity(cityId: string, cityData: UpdateCityDto): Observable<AdminCity> {
-    return this.http.put<ApiResultFormat<AdminCity>>(`${this.apiUrl}/cities/${cityId}`, cityData).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Supprimer une ville
-   */
-  deleteCity(cityId: string): Observable<void> {
-    return this.http.delete<ApiResultFormat<void>>(`${this.apiUrl}/cities/${cityId}`).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Obtenir toutes les devises
-   */
-  getCurrencies(): Observable<AdminCurrency[]> {
-    return this.http.get<ApiResultFormat<AdminCurrency[]>>(`${this.apiUrl}/currencies`).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Créer une nouvelle devise
-   */
-  createCurrency(currencyData: any): Observable<AdminCurrency> {
-    return this.http.post<ApiResultFormat<AdminCurrency>>(`${this.apiUrl}/currencies`, currencyData).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Mettre à jour une devise
-   */
-  updateCurrency(currencyId: string, currencyData: any): Observable<AdminCurrency> {
-    return this.http.put<ApiResultFormat<AdminCurrency>>(`${this.apiUrl}/currencies/${currencyId}`, currencyData).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Supprimer une devise
-   */
-  deleteCurrency(currencyId: string): Observable<void> {
-    return this.http.delete<ApiResultFormat<void>>(`${this.apiUrl}/currencies/${currencyId}`).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Définir la devise par défaut
-   */
-  setDefaultCurrency(currencyId: string): Observable<AdminCurrency> {
-    return this.http.patch<ApiResultFormat<AdminCurrency>>(`${this.apiUrl}/currencies/${currencyId}/set-default`, {}).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Mettre à jour les taux de change
-   */
-  updateExchangeRates(): Observable<{ updated: number }> {
-    return this.http.put<ApiResultFormat<{ updated: number }>>(`${this.apiUrl}/currencies/update-rates`, {}).pipe(
-      map(response => response.data)
-    );
-  }
-
-  // ==================== NOUVELLES MÉTHODES - GESTION PAR RÉGION ====================
-
-  /**
-   * Obtenir les régions disponibles et leurs statistiques
-   */
-  getRegions(): Observable<any> {
-    return this.http.get<any>(`${this.apiUrl}/regions`).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Activer une région (télécharger ses pays)
-   */
-  activateRegion(region: string): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/regions/${region}/activate`, {}).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Toggle du statut d'un pays
-   */
-  toggleCountry(countryId: string, isActive: boolean): Observable<AdminCountry> {
-    return this.http.patch<any>(`${this.apiUrl}/countries/${countryId}/toggle`, { isActive }).pipe(
-      map(response => response.data)
-    );
-  }
-
-
-
-  /**
-   * Obtenir les villes d'un pays
-   */
-  getCountryCities(countryId: string, filters: any = {}): Observable<AdminCity[]> {
-    let params = new HttpParams();
-
-    if (filters.isActive !== undefined) {
-      params = params.set('isActive', filters.isActive.toString());
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null && value !== '') params = params.set(key, String(value));
     }
-    if (filters.search) {
-      params = params.set('search', filters.search);
-    }
-
-    return this.http.get<any>(`${this.apiUrl}/countries/${countryId}/cities`, { params }).pipe(
-      map(response => response.data)
-    );
-  }
-
-  // === MÉTHODES GEONAMES ===
-
-  /**
-   * Charger les villes d'un pays depuis GeoNames
-   */
-  loadCountryCities(countryId: string): Observable<any> {
-    return this.http.post<ApiResultFormat<any>>(`${this.apiUrl}/countries/${countryId}/load-cities`, {}).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Obtenir les villes d'un pays depuis GeoNames
-   */
-  getCitiesFromGeonames(countryCode: string, maxRows: number = 50): Observable<any> {
-    const params = new HttpParams().set('maxRows', maxRows.toString());
-    return this.http.get<ApiResultFormat<any>>(`${this.apiUrl}/geonames/cities/${countryCode}`, { params }).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Rechercher des villes par nom via GeoNames
-   */
-  searchCitiesFromGeonames(name: string, country?: string, maxRows: number = 20, startRow: number = 0): Observable<{ cities: any[]; totalCount: number }> {
-    let params = new HttpParams()
-      .set('name', name)
-      .set('maxRows', maxRows.toString())
-      .set('startRow', startRow.toString());
-
-    if (country) {
-      params = params.set('country', country);
-    }
-
-    return this.http.get<any>(`${this.apiUrl}/geonames/search`, { params }).pipe(
-      map(response => ({
-        cities: response?.data || [],
-        totalCount: response?.meta?.totalCount || 0
-      }))
-    );
-  }
-
-  /**
-   * Obtenir les détails d'une ville depuis GeoNames
-   */
-  getCityDetailsFromGeonames(geonameId: number): Observable<any> {
-    return this.http.get<ApiResultFormat<any>>(`${this.apiUrl}/geonames/city/${geonameId}`).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Activer/désactiver une ville
-   */
-  toggleCity(cityId: string, isActive: boolean): Observable<any> {
-    return this.http.patch<ApiResultFormat<any>>(`${this.apiUrl}/cities/${cityId}/toggle`, { isActive }).pipe(
-      map(response => response.data)
-    );
-  }
-
-  /**
-   * Créer une ville manuellement
-   */
-  createCityManually(cityData: CreateCityDto): Observable<any> {
-    return this.http.post<ApiResultFormat<any>>(`${this.apiUrl}/cities`, cityData).pipe(
-      map(response => response.data)
-    );
+    return params;
   }
 }

@@ -1,3 +1,4 @@
+import { mayEnterAdmin } from 'src/app/shared/utils/admin-access.util';
 import {Component, EventEmitter, OnInit, Output} from '@angular/core';
 import { Observable } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
@@ -61,7 +62,7 @@ export class HeaderComponent extends BaseComponent implements OnInit {
       .pipe(takeUntil(this.destroy$))
       .subscribe((user) => {
         if (user) {
-          this.isAdmin = this.checkIsAdmin(user);
+          this.isAdmin = mayEnterAdmin(user);
           this.isAgent = user.userType === 'AGENT';
           this.canAccessProperties = this.agentStatusService.canAccessProperties();
         }
@@ -107,14 +108,6 @@ export class HeaderComponent extends BaseComponent implements OnInit {
   logout(): void {
     this.languagePreservation.preserveCurrentLanguage();
     this._store.dispatch(new UserProfileAction.LogoutUserProfile(true));
-  }
-
-  private checkIsAdmin(user: any): boolean {
-    if (!user?.roles || !Array.isArray(user.roles)) return false;
-    return user.roles.some((role: any) => {
-      const roleName = typeof role === 'string' ? role : role?.name;
-      return roleName === 'super-admin' || roleName === 'admin';
-    });
   }
 
   navigateToProperties(): void {

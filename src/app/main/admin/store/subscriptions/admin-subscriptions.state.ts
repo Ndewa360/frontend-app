@@ -1,280 +1,128 @@
 import { Injectable } from '@angular/core';
 import { State, Action, StateContext, Selector } from '@ngxs/store';
-import { tap, catchError } from 'rxjs/operators';
-import { throwError } from 'rxjs';
+import { EMPTY, Observable } from 'rxjs';
+import { catchError, tap } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
-// Actions
 import { AdminSubscriptionsAction } from './admin-subscriptions.actions';
-
-// Models
-import { AdminSubscriptionsStateModel, AdminUserSubscription, SubscriptionStats, SubscriptionFilters } from './admin-subscriptions.model';
-
-// Services
+import { AdminSubscriptionsStateModel, AdminUserSubscription, SubscriptionFilters, SubscriptionStats } from './admin-subscriptions.model';
 import { AdminSubscriptionsService } from '../../services/admin-subscriptions.service';
 import { downloadCsv } from '../../utils/csv-download';
+import { serverMessage } from '../../utils/server-message';
+import { reminderMessageKey } from '../../utils/reminder-message';
+
+const DEFAULT_FILTERS: SubscriptionFilters = { page: 1, limit: 20, sortBy: 'createdAt', sortOrder: 'desc' };
+
+type Ctx = StateContext<AdminSubscriptionsStateModel>;
 
 @State<AdminSubscriptionsStateModel>({
   name: 'adminSubscriptions',
   defaults: {
     subscriptions: [],
     stats: null,
-    filters: {
-      page: 1,
-      limit: 20,
-      sortBy: 'createdAt',
-      sortOrder: 'desc'
-    },
-    pagination: {
-      page: 1,
-      limit: 20,
-      total: 0,
-      totalPages: 0
-    },
+    filters: DEFAULT_FILTERS,
+    pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
     loading: false,
-    error: null,
-    lastUpdated: null,
-    selectedSubscriptions: []
+    loadFailed: false
   }
 })
 @Injectable()
 export class AdminSubscriptionsState {
 
   constructor(
-    private adminSubscriptionsService: AdminSubscriptionsService,
-    private toastrService: ToastrService,
-    private translateService: TranslateService
+    private service: AdminSubscriptionsService,
+    private toastr: ToastrService,
+    private translate: TranslateService
   ) {}
 
-  // Selectors
-  @Selector()
-  static selectSubscriptions(state: AdminSubscriptionsStateModel): AdminUserSubscription[] {
-    return state.subscriptions;
-  }
+  @Selector() static selectSubscriptions(state: AdminSubscriptionsStateModel): AdminUserSubscription[] { return state.subscriptions; }
+  @Selector() static selectStats(state: AdminSubscriptionsStateModel): SubscriptionStats | null { return state.stats; }
+  @Selector() static selectFilters(state: AdminSubscriptionsStateModel): SubscriptionFilters { return state.filters; }
+  @Selector() static selectPagination(state: AdminSubscriptionsStateModel) { return state.pagination; }
+  @Selector() static selectIsLoading(state: AdminSubscriptionsStateModel): boolean { return state.loading; }
+  @Selector() static selectLoadFailed(state: AdminSubscriptionsStateModel): boolean { return state.loadFailed; }
 
-  @Selector()
-  static selectStats(state: AdminSubscriptionsStateModel): SubscriptionStats | null {
-    return state.stats;
-  }
-
-  @Selector()
-  static selectFilters(state: AdminSubscriptionsStateModel): SubscriptionFilters {
-    return state.filters;
-  }
-
-  @Selector()
-  static selectPagination(state: AdminSubscriptionsStateModel) {
-    return state.pagination;
-  }
-
-  @Selector()
-  static selectIsLoading(state: AdminSubscriptionsStateModel): boolean {
-    return state.loading;
-  }
-
-  @Selector()
-  static selectError(state: AdminSubscriptionsStateModel): any {
-    return state.error;
-  }
-
-  @Selector()
-  static selectSelectedSubscriptions(state: AdminSubscriptionsStateModel): string[] {
-    return state.selectedSubscriptions;
-  }
-
-  @Selector()
-  static selectLastUpdated(state: AdminSubscriptionsStateModel): Date | null {
-    return state.lastUpdated;
-  }
-
-  // Actions
-  @Action(AdminSubscriptionsAction.LoadSubscriptions)
-  loadSubscriptions(ctx: StateContext<AdminSubscriptionsStateModel>, action: AdminSubscriptionsAction.LoadSubscriptions) {
-    ctx.patchState({ loading: true, error: null });
-
-    return this.adminSubscriptionsService.getSubscriptions(action.filters).pipe(
-      tap((response) => {
-        ctx.patchState({
-          subscriptions: response.subscriptions,
-          pagination: {
-            page: action.filters?.page || 1,
-            limit: action.filters?.limit || 20,
-            total: response.total,
-            totalPages: Math.ceil(response.total / (action.filters?.limit || 20))
-          },
-          loading: false,
-          lastUpdated: new Date()
-        });
-      }),
-      catchError((error) => {
-        ctx.patchState({
-          loading: false,
-          error: error.message || this.translateService.instant('APP_ERRORS.SUBSCRIPTIONS_LOAD')
-        });
-        this.toastrService.error(this.translateService.instant('ADMIN.TOASTS.SUBSCRIPTIONS_LOAD_FAILED'));
-        return throwError(error);
+  @Action(AdminSubscriptionsAction.LoadSubscriptions, { cancelUncompleted: true })
+  loadSubscriptions(ctx: Ctx, action: AdminSubscriptionsAction.LoadSubscriptions) {
+    // Les filtres sont retenus : « Actualiser » et les actions rechargent la même page.
+    const filters = { ...DEFAULT_FILTERS, ...action.filters };
+    ctx.patchState({ loading: true, loadFailed: false, filters });
+    return this.service.getSubscriptions(filters).pipe(
+      tap(({ subscriptions, total }) => ctx.patchState({
+        subscriptions,
+        pagination: { page: filters.page!, limit: filters.limit!, total, totalPages: Math.ceil(total / filters.limit!) },
+        loading: false
+      })),
+      catchError(() => {
+        ctx.patchState({ loading: false, loadFailed: true, subscriptions: [] });
+        return EMPTY;
       })
     );
   }
 
   @Action(AdminSubscriptionsAction.LoadStats)
-  loadStats(ctx: StateContext<AdminSubscriptionsStateModel>) {
-    return this.adminSubscriptionsService.getSubscriptionsStats().pipe(
-      tap((stats) => {
-        ctx.patchState({ stats });
-      }),
-      catchError((error) => {
-        ctx.patchState({
-          error: error.message || this.translateService.instant('APP_ERRORS.STATS_LOAD')
-        });
-        return throwError(error);
-      })
-    );
-  }
-
-  @Action(AdminSubscriptionsAction.SetFilters)
-  setFilters(ctx: StateContext<AdminSubscriptionsStateModel>, action: AdminSubscriptionsAction.SetFilters) {
-    ctx.patchState({
-      filters: { ...action.filters }
-    });
-  }
-
-  @Action(AdminSubscriptionsAction.ClearFilters)
-  clearFilters(ctx: StateContext<AdminSubscriptionsStateModel>) {
-    ctx.patchState({
-      filters: {
-        page: 1,
-        limit: 20,
-        sortBy: 'createdAt',
-        sortOrder: 'desc'
-      }
-    });
-  }
-
-  @Action(AdminSubscriptionsAction.SuspendAccount)
-  suspendAccount(ctx: StateContext<AdminSubscriptionsStateModel>, action: AdminSubscriptionsAction.SuspendAccount) {
-    ctx.patchState({ loading: true });
-
-    return this.adminSubscriptionsService.suspendAccount(action.subscriptionId, action.reason).pipe(
-      tap((result) => {
-        ctx.patchState({ loading: false });
-        this.toastrService.success(this.translateService.instant('ADMIN.TOASTS.ACCOUNT_SUSPENDED'));
-        // Recharger les données
-        ctx.dispatch(new AdminSubscriptionsAction.LoadSubscriptions(ctx.getState().filters));
-      }),
-      catchError((error) => {
-        ctx.patchState({ loading: false });
-        this.toastrService.error(this.translateService.instant('ADMIN.TOASTS.ACCOUNT_SUSPEND_FAILED'));
-        return throwError(error);
-      })
-    );
-  }
-
-  @Action(AdminSubscriptionsAction.ReactivateAccount)
-  reactivateAccount(ctx: StateContext<AdminSubscriptionsStateModel>, action: AdminSubscriptionsAction.ReactivateAccount) {
-    ctx.patchState({ loading: true });
-
-    return this.adminSubscriptionsService.reactivateAccount(action.subscriptionId).pipe(
-      tap((result) => {
-        ctx.patchState({ loading: false });
-        this.toastrService.success(this.translateService.instant('ADMIN.TOASTS.ACCOUNT_REACTIVATED'));
-        // Recharger les données
-        ctx.dispatch(new AdminSubscriptionsAction.LoadSubscriptions(ctx.getState().filters));
-      }),
-      catchError((error) => {
-        ctx.patchState({ loading: false });
-        this.toastrService.error(this.translateService.instant('ADMIN.TOASTS.ACCOUNT_REACTIVATE_FAILED'));
-        return throwError(error);
-      })
-    );
-  }
-
-  @Action(AdminSubscriptionsAction.SendPaymentReminder)
-  sendPaymentReminder(ctx: StateContext<AdminSubscriptionsStateModel>, action: AdminSubscriptionsAction.SendPaymentReminder) {
-    return this.adminSubscriptionsService.sendPaymentReminder(action.subscriptionId).pipe(
-      tap((result) => {
-        this.toastrService.success(this.translateService.instant('ADMIN.TOASTS.REMINDER_SENT'));
-      }),
-      catchError((error) => {
-        this.toastrService.error(this.translateService.instant('ADMIN.TOASTS.REMINDER_FAILED'));
-        return throwError(error);
-      })
-    );
-  }
-
-  @Action(AdminSubscriptionsAction.SelectSubscription)
-  selectSubscription(ctx: StateContext<AdminSubscriptionsStateModel>, action: AdminSubscriptionsAction.SelectSubscription) {
-    const state = ctx.getState();
-    const selectedSubscriptions = [...state.selectedSubscriptions];
-    
-    if (!selectedSubscriptions.includes(action.subscriptionId)) {
-      selectedSubscriptions.push(action.subscriptionId);
-    }
-    
-    ctx.patchState({ selectedSubscriptions });
-  }
-
-  @Action(AdminSubscriptionsAction.UnselectSubscription)
-  unselectSubscription(ctx: StateContext<AdminSubscriptionsStateModel>, action: AdminSubscriptionsAction.UnselectSubscription) {
-    const state = ctx.getState();
-    const selectedSubscriptions = state.selectedSubscriptions.filter(id => id !== action.subscriptionId);
-    
-    ctx.patchState({ selectedSubscriptions });
-  }
-
-  @Action(AdminSubscriptionsAction.SelectAllSubscriptions)
-  selectAllSubscriptions(ctx: StateContext<AdminSubscriptionsStateModel>) {
-    const state = ctx.getState();
-    const selectedSubscriptions = state.subscriptions.map(sub => sub._id);
-    
-    ctx.patchState({ selectedSubscriptions });
-  }
-
-  @Action(AdminSubscriptionsAction.ClearSelection)
-  clearSelection(ctx: StateContext<AdminSubscriptionsStateModel>) {
-    ctx.patchState({ selectedSubscriptions: [] });
-  }
-
-  @Action(AdminSubscriptionsAction.ExportSubscriptions)
-  exportSubscriptions(ctx: StateContext<AdminSubscriptionsStateModel>, action: AdminSubscriptionsAction.ExportSubscriptions) {
-    return this.adminSubscriptionsService.exportSubscriptions(action.filters).pipe(
-      tap((file) => {
-        if (!file?.recordCount) {
-          this.toastrService.info(this.translateService.instant('ADMIN.SUBSCRIPTIONS.TS.EXPORT_EMPTY'));
-          return;
-        }
-        downloadCsv(file);
-        this.toastrService.success(this.translateService.instant('ADMIN.SUBSCRIPTIONS.TS.EXPORT_DONE', { count: file.recordCount }));
-      }),
-      catchError((error) => {
-        this.toastrService.error(this.translateService.instant('ADMIN.TOASTS.EXPORT_FAILED'));
-        return throwError(error);
-      })
+  loadStats(ctx: Ctx) {
+    return this.service.getSubscriptionsStats().pipe(
+      tap((stats) => ctx.patchState({ stats })),
+      catchError((error) => this.fail(error, 'ADMIN.TOASTS.SUBSCRIPTION_STATS_FAILED'))
     );
   }
 
   @Action(AdminSubscriptionsAction.RefreshData)
-  refreshData(ctx: StateContext<AdminSubscriptionsStateModel>) {
-    const state = ctx.getState();
-    ctx.dispatch([
-      new AdminSubscriptionsAction.LoadSubscriptions(state.filters),
+  refreshData(ctx: Ctx) {
+    return ctx.dispatch([
+      new AdminSubscriptionsAction.LoadSubscriptions(ctx.getState().filters),
       new AdminSubscriptionsAction.LoadStats()
     ]);
   }
 
-  @Action(AdminSubscriptionsAction.SetLoading)
-  setLoading(ctx: StateContext<AdminSubscriptionsStateModel>, action: AdminSubscriptionsAction.SetLoading) {
-    ctx.patchState({ loading: action.loading });
+  @Action(AdminSubscriptionsAction.SuspendAccount)
+  suspendAccount(ctx: Ctx, action: AdminSubscriptionsAction.SuspendAccount) {
+    return this.service.suspendAccount(action.subscriptionId, action.reason).pipe(
+      tap(() => this.done(ctx, 'ADMIN.TOASTS.ACCOUNT_SUSPENDED')),
+      catchError((error) => this.fail(error, 'ADMIN.TOASTS.ACCOUNT_SUSPEND_FAILED'))
+    );
   }
 
-  @Action(AdminSubscriptionsAction.SetError)
-  setError(ctx: StateContext<AdminSubscriptionsStateModel>, action: AdminSubscriptionsAction.SetError) {
-    ctx.patchState({ error: action.error });
+  @Action(AdminSubscriptionsAction.ReactivateAccount)
+  reactivateAccount(ctx: Ctx, action: AdminSubscriptionsAction.ReactivateAccount) {
+    return this.service.reactivateAccount(action.subscriptionId).pipe(
+      tap(() => this.done(ctx, 'ADMIN.TOASTS.ACCOUNT_REACTIVATED')),
+      catchError((error) => this.fail(error, 'ADMIN.TOASTS.ACCOUNT_REACTIVATE_FAILED'))
+    );
   }
 
-  @Action(AdminSubscriptionsAction.ClearError)
-  clearError(ctx: StateContext<AdminSubscriptionsStateModel>) {
-    ctx.patchState({ error: null });
+  @Action(AdminSubscriptionsAction.SendPaymentReminder)
+  sendPaymentReminder(_ctx: Ctx, action: AdminSubscriptionsAction.SendPaymentReminder) {
+    return this.service.sendPaymentReminder(action.subscriptionId).pipe(
+      tap((result) => this.toastr.success(this.translate.instant(reminderMessageKey(result?.channels)))),
+      catchError((error) => this.fail(error, 'ADMIN.TOASTS.REMINDER_FAILED'))
+    );
+  }
+
+  @Action(AdminSubscriptionsAction.ExportSubscriptions)
+  exportSubscriptions(_ctx: Ctx, action: AdminSubscriptionsAction.ExportSubscriptions) {
+    return this.service.exportSubscriptions(action.filters).pipe(
+      tap((file) => {
+        if (!file?.recordCount) {
+          this.toastr.info(this.translate.instant('ADMIN.SUBSCRIPTIONS.TS.EXPORT_EMPTY'));
+          return;
+        }
+        downloadCsv(file);
+        this.toastr.success(this.translate.instant('ADMIN.SUBSCRIPTIONS.TS.EXPORT_DONE', { count: file.recordCount }));
+      }),
+      catchError((error) => this.fail(error, 'ADMIN.TOASTS.EXPORT_FAILED'))
+    );
+  }
+
+  private done(ctx: Ctx, key: string): void {
+    this.toastr.success(this.translate.instant(key));
+    ctx.dispatch(new AdminSubscriptionsAction.RefreshData());
+  }
+
+  private fail(error: any, key: string): Observable<never> {
+    this.toastr.error(serverMessage(error, this.translate.instant(key)));
+    return EMPTY;
   }
 }

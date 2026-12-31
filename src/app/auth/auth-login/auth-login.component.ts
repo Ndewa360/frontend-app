@@ -1,3 +1,4 @@
+import { mayEnterAdmin } from 'src/app/shared/utils/admin-access.util';
 import {Component, OnInit, OnDestroy, ViewEncapsulation} from '@angular/core';
 import { UntypedFormGroup, UntypedFormBuilder, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -218,7 +219,7 @@ export class AuthLoginComponent implements OnInit, OnDestroy {
   private performRedirection(user: any): void {
     const currentLang = this.languageUrlService.getCurrentLanguage();
 
-    if (this.isAdmin(user)) {
+    if (mayEnterAdmin(user)) {
       this.router.navigate([`/${currentLang}/app/properties/home`]);
       return;
     }
@@ -249,14 +250,6 @@ export class AuthLoginComponent implements OnInit, OnDestroy {
       error: () => {
         this.router.navigate([`/${currentLang}/app/agent/complete-profile`]);
       }
-    });
-  }
-
-  private isAdmin(user: any): boolean {
-    if (!user?.roles || !Array.isArray(user.roles)) return false;
-    return user.roles.some((role: any) => {
-      const roleName = typeof role === 'string' ? role : role?.name;
-      return roleName === 'super-admin' || roleName === 'admin';
     });
   }
 

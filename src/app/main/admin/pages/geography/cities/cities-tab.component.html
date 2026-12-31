@@ -1,0 +1,122 @@
+<div class="geo-tab">
+  <div class="adm-toolbar">
+    <span class="adm-muted" aria-live="polite">{{ 'ADMIN.GEOGRAPHY.COUNT' | translate:{ count: (total | number) } }}</span>
+    <button type="button" class="adm-btn" (click)="reload(true)" [disabled]="loading">
+      <i class="fas fa-sync-alt" [class.fa-spin]="loading" aria-hidden="true"></i> {{ 'ADMIN.COMMON.REFRESH' | translate }}
+    </button>
+    <button type="button" class="adm-btn" (click)="onExport()" [disabled]="exporting || !total">
+      <i class="fas" [class.fa-download]="!exporting" [class.fa-spinner]="exporting" [class.fa-spin]="exporting" aria-hidden="true"></i> {{ 'ADMIN.COMMON.EXPORT_CSV' | translate }}
+    </button>
+    <button type="button" class="adm-btn" *ngIf="canManage" (click)="importing = true" [disabled]="!countries.length">
+      <i class="fas fa-cloud-download-alt" aria-hidden="true"></i> {{ 'ADMIN.GEOGRAPHY.IMPORT_CITIES' | translate }}
+    </button>
+    <button type="button" class="adm-btn adm-btn--primary" *ngIf="canManage" [disabled]="!countries.length" (click)="searching = true">
+      <i class="fas fa-plus" aria-hidden="true"></i> {{ 'ADMIN.GEOGRAPHY.ADD_CITY' | translate }}
+    </button>
+  </div>
+  <div class="adm-page__filters">
+    <label class="adm-page__grow">{{ 'ADMIN.COMMON.SEARCH' | translate }}
+      <input type="search" [(ngModel)]="search" (ngModelChange)="onSearch()" [placeholder]="'ADMIN.GEOGRAPHY.SEARCH_CITY' | translate" />
+    </label>
+    <label>{{ 'ADMIN.GEOGRAPHY.COL.COUNTRY' | translate }}
+      <select [(ngModel)]="countryId" (ngModelChange)="onFilter()">
+        <option value="">{{ 'ADMIN.COMMON.ALL' | translate }}</option>
+        <option *ngFor="let c of countries" [value]="c._id">{{ c.flag }} {{ c.name }}</option>
+      </select>
+    </label>
+    <label>{{ 'ADMIN.COMMON.STATUS' | translate }}
+      <select [(ngModel)]="status" (ngModelChange)="onFilter()">
+        <option value="">{{ 'ADMIN.COMMON.ALL' | translate }}</option>
+        <option value="true">{{ 'ADMIN.GEOGRAPHY.ACTIVE' | translate }}</option>
+        <option value="false">{{ 'ADMIN.GEOGRAPHY.INACTIVE' | translate }}</option>
+      </select>
+    </label>
+    <button type="button" class="adm-btn adm-btn--ghost" *ngIf="hasFilters" (click)="clearFilters()">{{ 'ADMIN.GEOGRAPHY.CLEAR' | translate }}</button>
+  </div>
+  <div class="adm-notice adm-notice--danger" role="alert" *ngIf="error">
+    <i class="fas fa-exclamation-circle" aria-hidden="true"></i><span>{{ error }}</span>
+    <button type="button" class="adm-btn adm-btn--sm" (click)="reload()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
+  </div>
+
+  <div class="adm-page__card" [class.is-loading]="loading && rows.length">
+    <div class="adm-table-scroll" *ngIf="rows.length">
+      <table class="adm-table">
+        <thead><tr>
+          <th [attr.aria-sort]="ariaSort('name')"><button type="button" class="adm-sort" (click)="sort('name')">{{ 'ADMIN.GEOGRAPHY.COL.CITY' | translate }} <i [class]="sortIcon('name')" aria-hidden="true"></i></button></th>
+          <th>{{ 'ADMIN.GEOGRAPHY.COL.COUNTRY' | translate }}</th>
+          <th>{{ 'ADMIN.GEOGRAPHY.FIELD.REGION' | translate }}</th>
+          <th [attr.aria-sort]="ariaSort('population')"><button type="button" class="adm-sort" (click)="sort('population')">{{ 'ADMIN.GEOGRAPHY.FIELD.POPULATION' | translate }} <i [class]="sortIcon('population')" aria-hidden="true"></i></button></th>
+          <th>{{ 'ADMIN.GEOGRAPHY.COL.PROPERTIES' | translate }}</th>
+          <th [attr.aria-sort]="ariaSort('isActive')"><button type="button" class="adm-sort" (click)="sort('isActive')">{{ 'ADMIN.GEOGRAPHY.COL.STATUS' | translate }} <i [class]="sortIcon('isActive')" aria-hidden="true"></i></button></th>
+          <th>{{ 'ADMIN.COMMON.ACTIONS' | translate }}</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngFor="let row of rows; trackBy: trackByFn">
+            <td>
+              <button type="button" class="adm-table__link" (click)="form = { city: row, editing: false }">{{ row.name }}</button>
+              <span class="adm-pill adm-pill--primary" *ngIf="row.isCapital">{{ 'ADMIN.GEOGRAPHY.CAPITAL_CITY' | translate }}</span>
+            </td>
+            <td><span class="geo-flag" aria-hidden="true">{{ row.country?.flag }}</span> {{ row.country?.name || '—' }}</td>
+            <td>{{ row.region || '—' }}</td>
+            <td>{{ row.population ? (row.population | number) : '—' }}</td>
+            <td>{{ row.propertyCount | number }}</td>
+            <td>
+              <span class="adm-pill" [class.adm-pill--success]="row.isActive">{{ (row.isActive ? 'ADMIN.GEOGRAPHY.ACTIVE' : 'ADMIN.GEOGRAPHY.INACTIVE') | translate }}</span>
+              <div class="adm-muted" *ngIf="row.isActive && row.country && !row.country.isActive">{{ 'ADMIN.GEOGRAPHY.COUNTRY_INACTIVE' | translate }}</div>
+            </td>
+            <td class="adm-nowrap">
+              <button type="button" class="adm-icon-btn" (click)="form = { city: row, editing: false }"
+                      [title]="'ADMIN.COMMON.VIEW' | translate" [attr.aria-label]="('ADMIN.COMMON.VIEW' | translate) + ' : ' + row.name">
+                <i class="fas fa-eye" aria-hidden="true"></i>
+              </button>
+              <ng-container *ngIf="canManage">
+              <button type="button" class="adm-icon-btn" (click)="form = { city: row, editing: true }"
+                      [title]="'ADMIN.COMMON.EDIT' | translate" [attr.aria-label]="('ADMIN.COMMON.EDIT' | translate) + ' : ' + row.name">
+                <i class="fas fa-pen" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="adm-icon-btn" (click)="onToggle(row)" [disabled]="busyId === row._id"
+                      [title]="(row.isActive ? 'ADMIN.GEOGRAPHY.DISABLE' : 'ADMIN.GEOGRAPHY.ENABLE') | translate"
+                      [attr.aria-label]="((row.isActive ? 'ADMIN.GEOGRAPHY.DISABLE' : 'ADMIN.GEOGRAPHY.ENABLE') | translate) + ' : ' + row.name">
+                <i class="fas" [class.fa-toggle-on]="row.isActive" [class.fa-toggle-off]="!row.isActive" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="adm-icon-btn adm-icon-btn--danger" (click)="ask('delete', row)"
+                      [title]="'ADMIN.COMMON.DELETE' | translate" [attr.aria-label]="('ADMIN.COMMON.DELETE' | translate) + ' : ' + row.name">
+                <i class="fas fa-trash-alt" aria-hidden="true"></i>
+              </button>
+              </ng-container>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="adm-page__empty" *ngIf="!rows.length && !error">
+      <ng-container *ngIf="loading; else none"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> {{ 'ADMIN.COMMON.LOADING' | translate }}</ng-container>
+      <ng-template #none>
+        <p>{{ (hasFilters ? 'ADMIN.GEOGRAPHY.NO_MATCH' : 'ADMIN.GEOGRAPHY.EMPTY_CITIES') | translate }}</p>
+        <button type="button" class="adm-btn" *ngIf="hasFilters" (click)="clearFilters()">{{ 'ADMIN.GEOGRAPHY.CLEAR' | translate }}</button>
+      </ng-template>
+    </div>
+    <div class="adm-pagination" *ngIf="totalPages > 1">
+      <span>{{ 'ADMIN.COMMON.PAGE_OF' | translate:{ page: page, pages: totalPages, total: total } }}</span>
+      <div class="adm-pagination-buttons">
+        <button type="button" class="adm-btn adm-btn--sm" (click)="goTo(page - 1)" [disabled]="page <= 1 || loading">{{ 'ADMIN.COMMON.PREVIOUS' | translate }}</button>
+        <button type="button" class="adm-btn adm-btn--sm" (click)="goTo(page + 1)" [disabled]="page >= totalPages || loading">{{ 'ADMIN.COMMON.NEXT' | translate }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<app-city-search-dialog *ngIf="searching" [countries]="countries" [countryId]="countryId"
+  (closed)="onSearchClosed($event)" (manual)="openManual()"></app-city-search-dialog>
+<app-city-import-dialog *ngIf="importing" [countries]="countries" [countryId]="countryId" (closed)="importing = false" (imported)="onImported()"></app-city-import-dialog>
+<app-city-dialog *ngIf="form as f" [city]="f.city" [editing]="f.editing" [countries]="countries" [countryId]="countryId"
+  (closed)="form = null" (saved)="onSaved($event)"></app-city-dialog>
+<app-confirm-delete *ngIf="confirm as c" [overlay]="true"
+  [title]="'ADMIN.GEOGRAPHY.CONFIRM.' + c.action + '_CITY' | translate" [subject]="c.row.name"
+  [subtitle]="'ADMIN.GEOGRAPHY.CONFIRM.' + c.action + '_SUBTITLE' | translate"
+  [lead]="'ADMIN.GEOGRAPHY.CONFIRM.' + c.action + '_LEAD' | translate"
+  [tone]="c.action === 'delete' ? 'danger' : 'warning'" [icon]="c.action === 'delete' ? 'fas fa-trash-alt' : 'fas fa-eye-slash'"
+  [confirmLabel]="(c.action === 'delete' ? 'ADMIN.COMMON.DELETE' : 'ADMIN.GEOGRAPHY.DISABLE') | translate"
+  [busyLabel]="'ADMIN.GEOGRAPHY.SAVING' | translate"
+  [details]="confirmDetails(c.row)" [blocked]="c.action === 'delete' && c.row.propertyCount > 0" [note]="confirmNote(c.action, c.row)"
+  [busy]="confirmBusy" [error]="confirmError" (cancel)="confirm = null" (confirm)="onConfirm()"></app-confirm-delete>

@@ -1,0 +1,39 @@
+.nw {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  &__methods {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    legend { margin-bottom: 6px; padding: 0; color: var(--adm-text-2); font-size: 13px; font-weight: 500; }
+  }
+  &__method {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--adm-border-strong);
+    border-radius: 10px;
+    cursor: pointer;
+    input { position: absolute; opacity: 0; pointer-events: none; }
+    > i { width: 18px; margin-top: 2px; color: var(--adm-text-muted); text-align: center; }
+    span { font-size: 14px; font-weight: 500; }
+    small { display: block; margin-top: 2px; color: var(--adm-text-muted); font-weight: 400; }
+    &:hover { background: var(--adm-surface-2); }
+    &:focus-within { outline: 2px solid var(--adm-primary); outline-offset: 2px; }
+    &.is-selected {
+      border-color: var(--adm-primary);
+      background: var(--adm-primary-soft);
+      > i { color: var(--adm-primary); }
+    }
+  }
+  &__amount { display: flex; gap: 8px; input { flex: 1; } }
+  a { color: var(--adm-primary-dark); text-decoration: underline; }
+}

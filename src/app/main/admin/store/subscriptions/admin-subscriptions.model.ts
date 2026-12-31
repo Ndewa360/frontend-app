@@ -131,22 +131,6 @@ export interface SubscriptionFilters {
   sortOrder?: 'asc' | 'desc';
 }
 
-export interface SubscriptionAction {
-  type: 'upgrade' | 'downgrade' | 'suspend' | 'reactivate' | 'payment_reminder';
-  subscriptionId: string;
-  targetPlan?: string;
-  reason?: string;
-  metadata?: any;
-}
-
-export interface BulkSubscriptionAction {
-  action: SubscriptionAction['type'];
-  subscriptionIds: string[];
-  targetPlan?: string;
-  reason?: string;
-  metadata?: any;
-}
-
 export interface AdminSubscriptionsStateModel {
   subscriptions: AdminUserSubscription[];
   stats: SubscriptionStats | null;
@@ -158,29 +142,6 @@ export interface AdminSubscriptionsStateModel {
     totalPages: number;
   };
   loading: boolean;
-  error: any;
-  lastUpdated: Date | null;
-  selectedSubscriptions: string[];
-}
-
-export interface CreateSubscriptionDto {
-  userId: string;
-  plan: 'free' | 'premium';
-  autoUpgrade?: boolean;
-  metadata?: any;
-}
-
-export interface UpdateSubscriptionDto {
-  plan?: 'free' | 'premium';
-  accountStatus?: 'active' | 'suspended' | 'disabled';
-  propertyLimit?: number;
-  monthlyAmount?: number;
-  metadata?: any;
-}
-
-export interface SubscriptionActionResult {
-  success: boolean;
-  subscription?: AdminUserSubscription;
-  message?: string;
-  error?: string;
+  /** Dernier chargement de la liste en échec. */
+  loadFailed: boolean;
 }

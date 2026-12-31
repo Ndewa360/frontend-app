@@ -76,7 +76,7 @@ $danger: #ef4444;
   .admin-header-title {
     flex: 1;
 
-    h1 {
+    span {
       font-size: 0.875rem;
       font-weight: 500;
       color: rgba($white, 0.6);
@@ -108,9 +108,7 @@ $danger: #ef4444;
       outline: none;
       cursor: pointer;
 
-      option {
-        color: var(--adm-text);
-      }
+      option { background: $gray-900; color: $white; }
     }
   }
 
@@ -154,7 +152,7 @@ $danger: #ef4444;
       border: none;
       border-radius: 6px;
       background: rgba($white, 0.06);
-      color: rgba($white, 0.5);
+      color: rgba($white, 0.8);
       cursor: pointer;
       transition: all 0.15s ease;
 
@@ -294,7 +292,7 @@ $danger: #ef4444;
 
       &.active {
         background: $primary-light;
-        color: $primary-dark;
+        color: var(--adm-primary-dark);
         font-weight: 600;
 
         .admin-nav-icon { color: $primary; }
@@ -356,5 +354,22 @@ $danger: #ef4444;
         padding: 8px 12px;
       }
     }
+  }
+}
+
+// En-tête du téléphone : logo court, devise et déconnexion toujours visibles.
+@media (max-width: 768px) {
+  .admin-header {
+    .admin-header-inner { gap: 8px; padding: 0 12px; }
+    .admin-logo { flex: 1 1 auto; min-width: 0; .admin-logo-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+    .admin-header-divider, .admin-header-title, .admin-user-name, .admin-user-avatar-circle, .admin-header-currency i { display: none; }
+    .admin-header-user .admin-btn-logout { width: 40px; height: 40px; background: rgba($white, 0.1); }
+    .admin-header-currency .admin-currency-select { min-height: 40px; }
+  }
+  .admin-sidebar {
+    flex-shrink: 0;
+    .admin-sidebar-content { padding: 8px 0 0; }
+    .admin-page-header, .admin-nav-section-title { display: none; }
+    .admin-nav-menu { padding: 0; }
   }
 }

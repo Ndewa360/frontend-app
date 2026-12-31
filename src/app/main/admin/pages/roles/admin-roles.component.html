@@ -1,67 +1,48 @@
 <!-- Admin Roles Management -->
 <div class="admin-roles">
   <!-- Header -->
-  <div class="admin-roles-header">
-    <div class="admin-roles-title">
-      <h2>{{ 'ADMIN.ROLES.ROLES_ET_PERMISSIONS' | translate }}</h2>
-      <p class="admin-roles-subtitle">{{ 'ADMIN.ROLES.GERER_LES_ROLES_UTILISATEURS_ET' | translate }}</p>
+  <header class="adm-page__header">
+    <div>
+      <h1><i class="fas fa-user-shield" aria-hidden="true"></i> {{ 'ADMIN.ROLES.ROLES_ET_PERMISSIONS' | translate }}</h1>
+      <p>{{ 'ADMIN.ROLES.GERER_LES_ROLES_UTILISATEURS_ET' | translate }}</p>
     </div>
     <div class="admin-roles-actions">
-      <button class="admin-btn admin-btn-secondary" (click)="onRefreshData()">
-        <i class="fas fa-sync-alt"></i>
+      <button type="button" class="adm-btn" (click)="onRefreshData()">
+        <i class="fas fa-sync-alt" aria-hidden="true"></i>
         {{ 'ADMIN.ROLES.ACTUALISER' | translate }}
       </button>
-      <button *ngIf="superAdmin" class="admin-btn admin-btn-primary" (click)="onCreateRole()">
-        <i class="fas fa-plus"></i>
+      <button *ngIf="superAdmin" type="button" class="adm-btn adm-btn--primary" (click)="onCreateRole()">
+        <i class="fas fa-plus" aria-hidden="true"></i>
         {{ 'ADMIN.ROLES.NOUVEAU_ROLE' | translate }}
       </button>
     </div>
-  </div>
+  </header>
 
   <!-- Stats Cards -->
   <div class="admin-roles-stats" *ngIf="stats$ | async as stats">
     <div class="admin-stat-card">
-      <div class="admin-stat-icon total">
-        <svg width="20" height="20" viewBox="0 0 16 16">
-          <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1H7zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
-          <path fill-rule="evenodd" d="M5.216 14A2.238 2.238 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.325 6.325 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1h4.216z"/>
-          <path d="M4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/>
-        </svg>
-      </div>
+      <div class="admin-stat-icon total"><i class="fas fa-user-shield" aria-hidden="true"></i></div>
       <div class="admin-stat-content">
         <h3>{{ stats.totalRoles | number }}</h3>
         <p>{{ 'ADMIN.ROLES.TOTAL_ROLES' | translate }}</p>
       </div>
     </div>
     <div class="admin-stat-card">
-      <div class="admin-stat-icon active">
-        <svg width="20" height="20" viewBox="0 0 16 16">
-          <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.061L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
-        </svg>
-      </div>
+      <div class="admin-stat-icon active"><i class="fas fa-check-circle" aria-hidden="true"></i></div>
       <div class="admin-stat-content">
         <h3>{{ stats.activeRoles | number }}</h3>
         <p>{{ 'ADMIN.ROLES.ROLES_ACTIFS' | translate }}</p>
       </div>
     </div>
     <div class="admin-stat-card">
-      <div class="admin-stat-icon permissions">
-        <svg width="20" height="20" viewBox="0 0 16 16">
-          <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
-        </svg>
-      </div>
+      <div class="admin-stat-icon permissions"><i class="fas fa-key" aria-hidden="true"></i></div>
       <div class="admin-stat-content">
         <h3>{{ stats.totalPermissions | number }}</h3>
         <p>{{ 'ADMIN.ROLES.PERMISSIONS' | translate }}</p>
       </div>
     </div>
     <div class="admin-stat-card">
-      <div class="admin-stat-icon custom">
-        <svg width="20" height="20" viewBox="0 0 16 16">
-          <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z"/>
-          <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.292-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.292c.415.764-.42 1.6-1.185 1.184l-.292-.159a1.873 1.873 0 0 0-2.692 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.693-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.292A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115l.094-.319z"/>
-        </svg>
-      </div>
+      <div class="admin-stat-icon custom"><i class="fas fa-user-cog" aria-hidden="true"></i></div>
       <div class="admin-stat-content">
         <h3>{{ stats.customRoles | number }}</h3>
         <p>{{ 'ADMIN.ROLES.ROLES_PERSONNALISES' | translate }}</p>
@@ -104,12 +85,12 @@
               <i class="fas fa-search"></i>
               <input type="text" [(ngModel)]="roleSearchQuery" [placeholder]="'ADMIN.ROLES.RECHERCHER_UN_ROLE' | translate" class="ar-search-input">
             </div>
-            <select [(ngModel)]="roleStatusFilter" class="ar-filter-select">
+            <select [(ngModel)]="roleStatusFilter" [attr.aria-label]="'ADMIN.ROLES.TOUS_LES_STATUTS' | translate" class="ar-filter-select">
               <option value="">{{ 'ADMIN.ROLES.TOUS_LES_STATUTS' | translate }}</option>
               <option value="active">{{ 'ADMIN.ROLES.ACTIFS' | translate }}</option>
               <option value="inactive">{{ 'ADMIN.ROLES.INACTIFS' | translate }}</option>
             </select>
-            <select [(ngModel)]="roleTypeFilter" class="ar-filter-select">
+            <select [(ngModel)]="roleTypeFilter" [attr.aria-label]="'ADMIN.ROLES.TOUS_LES_TYPES' | translate" class="ar-filter-select">
               <option value="">{{ 'ADMIN.ROLES.TOUS_LES_TYPES' | translate }}</option>
               <option value="system">{{ 'ADMIN.ROLES.SYSTEME' | translate }}</option>
               <option value="custom">{{ 'ADMIN.ROLES.PERSONNALISES' | translate }}</option>
@@ -133,8 +114,9 @@
               <th>{{ 'ADMIN.ROLES.ROLE' | translate }}</th>
               <th>{{ 'ADMIN.ROLES.DESCRIPTION' | translate }}</th>
               <th>{{ 'ADMIN.ROLES.PERMISSIONS' | translate }}</th>
+              <th>{{ 'ADMIN.ROLES.ACCOUNTS' | translate }}</th>
               <th>{{ 'ADMIN.ROLES.STATUT' | translate }}</th>
-              <th>{{ 'ADMIN.ROLES.ACTIONS' | translate }}</th>
+              <th *ngIf="superAdmin">{{ 'ADMIN.ROLES.ACTIONS' | translate }}</th>
             </tr>
           </thead>
 
@@ -158,35 +140,40 @@
                 <span class="admin-permissions-count">{{ 'ADMIN.ROLES.PERMISSION_S' | translate:{ p0: (role.permissions.length) } }}</span>
               </td>
 
+              <td>{{ role.userCount | number }}</td>
+
               <td>
                 <span
                   class="admin-status-tag"
                   [class]="'status-' + (!role.isDisabled ? 'active' : 'inactive')">
-                  {{ getStatusLabel(role.isDisabled) }}
+                  {{ (role.isDisabled ? 'ADMIN.ROLES.INACTIF' : 'ADMIN.ROLES.ACTIF') | translate }}
                 </span>
               </td>
 
-              <td>
-                <div class="ar-actions-menu">
-                  <button *ngIf="superAdmin" class="ar-menu-trigger" (click)="toggleRoleMenu(role._id, $event)" [attr.aria-label]="'ADMIN.COMMON.ACTIONS' | translate">
+              <td *ngIf="superAdmin">
+                <div class="ar-actions-menu" *ngIf="!role.isSystemRole; else systemRole">
+                  <button class="ar-menu-trigger" (click)="toggleRoleMenu(role._id, $event)" [attr.aria-label]="'ADMIN.COMMON.ACTIONS' | translate">
                     <i class="fas fa-ellipsis-v"></i>
                   </button>
                   <div class="ar-menu-dropdown" *ngIf="openMenuId === role._id">
                     <button (click)="onEditRole(role)">
                       <i class="fas fa-edit"></i> {{ 'ADMIN.ROLES.MODIFIER' | translate }}
                     </button>
-                    <button (click)="onDuplicateRole(role)" [disabled]="role.isSystemRole">
+                    <button (click)="onDuplicateRole(role)">
                       <i class="fas fa-copy"></i> {{ 'ADMIN.ROLES.DUPLIQUER' | translate }}
                     </button>
-                    <button (click)="onToggleRoleStatus(role)" [disabled]="role.isSystemRole">
+                    <button (click)="onToggleRoleStatus(role)">
                       <i [class]="!role.isDisabled ? 'fas fa-ban' : 'fas fa-check-circle'"></i>
                       {{ !role.isDisabled ? ('ADMIN.ROLES.DESACTIVER' | translate) : ('ADMIN.ROLES.ACTIVER' | translate) }}
                     </button>
-                    <button (click)="onDeleteRole(role)" class="ar-danger-option" [disabled]="role.isSystemRole">
+                    <button (click)="onDeleteRole(role)" class="ar-danger-option">
                       <i class="fas fa-trash"></i> {{ 'ADMIN.ROLES.SUPPRIMER' | translate }}
                     </button>
                   </div>
                 </div>
+                <ng-template #systemRole>
+                  <i class="fas fa-lock ar-locked" [title]="'ADMIN.ROLES.ROLE_SYSTEME_NON_MODIFIABLE' | translate" [attr.aria-label]="'ADMIN.ROLES.ROLE_SYSTEME_NON_MODIFIABLE' | translate"></i>
+                </ng-template>
               </td>
             </tr>
             </tbody>
@@ -195,17 +182,15 @@
           <!-- Loading State -->
           <div *ngIf="isLoading$ | async" class="flex flex-col items-center justify-center py-12">
             <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-600"></div>
-            <p class="mt-4 text-sm text-gray-500">{{ 'ADMIN.ROLES.CHARGEMENT_DES_ROLES' | translate }}</p>
+            <p class="ar-loading-text">{{ 'ADMIN.ROLES.CHARGEMENT_DES_ROLES' | translate }}</p>
           </div>
 
           <!-- Empty State -->
           <div *ngIf="shouldShowRolesEmptyState(isLoading$ | async, filteredRoles)" class="flex flex-col items-center justify-center py-12">
-            <svg class="w-12 h-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-            </svg>
-            <h3 class="text-lg font-medium text-gray-900 mb-2">{{ 'ADMIN.ROLES.AUCUN_ROLE_TROUVE' | translate }}</h3>
-            <p class="text-sm text-gray-500 mb-4">{{ 'ADMIN.ROLES.COMMENCEZ_PAR_CREER_VOTRE_PREMIER' | translate }}</p>
-            <button *ngIf="superAdmin" class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-yellow-600 border border-transparent rounded-md hover:bg-yellow-700" (click)="onCreateRole()">
+            <i class="fas fa-user-shield ar-empty-icon" aria-hidden="true"></i>
+            <h3 class="ar-empty-title">{{ (loadFailed ? 'ADMIN.ROLES.LOAD_ERROR' : 'ADMIN.ROLES.AUCUN_ROLE_TROUVE') | translate }}</h3>
+            <button *ngIf="loadFailed" class="admin-btn admin-btn-primary" (click)="onRefreshData()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
+            <button *ngIf="superAdmin && !loadFailed && !hasActiveRoleFilters()" class="admin-btn admin-btn-primary" (click)="onCreateRole()">
               {{ 'ADMIN.ROLES.CREER_UN_ROLE' | translate }}
             </button>
           </div>
@@ -233,12 +218,12 @@
               <div class="admin-search-input-group" style="max-width:220px">
                 <i class="fas fa-search admin-search-icon"></i>
                 <input type="text" class="admin-search-input" [(ngModel)]="permissionSearchTerm"
-                  [placeholder]="'ADMIN.ROLES.RECHERCHER' | translate" [disabled]="isEditMode">
+                  [placeholder]="'ADMIN.ROLES.RECHERCHER' | translate">
               </div>
-              <select class="admin-filter-select" [(ngModel)]="selectedModule" [disabled]="isEditMode">
+              <select class="admin-filter-select" [attr.aria-label]="'ADMIN.ROLES.TOUS_LES_MODULES' | translate" [(ngModel)]="selectedModule">
                 <option value="">{{ 'ADMIN.ROLES.TOUS_LES_MODULES' | translate }}</option>
                 <option *ngFor="let mod of getUniqueModules(matrix.permissions)" [value]="mod">
-                  {{ mod | titlecase }}
+                  {{ moduleLabel(mod) }}
                 </option>
               </select>
             </div>
@@ -290,7 +275,7 @@
                   <td [attr.colspan]="matrix.roles.length + 1">
                     <div class="matrix-module-label">
                       <i [class]="getModuleIcon(group.name)"></i>
-                      <span>{{ group.name | titlecase }}</span>
+                      <span>{{ moduleLabel(group.name) }}</span>
                       <span class="matrix-module-count">{{ group.permissions.length }}</span>
                     </div>
                   </td>
@@ -298,8 +283,8 @@
                 <tr *ngFor="let perm of group.permissions; trackBy: trackByPermId" class="matrix-perm-row">
                   <td class="matrix-perm-cell">
                     <div class="matrix-perm-info">
-                      <span class="matrix-perm-name">{{ perm.displayName || perm.name }}</span>
-                      <span class="matrix-perm-code">{{ perm.code || perm.name }}</span>
+                      <span class="matrix-perm-name">{{ permLabel(perm) }}</span>
+                      <span class="matrix-perm-help">{{ permHelp(perm) }}</span>
                     </div>
                   </td>
                   <td *ngFor="let role of matrix.roles; trackBy: trackByRoleId" class="matrix-check-cell">
@@ -307,13 +292,14 @@
                       class="matrix-checkbox-label"
                       [class.is-system]="role.isSystemRole"
                       [class.is-checked]="isPermissionGranted(matrix, role._id, perm._id)"
-                      [class.is-readonly]="!isEditMode || role.isSystemRole"
-                      [title]="role.isSystemRole ? ('ADMIN.ROLES.ROLE_SYSTEME_NON_MODIFIABLE' | translate) : (!isEditMode ? ('ADMIN.ROLES.CLIQUEZ_SUR_MODIFIER_POUR_EDITER' | translate) : '')">
+                      [class.is-readonly]="!isEditMode || role.isSystemRole || perm.reserved"
+                      [title]="role.isSystemRole ? ('ADMIN.ROLES.ROLE_SYSTEME_NON_MODIFIABLE' | translate) : perm.reserved ? ('ADMIN.ROLES.RESERVED_HINT' | translate) : (!isEditMode && superAdmin ? ('ADMIN.ROLES.CLIQUEZ_SUR_MODIFIER_POUR_EDITER' | translate) : '')">
                       <input
                         type="checkbox"
                         class="matrix-checkbox"
                         [checked]="isPermissionGranted(matrix, role._id, perm._id)"
-                        [disabled]="role.isSystemRole || !isEditMode || isSaving"
+                        [attr.aria-label]="role.name + ' : ' + permLabel(perm)"
+                        [disabled]="role.isSystemRole || perm.reserved || !isEditMode || isSaving"
                         (change)="onPermissionToggle(role._id, perm._id, $event)">
                       <span class="matrix-checkmark"><i class="fas fa-check"></i></span>
                     </label>
@@ -326,6 +312,12 @@
 
         </ng-container>
         <ng-template #matrixLoadingTpl>
+          <div class="matrix-loading" *ngIf="loadFailed; else matrixSpinner">
+            <p>{{ 'ADMIN.ROLES.LOAD_ERROR' | translate }}</p>
+            <button class="admin-btn admin-btn-primary" (click)="onRefreshData()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
+          </div>
+        </ng-template>
+        <ng-template #matrixSpinner>
           <div class="matrix-loading">
             <div class="admin-spinner" style="width:32px;height:32px;border-width:3px;margin:0 auto 1rem"></div>
             <p>{{ 'ADMIN.ROLES.CHARGEMENT_DE_LA_MATRICE' | translate }}</p>
@@ -348,23 +340,6 @@
                   <div class="title-text">
                     <h3 class="permissions-title">{{ 'ADMIN.ROLES.GESTION_DES_PERMISSIONS' | translate }}</h3>
                     <p class="permissions-subtitle">{{ 'ADMIN.ROLES.CONTROLEZ_L_ACCES_AUX_FONCTIONNALITES' | translate }}</p>
-                  </div>
-                </div>
-                <div class="stats-badges">
-                  <div class="stat-badge total-badge">
-                    <i class="fas fa-list"></i>
-                    <span class="stat-number">{{ getTotalPermissionsCount() }}</span>
-                    <span class="stat-label">{{ 'ADMIN.ROLES.TOTAL' | translate }}</span>
-                  </div>
-                  <div class="stat-badge system-badge">
-                    <i class="fas fa-cog"></i>
-                    <span class="stat-number">{{ getSystemPermissionsCount() }}</span>
-                    <span class="stat-label">{{ 'ADMIN.ROLES.SYSTEME' | translate }}</span>
-                  </div>
-                  <div class="stat-badge custom-badge">
-                    <i class="fas fa-user-cog"></i>
-                    <span class="stat-number">{{ getCustomPermissionsCount() }}</span>
-                    <span class="stat-label">{{ 'ADMIN.ROLES.CUSTOM' | translate }}</span>
                   </div>
                 </div>
               </div>
@@ -395,26 +370,26 @@
                 <input
                   type="text"
                   [(ngModel)]="permissionSearchQuery"
-                  (input)="onPermissionSearch()"
+                  (input)="recomputePermissions()"
                   [placeholder]="'ADMIN.ROLES.NOM_DESCRIPTION_MODULE' | translate"
                   class="search-input">
               </div>
             </div>
             <div class="filter-group">
               <label>{{ 'ADMIN.ROLES.MODULE' | translate }}</label>
-              <select [(ngModel)]="selectedPermissionModule" (change)="onPermissionModuleFilter()" class="filter-select">
+              <select [(ngModel)]="selectedPermissionModule" (change)="recomputePermissions()" class="filter-select">
                 <option value="">{{ 'ADMIN.ROLES.TOUS' | translate }}</option>
                 <option *ngFor="let module of getPermissionModules()" [value]="module">
-                  {{ module | titlecase }}
+                  {{ moduleLabel(module) }}
                 </option>
               </select>
             </div>
             <div class="filter-group">
-              <label>{{ 'ADMIN.ROLES.TYPE' | translate }}</label>
-              <select [(ngModel)]="selectedPermissionType" (change)="onPermissionTypeFilter()" class="filter-select">
+              <label>{{ 'ADMIN.ROLES.ACCESS_LABEL' | translate }}</label>
+              <select [(ngModel)]="selectedPermissionType" (change)="recomputePermissions()" class="filter-select">
                 <option value="">{{ 'ADMIN.ROLES.TOUS' | translate }}</option>
-                <option value="system">{{ 'ADMIN.ROLES.SYSTEME' | translate }}</option>
-                <option value="custom">{{ 'ADMIN.ROLES.PERSONNALISEES' | translate }}</option>
+                <option value="assignable">{{ 'ADMIN.ROLES.ASSIGNABLE' | translate }}</option>
+                <option value="reserved">{{ 'ADMIN.ROLES.RESERVED' | translate }}</option>
               </select>
             </div>
           </div>
@@ -431,7 +406,7 @@
 
         <!-- Tableau des permissions standard -->
         <div class="permissions-table-container" *ngIf="permissions$ | async as permissions; else permissionsLoading">
-          <ng-container *ngIf="getFilteredPermissionsList() as filteredPerms">
+          <ng-container *ngIf="filteredPermissions as filteredPerms">
           <table class="permissions-table">
             <thead>
               <tr>
@@ -456,34 +431,19 @@
                 <th class="col-type">
                   <div class="th-content">
                     <i class="fas fa-tag"></i>
-                    {{ 'ADMIN.ROLES.TYPE_2' | translate }}
-                  </div>
-                </th>
-                <th class="col-status">
-                  <div class="th-content">
-                    <i class="fas fa-circle"></i>
-                    {{ 'ADMIN.ROLES.STATUT' | translate }}
-                  </div>
-                </th>
-              <th class="col-actions">
-                  <div class="th-content">
-                    <i class="fas fa-cog"></i>
-                    {{ 'ADMIN.ROLES.ACTIONS' | translate }}
+                    {{ 'ADMIN.ROLES.ACCESS' | translate }}
                   </div>
                 </th>
               </tr>
             </thead>
             <tbody>
               <tr *ngFor="let permission of filteredPerms; trackBy: trackByPermissionId"
-                  class="permission-row"
-                  [class.system-permission]="isSystemPermission(permission)"
-                  [class.custom-permission]="!isSystemPermission(permission)"
-                  [class.disabled-permission]="permission.isDisabled">
+                  class="permission-row">
 
                 <!-- Nom de la permission -->
                 <td class="col-name">
                   <div class="permission-name-cell">
-                    <div class="permission-main-name">{{ getPermissionDisplayName(permission) }}</div>
+                    <div class="permission-main-name">{{ permLabel(permission) }}</div>
                     <div class="permission-code" *ngIf="permission.name">{{ permission.name }}</div>
                   </div>
                 </td>
@@ -494,53 +454,23 @@
                     <div class="module-icon">
                       <i [class]="getModuleIcon(permission.module)"></i>
                     </div>
-                    <span class="module-name">{{ permission.module | titlecase }}</span>
+                    <span class="module-name">{{ moduleLabel(permission.module) }}</span>
                   </div>
                 </td>
 
                 <!-- Description -->
                 <td class="col-description">
                   <div class="description-cell">
-                    <span class="description-text">{{ permission.description || ('ADMIN.ROLES.AUCUNE_DESCRIPTION' | translate) }}</span>
+                    <span class="description-text">{{ permHelp(permission) }}</span>
                   </div>
                 </td>
 
                 <!-- Type -->
                 <td class="col-type">
                   <div class="type-cell">
-                    <span class="type-badge system-badge" *ngIf="isSystemPermission(permission)">
-                      <i class="fas fa-cog"></i>
-                      {{ 'ADMIN.ROLES.SYSTEME' | translate }}
-                    </span>
-                    <span class="type-badge custom-badge" *ngIf="!isSystemPermission(permission)">
-                      <i class="fas fa-user-cog"></i>
-                      {{ 'ADMIN.ROLES.PERSONNALISEE' | translate }}
-                    </span>
-                  </div>
-                </td>
-
-                <!-- Statut -->
-                <td class="col-status">
-                  <div class="status-cell">
-                    <span class="status-badge active-status" *ngIf="!permission.isDisabled">
-                      <i class="fas fa-check-circle"></i>
-                      {{ 'ADMIN.ROLES.ACTIVE' | translate }}
-                    </span>
-                    <span class="status-badge disabled-status" *ngIf="permission.isDisabled">
-                      <i class="fas fa-times-circle"></i>
-                      {{ 'ADMIN.ROLES.DESACTIVEE' | translate }}
-                    </span>
-                  </div>
-                </td>
-
-                <!-- Actions : lecture seule -->
-                <td class="col-actions">
-                  <div class="actions-cell">
-                    <span class="type-badge system-badge" *ngIf="isSystemPermission(permission)" style="font-size:0.7rem">
-                      <i class="fas fa-lock"></i> {{ 'ADMIN.ROLES.SYSTEME' | translate }}
-                    </span>
-                    <span *ngIf="!isSystemPermission(permission)" style="font-size:0.75rem;color:var(--adm-text-muted)">
-                      <i class="fas fa-user-cog"></i> {{ 'ADMIN.ROLES.CUSTOM' | translate }}
+                    <span class="adm-pill" [class.adm-pill--primary]="permission.reserved">
+                      <i class="fas" [class.fa-lock]="permission.reserved" [class.fa-user-check]="!permission.reserved" aria-hidden="true"></i>
+                      {{ (permission.reserved ? 'ADMIN.ROLES.RESERVED' : 'ADMIN.ROLES.ASSIGNABLE') | translate }}
                     </span>
                   </div>
                 </td>
@@ -553,7 +483,7 @@
             <div class="empty-content">
               <i class="fas fa-shield-alt empty-icon"></i>
               <h4>{{ 'ADMIN.ROLES.AUCUNE_PERMISSION_TROUVEE' | translate }}</h4>
-              <p>{{ getEmptyStateMessage() }}</p>
+              <p>{{ 'ADMIN.ROLES.NO_MATCH' | translate }}</p>
               <button *ngIf="hasActiveFilters()" class="btn btn-primary" (click)="onClearFilters()">
                 <i class="fas fa-times"></i>
                 {{ 'ADMIN.ROLES.EFFACER_LES_FILTRES' | translate }}
@@ -577,77 +507,47 @@
   </div>
 
 <!-- Modals -->
-<!-- Create Role Modal -->
-<div class="ar-modal-overlay" *ngIf="showCreateModal" (click)="onCloseModal()">
-  <div class="ar-modal ar-modal-lg" (click)="$event.stopPropagation()">
+<!-- Création / modification d'un rôle -->
+<div class="ar-modal-overlay" *ngIf="showCreateModal || showEditModal" (click)="onCloseModal()">
+  <div class="ar-modal ar-modal-lg" role="dialog" aria-modal="true" aria-labelledby="role-form-title" (click)="$event.stopPropagation()">
     <div class="ar-modal-header">
-      <h3><i class="fas fa-plus"></i> {{ 'ADMIN.ROLES.NOUVEAU_ROLE' | translate }}</h3>
-      <button class="ar-modal-close" (click)="onCloseModal()"><i class="fas fa-times"></i></button>
+      <h3 id="role-form-title"><i class="fas" [class.fa-plus]="showCreateModal" [class.fa-edit]="showEditModal" aria-hidden="true"></i>
+        {{ (showCreateModal ? 'ADMIN.ROLES.NOUVEAU_ROLE' : 'ADMIN.ROLES.MODIFIER_LE_ROLE') | translate }}</h3>
+      <button class="ar-modal-close" (click)="onCloseModal()" [attr.aria-label]="'ADMIN.COMMON.CLOSE' | translate"><i class="fas fa-times" aria-hidden="true"></i></button>
     </div>
     <div class="ar-modal-content">
       <form [formGroup]="roleForm" (ngSubmit)="onSubmitRole()">
         <div class="admin-form-grid">
           <div class="admin-form-group">
-            <label>{{ 'ADMIN.ROLES.NOM_TECHNIQUE' | translate }}</label>
-            <input type="text" class="admin-form-input" formControlName="name" [placeholder]="'ADMIN.ROLES.EX_MANAGER' | translate">
-            <small class="admin-form-hint">{{ 'ADMIN.ROLES.MINUSCULES_SANS_ESPACES' | translate }}</small>
+            <label for="role-name">{{ 'ADMIN.ROLES.NOM_TECHNIQUE' | translate }}</label>
+            <input id="role-name" type="text" class="admin-form-input" formControlName="name" maxlength="50" [placeholder]="'ADMIN.ROLES.EX_MANAGER' | translate">
+            <small class="admin-form-hint" [class.ar-error]="roleForm.get('name')?.invalid && roleForm.get('name')?.touched">{{ 'ADMIN.ROLES.NAME_RULE' | translate }}</small>
           </div>
           <div class="admin-form-group">
-            <label>{{ 'ADMIN.ROLES.NIVEAU' | translate }}</label>
-            <input type="number" class="admin-form-input" formControlName="level" [placeholder]="'ADMIN.ROLES.EX_10' | translate" min="0">
-            <small class="admin-form-hint">{{ 'ADMIN.ROLES.PRIORITE_DU_ROLE_OPTIONNEL' | translate }}</small>
+            <label for="role-color">{{ 'ADMIN.ROLES.COULEUR' | translate }}</label>
+            <input id="role-color" type="color" class="admin-form-input ar-color" formControlName="color">
           </div>
-          <div class="admin-form-group" style="grid-column: 1 / -1">
-            <label>{{ 'ADMIN.ROLES.DESCRIPTION' | translate }}</label>
-            <textarea class="admin-form-input" formControlName="description" rows="2" [placeholder]="'ADMIN.ROLES.DESCRIPTION_DU_ROLE' | translate"></textarea>
-          </div>
-          <div class="admin-form-group">
-            <label>{{ 'ADMIN.ROLES.COULEUR' | translate }}</label>
-            <input type="color" class="admin-form-input" formControlName="color" style="height: 40px; padding: 2px;">
+          <div class="admin-form-group ar-full">
+            <label for="role-description">{{ 'ADMIN.ROLES.DESCRIPTION' | translate }}</label>
+            <textarea id="role-description" class="admin-form-input" formControlName="description" rows="2" maxlength="200" [placeholder]="'ADMIN.ROLES.DESCRIPTION_DU_ROLE' | translate"></textarea>
           </div>
         </div>
+        <fieldset class="ar-perms">
+          <legend>{{ 'ADMIN.ROLES.FORM_PERMISSIONS' | translate:{ count: formPermissions.size } }}</legend>
+          <p class="admin-form-hint">{{ 'ADMIN.ROLES.FORM_PERMISSIONS_HINT' | translate }}</p>
+          <div class="ar-perm-group" *ngFor="let group of assignableGroups; trackBy: trackByGroupName">
+            <strong>{{ moduleLabel(group.name) }}</strong>
+            <label *ngFor="let perm of group.permissions; trackBy: trackByPermissionId">
+              <input type="checkbox" [checked]="formPermissions.has(perm._id)" (change)="onFormPermission(perm._id, $event)">
+              <span>{{ permLabel(perm) }}<small>{{ permHelp(perm) }}</small></span>
+            </label>
+          </div>
+        </fieldset>
         <div class="admin-form-actions">
           <button type="button" class="ar-btn ar-btn-secondary" (click)="onCloseModal()">{{ 'ADMIN.ROLES.ANNULER' | translate }}</button>
-          <button type="submit" class="ar-btn ar-btn-primary" [disabled]="roleForm.invalid">
-            <i class="fas fa-save"></i> {{ 'ADMIN.ROLES.CREER_LE_ROLE' | translate }}
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- Edit Role Modal -->
-<div class="ar-modal-overlay" *ngIf="showEditModal" (click)="onCloseModal()">
-  <div class="ar-modal ar-modal-lg" (click)="$event.stopPropagation()">
-    <div class="ar-modal-header">
-      <h3><i class="fas fa-edit"></i> {{ 'ADMIN.ROLES.MODIFIER_LE_ROLE' | translate }}</h3>
-      <button class="ar-modal-close" (click)="onCloseModal()"><i class="fas fa-times"></i></button>
-    </div>
-    <div class="ar-modal-content">
-      <form [formGroup]="roleForm" (ngSubmit)="onSubmitRole()">
-        <div class="admin-form-grid">
-          <div class="admin-form-group">
-            <label>{{ 'ADMIN.ROLES.NOM_TECHNIQUE_2' | translate }}</label>
-            <input type="text" class="admin-form-input" formControlName="name" [readonly]="selectedRole?.isSystemRole">
-          </div>
-          <div class="admin-form-group">
-            <label>{{ 'ADMIN.ROLES.NIVEAU' | translate }}</label>
-            <input type="number" class="admin-form-input" formControlName="level" [placeholder]="'ADMIN.ROLES.EX_10' | translate" min="0">
-          </div>
-          <div class="admin-form-group" style="grid-column: 1 / -1">
-            <label>{{ 'ADMIN.ROLES.DESCRIPTION' | translate }}</label>
-            <textarea class="admin-form-input" formControlName="description" rows="2"></textarea>
-          </div>
-          <div class="admin-form-group">
-            <label>{{ 'ADMIN.ROLES.COULEUR' | translate }}</label>
-            <input type="color" class="admin-form-input" formControlName="color" style="height: 40px; padding: 2px;">
-          </div>
-        </div>
-        <div class="admin-form-actions">
-          <button type="button" class="ar-btn ar-btn-secondary" (click)="onCloseModal()">{{ 'ADMIN.ROLES.ANNULER' | translate }}</button>
-          <button type="submit" class="ar-btn ar-btn-primary" [disabled]="roleForm.invalid">
-            <i class="fas fa-save"></i> {{ 'ADMIN.ROLES.ENREGISTRER' | translate }}
+          <button type="submit" class="ar-btn ar-btn-primary" [disabled]="isSaving">
+            <i class="fas" [class.fa-save]="!isSaving" [class.fa-spinner]="isSaving" [class.fa-spin]="isSaving" aria-hidden="true"></i>
+            {{ (showCreateModal ? 'ADMIN.ROLES.CREER_LE_ROLE' : 'ADMIN.ROLES.ENREGISTRER') | translate }}
           </button>
         </div>
       </form>
@@ -674,7 +574,7 @@
       <h3><i [class]="!roleToAction?.isDisabled ? 'fas fa-ban' : 'fas fa-check-circle'"></i>
         {{ 'ADMIN.ROLES.LE_ROLE' | translate:{ p0: (!roleToAction?.isDisabled ? ('ADMIN.ROLES.DESACTIVER' | translate) : ('ADMIN.ROLES.ACTIVER' | translate)) } }}
       </h3>
-      <button class="ar-modal-close" (click)="cancelRoleAction()"><i class="fas fa-times"></i></button>
+      <button class="ar-modal-close" (click)="cancelRoleAction()" [attr.aria-label]="'ADMIN.COMMON.CLOSE' | translate"><i class="fas fa-times" aria-hidden="true"></i></button>
     </div>
     <div class="ar-modal-body">
       <p>{{ 'ADMIN.ROLES.LE_ROLE' | translate:{ p0: (!roleToAction?.isDisabled ? ('ADMIN.ROLES.DESACTIVER' | translate) : ('ADMIN.ROLES.ACTIVER' | translate)) } }} <strong>"{{ roleToAction?.name }}"</strong> ?</p>
@@ -693,15 +593,16 @@
   <div class="ar-modal" (click)="$event.stopPropagation()">
     <div class="ar-modal-header">
       <h3><i class="fas fa-copy"></i> {{ 'ADMIN.ROLES.DUPLIQUER_LE_ROLE' | translate }}</h3>
-      <button class="ar-modal-close" (click)="cancelRoleAction()"><i class="fas fa-times"></i></button>
+      <button class="ar-modal-close" (click)="cancelRoleAction()" [attr.aria-label]="'ADMIN.COMMON.CLOSE' | translate"><i class="fas fa-times" aria-hidden="true"></i></button>
     </div>
     <div class="ar-modal-body">
       <label class="admin-form-label">{{ 'ADMIN.ROLES.NOM_DU_NOUVEAU_ROLE' | translate }}</label>
-      <input type="text" class="admin-form-input" [(ngModel)]="duplicateRoleName" [placeholder]="'ADMIN.ROLES.EX_MANAGER_COPY' | translate" style="width:100%;margin-top:8px">
+      <input type="text" class="admin-form-input" [(ngModel)]="duplicateRoleName" [placeholder]="'ADMIN.ROLES.EX_MANAGER_COPY' | translate" style="width:100%;margin-top:8px" maxlength="50">
+      <small class="admin-form-hint" [class.ar-error]="duplicateRoleName && !duplicateNameValid">{{ 'ADMIN.ROLES.NAME_RULE' | translate }}</small>
     </div>
     <div class="ar-modal-footer">
       <button class="ar-btn ar-btn-secondary" (click)="cancelRoleAction()">{{ 'ADMIN.ROLES.ANNULER' | translate }}</button>
-      <button class="ar-btn ar-btn-primary" (click)="confirmDuplicateRole()" [disabled]="!duplicateRoleName.trim()">
+      <button class="ar-btn ar-btn-primary" (click)="confirmDuplicateRole()" [disabled]="!duplicateNameValid">
         <i class="fas fa-copy"></i> {{ 'ADMIN.ROLES.DUPLIQUER' | translate }}
       </button>
     </div>

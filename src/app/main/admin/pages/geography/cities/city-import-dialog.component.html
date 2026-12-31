@@ -1,0 +1,33 @@
+<app-admin-dialog [busy]="saving" (closed)="closed.emit()"
+  [title]="'ADMIN.GEOGRAPHY.IMPORT_CITIES' | translate" [subtitle]="'ADMIN.GEOGRAPHY.IMPORT.SUBTITLE' | translate">
+  <form class="geo-stack" id="import-form" (ngSubmit)="save()">
+    <div class="adm-notice adm-notice--danger" role="alert" *ngIf="error">
+      <i class="fas fa-exclamation-circle" aria-hidden="true"></i><span>{{ error }}</span>
+    </div>
+    <div class="adm-form">
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.COL.COUNTRY' | translate }}
+        <select name="country" [(ngModel)]="countryId" (ngModelChange)="onCountry()" [disabled]="saving || countries.length === 1">
+          <option value="" disabled>{{ 'ADMIN.GEOGRAPHY.CHOOSE_COUNTRY' | translate }}</option>
+          <option *ngFor="let c of countries" [value]="c._id">{{ c.flag }} {{ c.name }}</option>
+        </select>
+      </label>
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.IMPORT.COUNT' | translate }}
+        <select name="count" [(ngModel)]="count" [disabled]="saving">
+          <option *ngFor="let n of counts" [ngValue]="n">{{ n }}</option>
+        </select>
+      </label>
+    </div>
+    <label class="adm-check">
+      <input type="checkbox" name="activate" [(ngModel)]="activate" [disabled]="saving || !country?.isActive" />
+      <span>{{ 'ADMIN.GEOGRAPHY.ACTIVATE_NOW' | translate }}
+        <small>{{ (country && !country.isActive ? 'ADMIN.GEOGRAPHY.IMPORT.COUNTRY_INACTIVE' : 'ADMIN.GEOGRAPHY.ACTIVATE_HINT') | translate }}</small></span>
+    </label>
+    <p class="adm-muted">{{ 'ADMIN.GEOGRAPHY.IMPORT.NOTE' | translate }}</p>
+  </form>
+  <ng-container dialogFooter>
+    <button type="button" class="adm-btn" (click)="closed.emit()" [disabled]="saving">{{ 'ADMIN.COMMON.CANCEL' | translate }}</button>
+    <button type="submit" form="import-form" class="adm-btn adm-btn--primary" [disabled]="saving || !countryId">
+      <i class="fas fa-spinner fa-spin" *ngIf="saving" aria-hidden="true"></i> {{ (saving ? 'ADMIN.GEOGRAPHY.IMPORT.RUNNING' : 'ADMIN.GEOGRAPHY.IMPORT.START') | translate }}
+    </button>
+  </ng-container>
+</app-admin-dialog>

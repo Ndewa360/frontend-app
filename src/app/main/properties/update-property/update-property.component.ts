@@ -138,16 +138,11 @@ export class UpdatePropertyComponent implements OnInit, OnDestroy {
         take(1)
       ).subscribe(([countries, cities]: [CountryModel[], CityModel[]]) => {
         // Gérer le cas où geolocationCountry/City peuvent être des strings (IDs) ou des objets
-        const countryId = typeof this.data.property.geolocationCountry === 'string'
-          ? this.data.property.geolocationCountry
-          : this.data.property.geolocationCountry?._id;
-
-        const cityId = typeof this.data.property.geolocationCity === 'string'
-          ? this.data.property.geolocationCity
-          : this.data.property.geolocationCity?._id;
-
-        const country = countries.find(c => c._id === countryId);
-        const city = cities.find(c => c._id === cityId);
+        // Un pays ou une ville que l'administration ne propose plus reste celui du bien.
+        const resolve = <T extends { _id?: any }>(value: any, list: T[]): T | undefined =>
+          list.find(item => item._id === (value?._id ?? value)) ?? (value?._id ? value : undefined);
+        const country = resolve(hasCountry, countries);
+        const city = resolve(hasCity, cities);
 
         if (country && city) {
           this.formGroup.patchValue({

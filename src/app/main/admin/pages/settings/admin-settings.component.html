@@ -1,7 +1,7 @@
 <div class="adm-settings">
-  <header class="adm-settings__header">
+  <header class="adm-page__header">
     <div>
-      <h2>{{ 'ADMIN.CONFIG.TITLE' | translate }}</h2>
+      <h1><i class="fas fa-cog" aria-hidden="true"></i> {{ 'ADMIN.CONFIG.TITLE' | translate }}</h1>
       <p>{{ 'ADMIN.CONFIG.SUBTITLE' | translate }}</p>
     </div>
     <button type="button" class="adm-btn" (click)="refresh()" [disabled]="loading">

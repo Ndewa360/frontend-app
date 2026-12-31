@@ -1,0 +1,43 @@
+<app-admin-dialog [busy]="saving" (closed)="closed.emit()"
+  [title]="(currency ? 'ADMIN.GEOGRAPHY.EDIT_CURRENCY' : 'ADMIN.GEOGRAPHY.ADD_CURRENCY') | translate" [subtitle]="currency ? currency.code + ' – ' + currency.name : ''">
+  <form class="geo-stack" id="currency-form" [formGroup]="form" (ngSubmit)="save()">
+    <div class="adm-notice adm-notice--danger" role="alert" *ngIf="error">
+      <i class="fas fa-exclamation-circle" aria-hidden="true"></i><span>{{ error }}</span>
+    </div>
+    <div class="adm-form">
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.FIELD.CURRENCY_CODE' | translate }}
+        <input type="text" formControlName="code" maxlength="3" placeholder="EUR" autocomplete="off" (blur)="onCode()" />
+        <small *ngIf="form.controls.code.disabled">{{ 'ADMIN.GEOGRAPHY.CODE_LOCKED' | translate }}</small>
+        <small class="adm-field__error" *ngIf="form.controls.code.touched && form.controls.code.invalid">{{ 'ADMIN.GEOGRAPHY.CODE_INVALID' | translate }}</small>
+      </label>
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.FIELD.NAME' | translate }}
+        <input type="text" formControlName="name" maxlength="80" />
+        <small class="adm-field__error" *ngIf="form.controls.name.touched && form.controls.name.invalid">{{ 'ADMIN.GEOGRAPHY.REQUIRED' | translate }}</small>
+      </label>
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.FIELD.SYMBOL' | translate }}
+        <input type="text" formControlName="symbol" maxlength="6" />
+        <small class="adm-field__error" *ngIf="form.controls.symbol.touched && form.controls.symbol.invalid">{{ 'ADMIN.GEOGRAPHY.REQUIRED' | translate }}</small>
+      </label>
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.FIELD.DECIMALS' | translate }}
+        <input type="number" formControlName="decimals" min="0" max="4" />
+        <small class="adm-field__error" *ngIf="form.controls.decimals.touched && form.controls.decimals.invalid">{{ 'ADMIN.GEOGRAPHY.INVALID' | translate }}</small>
+      </label>
+      <label class="adm-field">{{ 'ADMIN.GEOGRAPHY.FIELD.SYMBOL_POSITION' | translate }}
+        <select formControlName="symbolPosition">
+          <option value="after">{{ 'ADMIN.GEOGRAPHY.FIELD.AFTER' | translate }}</option>
+          <option value="before">{{ 'ADMIN.GEOGRAPHY.FIELD.BEFORE' | translate }}</option>
+        </select>
+      </label>
+      <div class="adm-field">{{ 'ADMIN.GEOGRAPHY.PREVIEW' | translate }} <span class="geo-preview">{{ preview }}</span></div>
+    </div>
+    <label class="adm-check"><input type="checkbox" formControlName="isActive" /><span>{{ 'ADMIN.GEOGRAPHY.ACTIVE' | translate }}<small>{{ 'ADMIN.GEOGRAPHY.CURRENCY_ACTIVE_HINT' | translate }}</small></span></label>
+    <label class="adm-check"><input type="checkbox" formControlName="isDefault" /><span>{{ 'ADMIN.GEOGRAPHY.FIELD.DEFAULT_CURRENCY' | translate }}
+      <small>{{ (currency?.isDefault ? 'ADMIN.GEOGRAPHY.DEFAULT_LOCKED' : 'ADMIN.GEOGRAPHY.DEFAULT_HINT') | translate }}</small></span></label>
+  </form>
+  <ng-container dialogFooter>
+    <button type="button" class="adm-btn" (click)="closed.emit()" [disabled]="saving">{{ 'ADMIN.COMMON.CANCEL' | translate }}</button>
+    <button type="submit" form="currency-form" class="adm-btn adm-btn--primary" [disabled]="saving">
+      <i class="fas fa-spinner fa-spin" *ngIf="saving" aria-hidden="true"></i> {{ (currency ? 'ADMIN.COMMON.SAVE' : 'ADMIN.GEOGRAPHY.ADD') | translate }}
+    </button>
+  </ng-container>
+</app-admin-dialog>

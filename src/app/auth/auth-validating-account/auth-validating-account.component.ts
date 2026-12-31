@@ -1,3 +1,4 @@
+import { mayEnterAdmin } from 'src/app/shared/utils/admin-access.util';
 import { lastValueFrom } from 'rxjs';
 import { Component, OnInit, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -76,9 +77,9 @@ export class AuthValidatingAccountComponent implements OnInit {
         }
 
         // Vérifier si c'est un admin
-        if (this.isAdmin(user)) {
+        if (mayEnterAdmin(user)) {
           const currentLang = this.languageUrlService.getCurrentLanguage();
-          this.router.navigate([`/${currentLang}/admin/dashboard`]);
+          this.router.navigate([`/${currentLang}/admin`]);
           return;
         }
 
@@ -126,17 +127,6 @@ export class AuthValidatingAccountComponent implements OnInit {
       const currentLang = this.languageUrlService.getCurrentLanguage();
       this.router.navigate([`/${currentLang}/app/agent/complete-profile`]);
     }
-  }
-
-  private isAdmin(user: any): boolean {
-    if (!user.roles || !Array.isArray(user.roles)) {
-      return false;
-    }
-
-    return user.roles.some((role: any) => {
-      const roleName = typeof role === 'string' ? role : role.name;
-      return roleName === 'super-admin' || roleName === 'admin';
-    });
   }
 
 }

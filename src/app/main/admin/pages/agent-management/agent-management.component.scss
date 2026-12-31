@@ -3,78 +3,6 @@ $primary-color: rgb(204, 140, 10);
 $primary-light: rgba(204, 140, 10, 0.1);
 $primary-dark: rgb(184, 126, 9);
 
-.agent-management-container {
-  min-height: 100vh;
-  background: linear-gradient(135deg, var(--adm-bg) 0%, var(--adm-surface-2) 100%);
-  padding: 2rem;
-}
-
-// Header
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: var(--adm-surface);
-  padding: 2rem;
-  border-radius: 16px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  margin-bottom: 2rem;
-  border: 1px solid var(--adm-border);
-
-  .header-content {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-
-    .header-icon {
-      width: 48px;
-      height: 48px;
-      background: linear-gradient(135deg, $primary-color, $primary-dark);
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
-    }
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--adm-text);
-    margin: 0;
-  }
-
-  .page-subtitle {
-    color: var(--adm-text-muted);
-    margin: 0.25rem 0 0 0;
-    font-size: 1rem;
-  }
-
-  .stats-badge {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    background: $primary-light;
-    padding: 1rem 1.5rem;
-    border-radius: 12px;
-    border: 2px solid rgba(204, 140, 10, 0.2);
-
-    .stats-number {
-      font-size: 2rem;
-      font-weight: 700;
-      color: $primary-color;
-      line-height: 1;
-    }
-
-    .stats-label {
-      font-size: 0.875rem;
-      color: $primary-dark;
-      font-weight: 500;
-    }
-  }
-}
-
 // Loading
 .loading-container {
   display: flex;
@@ -310,6 +238,7 @@ $primary-dark: rgb(184, 126, 9);
     }
 
     .info-value {
+      overflow-wrap: anywhere;
       font-size: 0.875rem;
       color: var(--adm-text);
       font-weight: 500;
@@ -478,22 +407,9 @@ $primary-dark: rgb(184, 126, 9);
     grid-template-columns: 1fr;
   }
 
-  .page-header {
-    flex-direction: column;
-    gap: 1rem;
-    text-align: center;
-  }
 }
 
 @media (max-width: 768px) {
-  .agent-management-container {
-    padding: 1rem;
-  }
-
-  .page-header {
-    padding: 1.5rem;
-  }
-
   .info-grid {
     grid-template-columns: 1fr;
   }
@@ -518,7 +434,6 @@ $primary-dark: rgb(184, 126, 9);
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 1.5rem;
 }
 
 .agents-tabs {

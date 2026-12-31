@@ -7,6 +7,8 @@ export interface AdminRole {
   isSystemRole: boolean;
   isDisabled: boolean;
   isDeleted?: boolean;
+  /** Comptes ayant ce rôle. */
+  userCount?: number;
   permissions: AdminPermission[];
   createdAt?: Date;
   updatedAt?: Date;
@@ -23,7 +25,8 @@ export interface AdminPermission {
   action?: string;
   resource?: string;
   isSystem?: boolean;
-  isSystemPermission?: boolean;
+  /** Réservée au super-administrateur : jamais donnée à un rôle personnalisé. */
+  reserved?: boolean;
   isDeleted?: boolean;
   isDisabled?: boolean;
   createdAt?: Date;
@@ -106,6 +109,7 @@ export interface MatrixPermission {
   action: string;
   resource: string;
   isSystem?: boolean;
+  reserved?: boolean;
   isActive?: boolean;
   isDeleted?: boolean;
   isDisabled?: boolean;

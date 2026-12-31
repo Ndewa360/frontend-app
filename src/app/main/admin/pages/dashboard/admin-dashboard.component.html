@@ -1,300 +1,257 @@
-<div class="admin-dashboard">
+<div class="admin-dashboard adm-page">
 
-  <div *ngIf="isLoading$ | async" class="admin-dashboard-loading">
-    <div class="admin-spinner"></div>
-    <p>{{ 'ADMIN.COMMON.LOADING' | translate }}</p>
+  <header class="adm-page__header">
+    <div>
+      <h1><i class="fas fa-tachometer-alt" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.TITLE' | translate }}</h1>
+      <p>{{ 'ADMIN.DASHBOARD.SUBTITLE' | translate }}</p>
+    </div>
+    <button type="button" class="adm-btn" (click)="load()" [disabled]="isLoading">
+      <i class="fas fa-sync-alt" [class.fa-spin]="isLoading" aria-hidden="true"></i> {{ 'ADMIN.COMMON.REFRESH' | translate }}
+    </button>
+  </header>
+
+  <div *ngIf="hasFailure && !isLoading" class="adm-notice adm-notice--danger" role="alert">
+    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+    <span>{{ 'ADMIN.DASHBOARD.PARTIAL_ERROR' | translate }}</span>
+    <button type="button" class="adm-btn adm-btn--sm" (click)="load()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
   </div>
 
-  <ng-container *ngIf="!(isLoading$ | async)">
+  <p *ngIf="isLoading && !stats && !globalStats" class="adm-page__empty" role="status">{{ 'ADMIN.COMMON.LOADING' | translate }}</p>
 
-    <div class="admin-dashboard-header">
-      <div class="admin-dashboard-title">
-        <h2>{{ 'ADMIN.DASHBOARD.TITLE' | translate }}</h2>
-        <p class="admin-dashboard-subtitle">{{ 'ADMIN.DASHBOARD.SUBTITLE' | translate }}</p>
+  <!-- Chiffres clés -->
+  <div class="admin-stats-grid" *ngIf="stats as s">
+    <a class="admin-stat-card" [routerLink]="link('users')">
+      <div class="admin-stat-icon users" aria-hidden="true"><i class="fas fa-users"></i></div>
+      <div class="admin-stat-content">
+        <h3>{{ (s.users.total || 0) | number }}</h3>
+        <p>{{ 'ADMIN.DASHBOARD.STATS.USERS' | translate }}</p>
+        <span class="admin-stat-change positive" *ngIf="s.users.newThisMonth > 0">
+          {{ 'ADMIN.DASHBOARD.STATS.NEW_THIS_MONTH' | translate:{ count: s.users.newThisMonth } }}
+        </span>
       </div>
-      <div class="admin-dashboard-actions">
-        <button class="admin-btn admin-btn-secondary" (click)="onRefreshData()">
-          <i class="fas fa-sync-alt" aria-hidden="true"></i> {{ 'ADMIN.COMMON.REFRESH' | translate }}
-        </button>
+    </a>
+
+    <a class="admin-stat-card" [routerLink]="link('payments')">
+      <div class="admin-stat-icon revenue" aria-hidden="true"><i class="fas fa-file-invoice-dollar"></i></div>
+      <div class="admin-stat-content">
+        <h3>{{ formatCurrency(s.subscriptions.totalRevenue) }}</h3>
+        <p>{{ 'ADMIN.DASHBOARD.STATS.SUBSCRIPTIONS_COLLECTED' | translate }}</p>
+        <span class="admin-stat-change">{{ 'ADMIN.DASHBOARD.STATS.THIS_MONTH' | translate:{ amount: formatCurrency(s.subscriptions.monthlyRevenue) } }}</span>
       </div>
-    </div>
+    </a>
 
-    <!-- Chiffres clés -->
-    <div class="admin-stats-grid" *ngIf="dashboardStats$ | async as stats">
-      <button type="button" class="admin-stat-card" (click)="onViewDetails('users')">
-        <div class="admin-stat-icon users" aria-hidden="true"><i class="fas fa-users"></i></div>
-        <div class="admin-stat-content">
-          <h3>{{ getTotalUsers(stats) | number }}</h3>
-          <p>{{ 'ADMIN.DASHBOARD.STATS.USERS' | translate }}</p>
-          <span class="admin-stat-change positive" *ngIf="getUserGrowthRate(stats) > 0">
-            {{ 'ADMIN.DASHBOARD.STATS.NEW_THIS_MONTH' | translate:{ count: getUserGrowthRate(stats) } }}
-          </span>
-        </div>
-      </button>
-
-      <button type="button" class="admin-stat-card" (click)="onViewDetails('payments')">
-        <div class="admin-stat-icon revenue" aria-hidden="true"><i class="fas fa-dollar-sign"></i></div>
-        <div class="admin-stat-content">
-          <h3>{{ formatCurrency(getTotalRevenue(stats)) }}</h3>
-          <p>{{ 'ADMIN.DASHBOARD.STATS.SUBSCRIPTIONS_COLLECTED' | translate }}</p>
-          <span class="admin-stat-change">{{ 'ADMIN.DASHBOARD.STATS.THIS_MONTH' | translate:{ amount: formatCurrency(getMonthlyRevenue(stats)) } }}</span>
-        </div>
-      </button>
-
-      <button type="button" class="admin-stat-card" (click)="onViewDetails('subscriptions')">
-        <div class="admin-stat-icon premium" aria-hidden="true"><i class="fas fa-crown"></i></div>
-        <div class="admin-stat-content">
-          <h3>{{ getPremiumUsers(stats) | number }}</h3>
-          <p>{{ 'ADMIN.DASHBOARD.STATS.PAYING_ACCOUNTS' | translate }}</p>
-          <span class="admin-stat-change warning" *ngIf="getUnpaidAmount(stats) > 0">
-            {{ 'ADMIN.DASHBOARD.STATS.UNPAID' | translate:{ amount: formatCurrency(getUnpaidAmount(stats)) } }}
-          </span>
-        </div>
-      </button>
-
-      <div class="admin-stat-card">
-        <div class="admin-stat-icon geography" aria-hidden="true"><i class="fas fa-globe-africa"></i></div>
-        <div class="admin-stat-content">
-          <h3>{{ getTotalCountries(stats) | number }}</h3>
-          <p>{{ 'ADMIN.DASHBOARD.STATS.COUNTRIES' | translate }}</p>
-          <span class="admin-stat-change">{{ 'ADMIN.DASHBOARD.STATS.CITIES' | translate:{ count: getTotalCities(stats) } }}</span>
-        </div>
+    <a class="admin-stat-card" [routerLink]="link('subscriptions')">
+      <div class="admin-stat-icon premium" aria-hidden="true"><i class="fas fa-crown"></i></div>
+      <div class="admin-stat-content">
+        <h3>{{ (s.subscriptions.premium || 0) | number }}</h3>
+        <p>{{ 'ADMIN.DASHBOARD.STATS.PAYING_ACCOUNTS' | translate }}</p>
+        <span class="admin-stat-change warning" *ngIf="s.subscriptions.unpaidAmount > 0">
+          {{ 'ADMIN.DASHBOARD.STATS.UNPAID' | translate:{ amount: formatCurrency(s.subscriptions.unpaidAmount) } }}
+        </span>
       </div>
-    </div>
+    </a>
 
-    <!-- Finance de la plateforme -->
-    <div class="admin-stats-grid" *ngIf="globalStats">
-      <button type="button" class="admin-stat-card admin-stat-card-highlight" (click)="onViewDetails('finance')">
-        <div class="admin-stat-icon wallet" aria-hidden="true"><i class="fas fa-wallet"></i></div>
-        <div class="admin-stat-content">
-          <h3>{{ formatCurrency(globalStats.summary.totalPlatformBalance) }}</h3>
-          <p>{{ 'ADMIN.DASHBOARD.STATS.AVAILABLE_BALANCE' | translate }}</p>
-          <span class="admin-stat-change">
-            <i class="fas fa-arrow-up" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.STATS.COLLECTED_THIS_MONTH' | translate:{ amount: formatCurrency(globalStats.platformWallet.monthlyDeposits) } }}
-          </span>
-        </div>
-      </button>
-      <button type="button" class="admin-stat-card" (click)="onViewDetails('finance')">
-        <div class="admin-stat-icon revenue" aria-hidden="true"><i class="fas fa-coins"></i></div>
-        <div class="admin-stat-content">
-          <h3>{{ formatCurrency(globalStats.platformWallet.grossRevenue) }}</h3>
-          <p>{{ 'ADMIN.DASHBOARD.STATS.GROSS_REVENUE' | translate }}</p>
-          <span class="admin-stat-change" *ngIf="globalStats.platformWallet.manualRevenue">
-            {{ 'ADMIN.DASHBOARD.STATS.MANUAL_REVENUE' | translate:{ amount: formatCurrency(globalStats.platformWallet.manualRevenue) } }}
-          </span>
-        </div>
-      </button>
-      <div class="admin-stat-card">
-        <div class="admin-stat-icon users" aria-hidden="true"><i class="fas fa-door-open"></i></div>
-        <div class="admin-stat-content">
-          <h3>{{ (globalStats.occupiedUnits?.occupiedUnits ?? 0) | number }}</h3>
-          <p>{{ 'ADMIN.DASHBOARD.STATS.OCCUPIED_UNITS' | translate }}</p>
-          <span class="admin-stat-change">{{ 'ADMIN.DASHBOARD.STATS.RECURRING' | translate:{ amount: formatCurrency(globalStats.summary.monthlyRecurring) } }}</span>
-        </div>
+    <a class="admin-stat-card" [routerLink]="link('geography')">
+      <div class="admin-stat-icon geography" aria-hidden="true"><i class="fas fa-globe-africa"></i></div>
+      <div class="admin-stat-content">
+        <h3>{{ (s.geography.countries || 0) | number }}</h3>
+        <p>{{ 'ADMIN.DASHBOARD.STATS.COUNTRIES' | translate }}</p>
+        <span class="admin-stat-change">{{ 'ADMIN.DASHBOARD.STATS.CITIES' | translate:{ count: s.geography.cities || 0 } }}</span>
+      </div>
+    </a>
+  </div>
+
+  <!-- Finance de la plateforme -->
+  <div class="admin-stats-grid" *ngIf="globalStats as g">
+    <a class="admin-stat-card admin-stat-card-highlight" [routerLink]="link('platform-finance')">
+      <div class="admin-stat-icon wallet" aria-hidden="true"><i class="fas fa-wallet"></i></div>
+      <div class="admin-stat-content">
+        <h3>{{ formatCurrency(g.summary.totalPlatformBalance) }}</h3>
+        <p>{{ 'ADMIN.DASHBOARD.STATS.AVAILABLE_BALANCE' | translate }}</p>
+        <span class="admin-stat-change">
+          {{ 'ADMIN.DASHBOARD.STATS.COLLECTED_THIS_MONTH' | translate:{ amount: formatCurrency(g.platformWallet.monthlyDeposits) } }}
+        </span>
+      </div>
+    </a>
+    <a class="admin-stat-card" [routerLink]="link('platform-finance')">
+      <div class="admin-stat-icon revenue" aria-hidden="true"><i class="fas fa-coins"></i></div>
+      <div class="admin-stat-content">
+        <h3>{{ formatCurrency(g.platformWallet.grossRevenue) }}</h3>
+        <p>{{ 'ADMIN.DASHBOARD.STATS.GROSS_REVENUE' | translate }}</p>
+        <span class="admin-stat-change" *ngIf="g.platformWallet.manualRevenue">
+          {{ 'ADMIN.DASHBOARD.STATS.MANUAL_REVENUE' | translate:{ amount: formatCurrency(g.platformWallet.manualRevenue) } }}
+        </span>
+      </div>
+    </a>
+    <div class="admin-stat-card">
+      <div class="admin-stat-icon users" aria-hidden="true"><i class="fas fa-door-open"></i></div>
+      <div class="admin-stat-content">
+        <h3>{{ (g.occupiedUnits?.occupiedUnits ?? 0) | number }}</h3>
+        <p>{{ 'ADMIN.DASHBOARD.STATS.OCCUPIED_UNITS' | translate }}</p>
+        <span class="admin-stat-change">{{ 'ADMIN.DASHBOARD.STATS.RECURRING' | translate:{ amount: formatCurrency(g.summary.monthlyRecurring) } }}</span>
       </div>
     </div>
+  </div>
 
-    <!-- Résumé financier -->
-    <div class="admin-bottom-section" *ngIf="financialData">
-      <div class="admin-bottom-grid">
+  <!-- Alertes -->
+  <section class="admin-health-card" *ngIf="alerts.length">
+    <div class="admin-card-header">
+      <h2><i class="fas fa-bell" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.ALERTS.TITLE' | translate }}</h2>
+    </div>
+    <div class="admin-health-content">
+      <div *ngFor="let alert of alerts; trackBy: trackByFn" class="admin-alert-item" [class]="'admin-alert-item alert-' + alert.type">
+        <i [class]="'fas ' + alert.icon" aria-hidden="true"></i>
+        <div class="admin-alert-body">
+          <strong>{{ alert.title }}</strong>
+          <span>{{ alert.message }}</span>
+        </div>
+        <a *ngIf="link(alert.page) as url" [routerLink]="url" class="adm-btn adm-btn--sm">{{ 'ADMIN.COMMON.VIEW' | translate }}</a>
+      </div>
+    </div>
+  </section>
 
-        <div class="admin-health-card">
-          <div class="admin-card-header">
-            <h3><i class="fas fa-chart-line admin-card-icon" aria-hidden="true"></i>{{ 'ADMIN.DASHBOARD.FINANCE.TITLE' | translate }}</h3>
-            <button class="admin-btn admin-btn-ghost admin-btn-sm" (click)="onViewDetails('finance')">{{ 'ADMIN.DASHBOARD.SEE_ALL' | translate }}</button>
+  <!-- Résumé financier -->
+  <div class="admin-bottom-grid" *ngIf="financialData as f">
+    <section class="admin-health-card">
+      <div class="admin-card-header">
+        <h2><i class="fas fa-chart-line" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.FINANCE.TITLE' | translate }}</h2>
+        <a *ngIf="link('platform-finance') as url" [routerLink]="url" class="adm-btn adm-btn--ghost adm-btn--sm">{{ 'ADMIN.DASHBOARD.SEE_ALL' | translate }}</a>
+      </div>
+      <div class="admin-health-content">
+        <div class="admin-service-item">
+          <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.STATS.SUBSCRIPTIONS_COLLECTED' | translate }}</span>
+          <span class="admin-service-status up">{{ formatCurrency(f.summary?.totalRevenue) }}</span>
+        </div>
+        <div class="admin-service-item">
+          <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.FINANCE.COLLECTED_THIS_MONTH' | translate }}</span>
+          <span class="admin-service-status up">{{ formatCurrency(f.summary?.monthlyRevenue) }}</span>
+        </div>
+        <div class="admin-service-item">
+          <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.FINANCE.UNPAID' | translate }}</span>
+          <span class="admin-service-status" [class.down]="(f.summary?.totalUnpaidAmount || 0) > 0">{{ formatCurrency(f.summary?.totalUnpaidAmount) }}</span>
+        </div>
+        <div class="admin-service-item">
+          <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.FINANCE.PAYING_SHARE' | translate }}</span>
+          <span class="admin-service-status">{{ (f.summary?.conversionRate || 0) | number:'1.1-1' }} %</span>
+        </div>
+        <div class="admin-service-item">
+          <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.FINANCE.CHURN' | translate }}</span>
+          <span class="admin-service-status" [class.degraded]="(f.summary?.churnRate || 0) > 5">{{ (f.summary?.churnRate || 0) | number:'1.1-1' }} %</span>
+        </div>
+        <div class="admin-service-item">
+          <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.FINANCE.ARPU' | translate }}</span>
+          <span class="admin-service-status">{{ formatCurrency(f.summary?.avgRevenuePerUser) }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-health-card">
+      <div class="admin-card-header">
+        <h2><i class="fas fa-chart-bar" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.FINANCE.MONTHLY_CHART' | translate }}</h2>
+      </div>
+      <div class="admin-health-content">
+        <div *ngIf="f.monthlyRevenue?.length; else noChart" class="dash-chart-bars">
+          <div *ngFor="let m of f.monthlyRevenue; trackBy: trackByFn" class="dash-bar-item">
+            <span class="sr-only">{{ getMonthLabel(m.month) }} : {{ formatCurrency(m.revenue) }}</span>
+            <div class="dash-bar-wrap" aria-hidden="true">
+              <div class="dash-bar" [style.height.%]="getBarHeight(m.revenue)" [title]="getMonthLabel(m.month) + ' : ' + formatCurrency(m.revenue)"></div>
+            </div>
+            <span class="dash-bar-label" aria-hidden="true">{{ getMonthLabel(m.month) }}</span>
           </div>
-          <div class="admin-health-content">
-            <div class="admin-health-services">
-              <div class="admin-service-item">
-                <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.STATS.SUBSCRIPTIONS_COLLECTED' | translate }}</span>
-                <span class="admin-service-status up">{{ formatCurrency(financialData.summary?.totalRevenue) }}</span>
-              </div>
-              <div class="admin-service-item">
-                <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.FINANCE.COLLECTED_THIS_MONTH' | translate }}</span>
-                <span class="admin-service-status up">{{ formatCurrency(financialData.summary?.monthlyRevenue) }}</span>
-              </div>
-              <div class="admin-service-item">
-                <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.FINANCE.UNPAID' | translate }}</span>
-                <span class="admin-service-status" [class.down]="financialData.summary?.totalUnpaidAmount > 0">
-                  {{ formatCurrency(financialData.summary?.totalUnpaidAmount) }}
-                </span>
-              </div>
-              <div class="admin-service-item">
-                <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.FINANCE.PAYING_SHARE' | translate }}</span>
-                <span class="admin-service-status">{{ financialData.summary?.conversionRate | number:'1.1-1' }} %</span>
-              </div>
-              <div class="admin-service-item">
-                <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.FINANCE.CHURN' | translate }}</span>
-                <span class="admin-service-status" [class.degraded]="financialData.summary?.churnRate > 5">
-                  {{ financialData.summary?.churnRate | number:'1.1-1' }} %
-                </span>
-              </div>
-              <div class="admin-service-item">
-                <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.FINANCE.ARPU' | translate }}</span>
-                <span class="admin-service-status">{{ formatCurrency(financialData.summary?.avgRevenuePerUser) }}</span>
-              </div>
+        </div>
+        <ng-template #noChart><p class="adm-page__empty">{{ 'ADMIN.COMMON.NO_DATA' | translate }}</p></ng-template>
+      </div>
+    </section>
+  </div>
+
+  <!-- Abonnements et activité -->
+  <div class="admin-bottom-grid" *ngIf="stats || activities">
+    <section class="admin-health-card" *ngIf="stats as s">
+      <div class="admin-card-header">
+        <h2><i class="fas fa-crown" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.SUBSCRIPTIONS.TITLE' | translate }}</h2>
+        <a *ngIf="link('subscriptions') as url" [routerLink]="url" class="adm-btn adm-btn--ghost adm-btn--sm">{{ 'ADMIN.DASHBOARD.SEE_ALL' | translate }}</a>
+      </div>
+      <div class="admin-health-content">
+        <div class="admin-service-item">
+          <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.SUBSCRIPTIONS.RUNNING' | translate }}</span>
+          <span class="admin-service-status up">{{ (s.subscriptions.total || 0) | number }}</span>
+        </div>
+        <div class="admin-service-item">
+          <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.STATS.PAYING_ACCOUNTS' | translate }}</span>
+          <span class="admin-service-status up">{{ (s.subscriptions.premium || 0) | number }}</span>
+        </div>
+        <div class="admin-service-item">
+          <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.SUBSCRIPTIONS.SUSPENDED' | translate }}</span>
+          <span class="admin-service-status" [class.down]="s.subscriptions.suspended > 0">{{ (s.subscriptions.suspended || 0) | number }}</span>
+        </div>
+        <div class="admin-service-item">
+          <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.FINANCE.UNPAID' | translate }}</span>
+          <span class="admin-service-status" [class.degraded]="s.subscriptions.unpaidAmount > 0">{{ formatCurrency(s.subscriptions.unpaidAmount) }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-health-card" *ngIf="activities as list">
+      <div class="admin-card-header">
+        <h2><i class="fas fa-history" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.ACTIVITY.TITLE' | translate }}</h2>
+        <a *ngIf="link('audit') as url" [routerLink]="url" class="adm-btn adm-btn--ghost adm-btn--sm">{{ 'ADMIN.DASHBOARD.SEE_ALL' | translate }}</a>
+      </div>
+      <div class="admin-health-content">
+        <div *ngFor="let activity of list; trackBy: trackByFn" class="admin-activity-item">
+          <div class="admin-activity-icon" [class.is-error]="activity.type === 'error'" aria-hidden="true">
+            <i class="fas" [class.fa-check]="activity.type !== 'error'" [class.fa-exclamation]="activity.type === 'error'"></i>
+          </div>
+          <div class="admin-activity-content">
+            <p class="admin-activity-description">
+              {{ activity.actionKey && activity.actionKey !== 'OTHER' ? ('ADMIN.AUDIT.ACTIONS.' + activity.actionKey | translate) : activity.title }}
+              <span *ngIf="activity.type === 'error'" class="adm-pill adm-pill--danger">{{ 'ADMIN.AUDIT.FAILED' | translate }}</span>
+            </p>
+            <div class="admin-activity-meta">
+              <span class="admin-activity-user">{{ activity.user || activity.userName || ('ADMIN.DASHBOARD.ACTIVITY.SYSTEM' | translate) }}</span>
+              <span>{{ activity.timestamp | date:'dd/MM/yyyy HH:mm' }}</span>
             </div>
           </div>
         </div>
+        <p *ngIf="!list.length" class="adm-page__empty">{{ 'ADMIN.DASHBOARD.ACTIVITY.EMPTY' | translate }}</p>
+      </div>
+    </section>
+  </div>
 
-        <div class="admin-health-card">
-          <div class="admin-card-header">
-            <h3><i class="fas fa-chart-bar admin-card-icon" aria-hidden="true"></i>{{ 'ADMIN.DASHBOARD.FINANCE.MONTHLY_CHART' | translate }}</h3>
-          </div>
-          <div class="admin-health-content" *ngIf="financialData.monthlyRevenue?.length > 0">
-            <div class="dash-chart-bars" role="img" [attr.aria-label]="'ADMIN.DASHBOARD.FINANCE.MONTHLY_CHART' | translate">
-              <div *ngFor="let m of financialData.monthlyRevenue; trackBy: trackByFn" class="dash-bar-item">
-                <div class="dash-bar-wrap">
-                  <div class="dash-bar"
-                       [style.height.%]="getBarHeight(m.revenue, financialData.monthlyRevenue)"
-                       [title]="getMonthLabel(m.month) + ' : ' + formatCurrency(m.revenue)">
-                  </div>
-                </div>
-                <span class="dash-bar-label">{{ getMonthLabel(m.month) }}</span>
-              </div>
-            </div>
-          </div>
-          <div class="admin-health-content" *ngIf="!financialData.monthlyRevenue?.length">
-            <p class="admin-empty-text">{{ 'ADMIN.COMMON.NO_DATA' | translate }}</p>
-          </div>
-        </div>
-
+  <!-- Santé du système -->
+  <section class="admin-health-card" *ngIf="health as h">
+    <div class="admin-card-header">
+      <h2><i class="fas fa-heartbeat" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.HEALTH.TITLE' | translate }}</h2>
+      <span [class]="healthClass(h.status)">{{ healthKey(h.status) | translate }}</span>
+    </div>
+    <div class="admin-health-content">
+      <div class="admin-service-item">
+        <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.HEALTH.DATABASE' | translate }}</span>
+        <span class="admin-service-status" [class.up]="h.database === 'up'" [class.down]="h.database !== 'up'">
+          {{ (h.database === 'up' ? 'ADMIN.DASHBOARD.HEALTH.REACHABLE' : 'ADMIN.DASHBOARD.HEALTH.UNREACHABLE') | translate }}<ng-container *ngIf="h.databaseLatencyMs != null"> · {{ h.databaseLatencyMs }} ms</ng-container>
+        </span>
+      </div>
+      <div class="admin-service-item">
+        <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.HEALTH.UPTIME' | translate }}</span>
+        <span class="admin-service-status">{{ formatUptime(h.uptime) }}</span>
+      </div>
+      <div class="admin-service-item">
+        <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.HEALTH.MEMORY' | translate }}</span>
+        <span class="admin-service-status">{{ formatMemory(h.memory) }}</span>
+      </div>
+      <div class="admin-service-item">
+        <span class="admin-service-name">Node.js</span>
+        <span class="admin-service-status">{{ h.nodeVersion || '—' }}</span>
       </div>
     </div>
+  </section>
 
-    <!-- Abonnements et activité -->
-    <div class="admin-bottom-section" *ngIf="dashboardStats$ | async as stats">
-      <div class="admin-bottom-grid">
-
-        <div class="admin-health-card">
-          <div class="admin-card-header">
-            <h3><i class="fas fa-crown admin-card-icon" aria-hidden="true"></i>{{ 'ADMIN.DASHBOARD.SUBSCRIPTIONS.TITLE' | translate }}</h3>
-            <button class="admin-btn admin-btn-ghost admin-btn-sm" (click)="onViewDetails('subscriptions')">{{ 'ADMIN.DASHBOARD.SEE_ALL' | translate }}</button>
-          </div>
-          <div class="admin-health-content">
-            <div class="admin-health-services">
-              <div class="admin-service-item">
-                <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.SUBSCRIPTIONS.RUNNING' | translate }}</span>
-                <span class="admin-service-status up">{{ (stats.subscriptions?.total || 0) | number }}</span>
-              </div>
-              <div class="admin-service-item">
-                <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.STATS.PAYING_ACCOUNTS' | translate }}</span>
-                <span class="admin-service-status up">{{ getPremiumUsers(stats) | number }}</span>
-              </div>
-              <div class="admin-service-item">
-                <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.SUBSCRIPTIONS.SUSPENDED' | translate }}</span>
-                <span class="admin-service-status" [class.down]="getSuspendedUsers(stats) > 0">{{ getSuspendedUsers(stats) | number }}</span>
-              </div>
-              <div class="admin-service-item">
-                <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.FINANCE.UNPAID' | translate }}</span>
-                <span class="admin-service-status" [class.degraded]="getUnpaidAmount(stats) > 0">{{ formatCurrency(getUnpaidAmount(stats)) }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="admin-activities-card">
-          <div class="admin-card-header">
-            <h3>{{ 'ADMIN.DASHBOARD.ACTIVITY.TITLE' | translate }}</h3>
-            <button class="admin-btn admin-btn-ghost admin-btn-sm" (click)="onViewDetails('activities')">{{ 'ADMIN.DASHBOARD.SEE_ALL' | translate }}</button>
-          </div>
-          <div class="admin-activities-content">
-            <ng-container *ngIf="recentActivities$ | async as activities">
-              <div *ngFor="let activity of activities; trackBy: trackByFn" class="admin-activity-item">
-                <div [class]="'admin-activity-icon ' + activity.type" aria-hidden="true">
-                  <i [class]="'fas ' + getActivityIcon(activity.type)"></i>
-                </div>
-                <div class="admin-activity-content">
-                  <p class="admin-activity-description">
-                    {{ activity.actionKey && activity.actionKey !== 'OTHER' ? ('ADMIN.AUDIT.ACTIONS.' + activity.actionKey | translate) : activity.title }}
-                    <span *ngIf="activity.type === 'error'" class="adm-pill adm-pill--danger">{{ 'ADMIN.AUDIT.FAILED' | translate }}</span>
-                  </p>
-                  <div class="admin-activity-meta">
-                    <span class="admin-activity-user">{{ activity.user || activity.userName || ('ADMIN.DASHBOARD.ACTIVITY.SYSTEM' | translate) }}</span>
-                    <span class="admin-activity-time">{{ activity.timestamp | date:'dd/MM/yyyy HH:mm' }}</span>
-                  </div>
-                </div>
-              </div>
-              <div *ngIf="activities.length === 0" class="admin-empty-state">
-                <i class="fas fa-history" aria-hidden="true"></i>
-                <p>{{ 'ADMIN.DASHBOARD.ACTIVITY.EMPTY' | translate }}</p>
-              </div>
-            </ng-container>
-          </div>
-        </div>
-
-      </div>
+  <!-- Actions rapides -->
+  <nav class="admin-quick-actions" *ngIf="quickLinks.length" [attr.aria-label]="'ADMIN.DASHBOARD.QUICK.TITLE' | translate">
+    <h2>{{ 'ADMIN.DASHBOARD.QUICK.TITLE' | translate }}</h2>
+    <div class="admin-actions-grid">
+      <a *ngFor="let q of quickLinks; trackBy: trackByFn" class="admin-action-btn" [routerLink]="link(q.page)">
+        <i [class]="'fas ' + q.icon" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.QUICK.' + q.label | translate }}
+      </a>
     </div>
-
-    <!-- Alertes -->
-    <div class="admin-bottom-section" *ngIf="alerts.length > 0">
-      <div class="admin-health-card">
-        <div class="admin-card-header">
-          <h3><i class="fas fa-bell admin-card-icon" aria-hidden="true"></i>{{ 'ADMIN.DASHBOARD.ALERTS.TITLE' | translate }}</h3>
-        </div>
-        <div class="admin-health-content">
-          <div *ngFor="let alert of alerts; trackBy: trackByFn" [class]="'admin-alert-item ' + getAlertClass(alert.type)">
-            <i [class]="'fas ' + getAlertIcon(alert.type)" aria-hidden="true"></i>
-            <div class="admin-alert-body">
-              <strong>{{ alert.title }}</strong>
-              <span>{{ alert.message }}</span>
-            </div>
-            <a *ngIf="alert.link" [routerLink]="alert.link" class="admin-btn admin-btn-ghost admin-btn-sm">{{ 'ADMIN.COMMON.VIEW' | translate }}</a>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Santé du système -->
-    <div class="admin-bottom-section" *ngIf="systemHealth$ | async as health">
-      <div class="admin-health-card">
-        <div class="admin-card-header">
-          <h3><i class="fas fa-heartbeat admin-card-icon" aria-hidden="true"></i>{{ 'ADMIN.DASHBOARD.HEALTH.TITLE' | translate }}</h3>
-          <span [class]="'admin-health-status ' + health.status">{{ healthLabel(health.status) }}</span>
-        </div>
-        <div class="admin-health-content">
-          <div class="admin-health-services">
-            <div class="admin-service-item">
-              <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.HEALTH.DATABASE' | translate }}</span>
-              <span class="admin-service-status" [class.up]="health.database === 'up'" [class.down]="health.database !== 'up'">
-                {{ (health.database === 'up' ? 'ADMIN.DASHBOARD.HEALTH.REACHABLE' : 'ADMIN.DASHBOARD.HEALTH.UNREACHABLE') | translate }}<ng-container *ngIf="health.databaseLatencyMs != null"> · {{ health.databaseLatencyMs }} ms</ng-container>
-              </span>
-            </div>
-            <div class="admin-service-item">
-              <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.HEALTH.UPTIME' | translate }}</span>
-              <span class="admin-service-status up">{{ formatUptime(health.uptime) }}</span>
-            </div>
-            <div class="admin-service-item">
-              <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.HEALTH.MEMORY' | translate }}</span>
-              <span class="admin-service-status">{{ formatMemory(health.memory) }}</span>
-            </div>
-            <div class="admin-service-item">
-              <span class="admin-service-name">Node.js</span>
-              <span class="admin-service-status">{{ health.nodeVersion || '—' }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Actions rapides -->
-    <div class="admin-quick-actions">
-      <h3>{{ 'ADMIN.DASHBOARD.QUICK.TITLE' | translate }}</h3>
-      <div class="admin-actions-grid">
-        <button class="admin-action-btn" (click)="onViewDetails('users')">
-          <i class="fas fa-users" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.QUICK.USERS' | translate }}
-        </button>
-        <button class="admin-action-btn" (click)="onViewDetails('subscriptions')">
-          <i class="fas fa-crown" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.QUICK.SUBSCRIPTIONS' | translate }}
-        </button>
-        <button class="admin-action-btn" (click)="onViewDetails('payments')">
-          <i class="fas fa-credit-card" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.QUICK.PAYMENTS' | translate }}
-        </button>
-        <button class="admin-action-btn" (click)="onViewDetails('agents')">
-          <i class="fas fa-user-tie" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.QUICK.AGENTS' | translate }}
-        </button>
-      </div>
-    </div>
-
-  </ng-container>
+  </nav>
 </div>

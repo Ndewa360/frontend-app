@@ -1,41 +1,32 @@
 <div class="admin-users-container">
-<ng-container *ngIf="{ loading: isLoading$ | async } as ctx">
+<ng-container *ngIf="{ loading: isLoading$ | async, error: error$ | async } as ctx">
   <!-- En-tête -->
-  <div class="admin-page-header">
-    <div class="admin-header-content">
-      <div class="admin-header-text">
-        <h1 class="admin-page-title">
-          <i class="fas fa-users admin-title-icon" aria-hidden="true"></i>
+  <header class="adm-page__header">
+      <div>
+        <h1>
+          <i class="fas fa-users" aria-hidden="true"></i>
           {{ 'ADMIN.USERS.TITLE' | translate }}
         </h1>
-        <p class="admin-page-subtitle">{{ 'ADMIN.USERS.SUBTITLE' | translate }}</p>
+        <p>{{ 'ADMIN.USERS.SUBTITLE' | translate }}</p>
       </div>
       <div class="admin-header-actions">
-        <button class="admin-btn admin-btn-secondary" (click)="onRefreshData()" [disabled]="ctx.loading">
+        <button type="button" class="adm-btn" (click)="onRefreshData()" [disabled]="ctx.loading">
           <i class="fas fa-sync-alt" [class.fa-spin]="ctx.loading" aria-hidden="true"></i><span>{{ 'ADMIN.COMMON.REFRESH' | translate }}</span>
         </button>
-        <button class="admin-btn admin-btn-outline" (click)="onExportUsers()" [disabled]="ctx.loading">
+        <button type="button" class="adm-btn" (click)="onExportUsers()" [disabled]="ctx.loading">
           <i class="fas fa-download" aria-hidden="true"></i><span>{{ 'ADMIN.COMMON.EXPORT_CSV' | translate }}</span>
         </button>
-        <button class="admin-btn admin-btn-outline" (click)="navigateToAgentValidation()" [disabled]="ctx.loading">
+        <button *ngIf="canSeeAgents" type="button" class="adm-btn" (click)="navigateToAgentValidation()">
           <i class="fas fa-user-tie" aria-hidden="true"></i><span>{{ 'ADMIN.USERS.VALIDATE_AGENTS' | translate }}</span>
         </button>
-        <button *ngIf="superAdmin" class="admin-btn admin-btn-primary" (click)="onCreateUser()" [disabled]="ctx.loading">
+        <button *ngIf="superAdmin" type="button" class="adm-btn adm-btn--primary" (click)="onCreateUser()" [disabled]="ctx.loading">
           <i class="fas fa-plus" aria-hidden="true"></i><span>{{ 'ADMIN.USERS.NEW_USER' | translate }}</span>
         </button>
       </div>
-    </div>
-  </div>
-
-  <div class="admin-loading-overlay" *ngIf="ctx.loading">
-    <div class="admin-loader">
-      <div class="admin-spinner"></div>
-      <p>{{ 'ADMIN.COMMON.LOADING' | translate }}</p>
-    </div>
-  </div>
+  </header>
 
   <!-- Chiffres -->
-  <div class="admin-stats-grid" *ngIf="!ctx.loading && (stats$ | async) as stats">
+  <div class="admin-stats-grid" *ngIf="stats$ | async as stats">
     <div class="admin-stat-card admin-stat-primary">
       <div class="admin-stat-icon" aria-hidden="true"><i class="fas fa-users"></i></div>
       <div class="admin-stat-content">
@@ -72,43 +63,48 @@
   </div>
 
   <!-- Filtres -->
-  <div class="admin-content-section" *ngIf="!ctx.loading">
+  <div class="admin-content-section">
     <div class="admin-filters-container">
       <div class="admin-search-section">
         <div class="admin-search-input-group">
           <i class="fas fa-search admin-search-icon" aria-hidden="true"></i>
           <input type="text" class="admin-search-input" [placeholder]="'ADMIN.USERS.SEARCH_PLACEHOLDER' | translate"
                  [attr.aria-label]="'ADMIN.USERS.SEARCH_PLACEHOLDER' | translate"
-                 [(ngModel)]="searchTerm" (input)="onSearch($event)" [disabled]="ctx.loading">
+                 [(ngModel)]="searchTerm" (ngModelChange)="onSearch()">
         </div>
       </div>
       <div class="admin-filters-section">
         <div class="admin-filter-group">
           <label class="admin-filter-label" for="filter-status">{{ 'ADMIN.COMMON.STATUS' | translate }}</label>
-          <select id="filter-status" class="admin-filter-select" [(ngModel)]="selectedStatus" (change)="applyFilters()" [disabled]="ctx.loading">
+          <select id="filter-status" class="admin-filter-select" [(ngModel)]="selectedStatus" (change)="applyFilters()">
             <option value="">{{ 'ADMIN.USERS.FILTERS.ALL_STATUSES' | translate }}</option>
             <option value="active">{{ 'ADMIN.USERS.STATUS.active' | translate }}</option>
             <option value="inactive">{{ 'ADMIN.USERS.STATUS.inactive' | translate }}</option>
             <option value="suspended">{{ 'ADMIN.USERS.STATUS.suspended' | translate }}</option>
-            <option value="banned">{{ 'ADMIN.USERS.STATUS.banned' | translate }}</option>
           </select>
         </div>
-        <div class="admin-filter-group">
+        <div class="admin-filter-group" *ngIf="canSeeRoles">
           <label class="admin-filter-label" for="filter-role">{{ 'ADMIN.USERS.ROLE' | translate }}</label>
-          <select id="filter-role" class="admin-filter-select" [(ngModel)]="selectedRole" (change)="applyFilters()" [disabled]="ctx.loading">
+          <select id="filter-role" class="admin-filter-select" [(ngModel)]="selectedRole" (change)="applyFilters()">
             <option value="">{{ 'ADMIN.USERS.FILTERS.ALL_ROLES' | translate }}</option>
             <option *ngFor="let role of availableRoles; trackBy: trackByFn" [value]="role.id">{{ role.name }}</option>
           </select>
         </div>
         <div class="admin-filter-group">
           <label class="admin-filter-label" for="filter-verification">{{ 'ADMIN.USERS.FILTERS.VERIFICATION' | translate }}</label>
-          <select id="filter-verification" class="admin-filter-select" [(ngModel)]="selectedVerification" (change)="applyFilters()" [disabled]="ctx.loading">
+          <select id="filter-verification" class="admin-filter-select" [(ngModel)]="selectedVerification" (change)="applyFilters()">
             <option value="">{{ 'ADMIN.COMMON.ALL' | translate }}</option>
             <option value="verified">{{ 'ADMIN.USERS.FILTERS.VERIFIED' | translate }}</option>
             <option value="unverified">{{ 'ADMIN.USERS.FILTERS.UNVERIFIED' | translate }}</option>
           </select>
         </div>
-        <button class="admin-btn admin-btn-outline admin-btn-sm" (click)="onClearFilters()" [disabled]="ctx.loading">
+        <div class="admin-filter-group">
+          <label class="admin-filter-label" for="filter-sort">{{ 'ADMIN.USERS.SORT.LABEL' | translate }}</label>
+          <select id="filter-sort" class="admin-filter-select" [(ngModel)]="selectedSort" (change)="applyFilters()">
+            <option *ngFor="let sort of sorts" [value]="sort">{{ 'ADMIN.USERS.SORT.' + sort.replace(':', '_') | translate }}</option>
+          </select>
+        </div>
+        <button class="admin-btn admin-btn-outline admin-btn-sm" (click)="onClearFilters()" [disabled]="!hasFilters">
           <i class="fas fa-times" aria-hidden="true"></i> {{ 'ADMIN.USERS.FILTERS.CLEAR' | translate }}
         </button>
       </div>
@@ -116,12 +112,15 @@
   </div>
 
   <!-- Liste -->
-  <div class="admin-content-section" *ngIf="!ctx.loading">
+  <div class="admin-content-section">
     <div class="admin-table-container">
       <div class="admin-table-header">
         <h3 class="admin-table-title"><i class="fas fa-list" aria-hidden="true"></i> {{ 'ADMIN.USERS.LIST_TITLE' | translate }}</h3>
         <div class="admin-table-actions">
-          <button class="admin-btn admin-btn-outline admin-btn-sm" (click)="onToggleView()" [disabled]="ctx.loading">
+          <label class="admin-select-all" *ngIf="canEdit && (users$ | async)?.length">
+            <input type="checkbox" [checked]="isAllSelected" (change)="onSelectAll($event)"> {{ 'ADMIN.USERS.SELECT_PAGE' | translate }}
+          </label>
+          <button class="admin-btn admin-btn-outline admin-btn-sm" (click)="onToggleView()">
             <i [class]="viewMode === 'list' ? 'fas fa-th' : 'fas fa-list'" aria-hidden="true"></i>
             <span>{{ (viewMode === 'list' ? 'ADMIN.USERS.VIEW_GRID' : 'ADMIN.USERS.VIEW_LIST') | translate }}</span>
           </button>
@@ -147,13 +146,23 @@
         </div>
       </div>
 
-      <div class="admin-users-content" *ngIf="(users$ | async) as users">
+      <div class="admin-empty-state" *ngIf="ctx.error && !ctx.loading; else usersBlock">
+        <i class="fas fa-exclamation-triangle admin-empty-icon" aria-hidden="true"></i>
+        <h3>{{ 'ADMIN.USERS.LOAD_ERROR' | translate }}</h3>
+        <button class="admin-btn admin-btn-primary" (click)="onRefreshData()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
+      </div>
+      <ng-template #usersBlock>
+      <div class="admin-users-content" *ngIf="(users$ | async) as users" [class.is-refreshing]="ctx.loading && users.length" [attr.aria-busy]="ctx.loading">
+        <div class="admin-loader" *ngIf="ctx.loading && !users.length">
+          <div class="admin-spinner"></div>
+          <p>{{ 'ADMIN.COMMON.LOADING' | translate }}</p>
+        </div>
         <ng-container *ngIf="users.length; else noUsers">
           <!-- Vue liste -->
           <div class="admin-users-list" *ngIf="viewMode === 'list'">
             <div class="admin-user-item" *ngFor="let user of users; trackBy: trackByFn" [class.selected]="isUserSelected(user._id)">
               <div class="admin-user-checkbox">
-                <input type="checkbox" [checked]="isUserSelected(user._id)" (change)="onUserSelect(user._id, $event)"
+                <input *ngIf="canEdit" type="checkbox" [checked]="isUserSelected(user._id)" (change)="onUserSelect(user._id, $event)"
                        [attr.aria-label]="'ADMIN.USERS.SELECT_USER' | translate:{ name: user.name }">
               </div>
               <div class="admin-user-avatar">
@@ -188,19 +197,19 @@
                         [title]="'ADMIN.USERS.ACTIONS.DETAILS' | translate" [attr.aria-label]="'ADMIN.USERS.ACTIONS.DETAILS' | translate">
                   <i class="fas fa-eye" aria-hidden="true"></i>
                 </button>
-                <button class="admin-btn admin-btn-outline admin-btn-sm" (click)="onEditUser(user)"
+                <button *ngIf="canEdit" class="admin-btn admin-btn-outline admin-btn-sm" (click)="onEditUser(user)"
                         [title]="'ADMIN.COMMON.EDIT' | translate" [attr.aria-label]="'ADMIN.COMMON.EDIT' | translate">
                   <i class="fas fa-edit" aria-hidden="true"></i>
                 </button>
-                <button *ngIf="superAdmin" class="admin-btn admin-btn-outline admin-btn-sm" (click)="onOpenAssignRole(user)"
+                <button *ngIf="superAdmin && user._id !== ownId" class="admin-btn admin-btn-outline admin-btn-sm" (click)="onOpenAssignRole(user)"
                         [title]="'ADMIN.USERS.ACTIONS.ROLES' | translate" [attr.aria-label]="'ADMIN.USERS.ACTIONS.ROLES' | translate">
                   <i class="fas fa-user-tag" aria-hidden="true"></i>
                 </button>
-                <button class="admin-btn admin-btn-outline admin-btn-sm" (click)="onResetPassword(user)"
+                <button *ngIf="canEdit" class="admin-btn admin-btn-outline admin-btn-sm" (click)="onResetPassword(user)"
                         [title]="'ADMIN.USERS.ACTIONS.RESET_PASSWORD' | translate" [attr.aria-label]="'ADMIN.USERS.ACTIONS.RESET_PASSWORD' | translate">
                   <i class="fas fa-key" aria-hidden="true"></i>
                 </button>
-                <button *ngIf="superAdmin" class="admin-btn admin-btn-outline admin-btn-sm admin-btn-danger" (click)="onDeleteUser(user)"
+                <button *ngIf="superAdmin && user._id !== ownId" class="admin-btn admin-btn-outline admin-btn-sm admin-btn-danger" (click)="onDeleteUser(user)"
                         [title]="'ADMIN.COMMON.DELETE' | translate" [attr.aria-label]="'ADMIN.COMMON.DELETE' | translate">
                   <i class="fas fa-trash" aria-hidden="true"></i>
                 </button>
@@ -213,7 +222,7 @@
             <div class="admin-user-card" *ngFor="let user of users; trackBy: trackByFn" [class.selected]="isUserSelected(user._id)">
               <div class="admin-user-card-header">
                 <div class="admin-user-card-checkbox">
-                  <input type="checkbox" [checked]="isUserSelected(user._id)" (change)="onUserSelect(user._id, $event)"
+                  <input *ngIf="canEdit" type="checkbox" [checked]="isUserSelected(user._id)" (change)="onUserSelect(user._id, $event)"
                          [attr.aria-label]="'ADMIN.USERS.SELECT_USER' | translate:{ name: user.name }">
                 </div>
                 <div class="admin-user-card-actions">
@@ -221,15 +230,19 @@
                           [title]="'ADMIN.USERS.ACTIONS.DETAILS' | translate" [attr.aria-label]="'ADMIN.USERS.ACTIONS.DETAILS' | translate">
                     <i class="fas fa-eye" aria-hidden="true"></i>
                   </button>
-                  <button class="admin-btn admin-btn-outline admin-btn-sm" (click)="onEditUser(user)"
+                  <button *ngIf="canEdit" class="admin-btn admin-btn-outline admin-btn-sm" (click)="onEditUser(user)"
                           [title]="'ADMIN.COMMON.EDIT' | translate" [attr.aria-label]="'ADMIN.COMMON.EDIT' | translate">
                     <i class="fas fa-edit" aria-hidden="true"></i>
                   </button>
-                  <button *ngIf="superAdmin" class="admin-btn admin-btn-outline admin-btn-sm" (click)="onOpenAssignRole(user)"
+                  <button *ngIf="superAdmin && user._id !== ownId" class="admin-btn admin-btn-outline admin-btn-sm" (click)="onOpenAssignRole(user)"
                           [title]="'ADMIN.USERS.ACTIONS.ROLES' | translate" [attr.aria-label]="'ADMIN.USERS.ACTIONS.ROLES' | translate">
                     <i class="fas fa-user-tag" aria-hidden="true"></i>
                   </button>
-                  <button *ngIf="superAdmin" class="admin-btn admin-btn-outline admin-btn-sm admin-btn-danger" (click)="onDeleteUser(user)"
+                  <button *ngIf="canEdit" class="admin-btn admin-btn-outline admin-btn-sm" (click)="onResetPassword(user)"
+                          [title]="'ADMIN.USERS.ACTIONS.RESET_PASSWORD' | translate" [attr.aria-label]="'ADMIN.USERS.ACTIONS.RESET_PASSWORD' | translate">
+                    <i class="fas fa-key" aria-hidden="true"></i>
+                  </button>
+                  <button *ngIf="superAdmin && user._id !== ownId" class="admin-btn admin-btn-outline admin-btn-sm admin-btn-danger" (click)="onDeleteUser(user)"
                           [title]="'ADMIN.COMMON.DELETE' | translate" [attr.aria-label]="'ADMIN.COMMON.DELETE' | translate">
                     <i class="fas fa-trash" aria-hidden="true"></i>
                   </button>
@@ -271,8 +284,10 @@
         </ng-container>
       </div>
 
+      </ng-template>
+
       <ng-template #noUsers>
-        <div class="admin-empty-state">
+        <div class="admin-empty-state" *ngIf="!ctx.loading">
           <i class="fas fa-users admin-empty-icon" aria-hidden="true"></i>
           <h3>{{ 'ADMIN.USERS.EMPTY_TITLE' | translate }}</h3>
           <p>{{ 'ADMIN.USERS.EMPTY_TEXT' | translate }}</p>
@@ -324,7 +339,7 @@
               class="assign-role-item" [class.selected]="isRoleSelected(role.id)" [attr.aria-pressed]="isRoleSelected(role.id)"
               (click)="onRoleToggle(role.id)">
         <span class="assign-role-check"><i class="fas fa-check" *ngIf="isRoleSelected(role.id)" aria-hidden="true"></i></span>
-        <span class="assign-role-name">{{ role.name }}</span>
+        <span class="assign-role-name">{{ role.name }}<small *ngIf="role.isDisabled"> · {{ 'ADMIN.USERS.ROLE_DISABLED' | translate }}</small></span>
       </button>
       <p *ngIf="availableRoles.length === 0">{{ 'ADMIN.USERS.NO_ROLES' | translate }}</p>
     </div>
@@ -350,6 +365,20 @@
   (confirm)="confirmDeleteUser()">
 </app-confirm-delete>
 
+<!-- Action groupée : confirmation -->
+<div class="adm-confirm-overlay" *ngIf="pendingBulk" (click)="pendingBulk = null">
+  <div class="adm-confirm" role="dialog" aria-modal="true" aria-labelledby="bulk-title" (click)="$event.stopPropagation()">
+    <h3 id="bulk-title">{{ 'ADMIN.USERS.BULK.' + pendingBulk + '_TITLE' | translate:{ count: selectedUsers.length } }}</h3>
+    <p>{{ 'ADMIN.USERS.BULK.' + pendingBulk + '_TEXT' | translate }}</p>
+    <div class="adm-confirm-actions">
+      <button type="button" class="adm-btn" (click)="pendingBulk = null">{{ 'ADMIN.COMMON.CANCEL' | translate }}</button>
+      <button type="button" class="adm-btn" [class.adm-btn--primary]="pendingBulk !== 'delete'" [class.adm-btn--danger]="pendingBulk === 'delete'" (click)="confirmBulk()">
+        {{ 'ADMIN.COMMON.CONFIRM' | translate }}
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- Réinitialisation du mot de passe -->
 <div class="adm-confirm-overlay" *ngIf="showResetPwdModal" (click)="cancelResetPassword()">
   <div class="adm-confirm" role="dialog" aria-modal="true" aria-labelledby="reset-pwd-title" (click)="$event.stopPropagation()">
@@ -371,25 +400,31 @@
     <form [formGroup]="userForm" (ngSubmit)="onSubmitUser()" class="adm-user-form__grid">
       <div class="adm-user-form__full">
         <label for="user-name">{{ 'ADMIN.USERS.FORM.NAME' | translate }} *</label>
-        <input id="user-name" type="text" formControlName="name" [attr.readonly]="showEditModal ? true : null">
+        <input id="user-name" type="text" formControlName="name">
         <small class="adm-user-form__error" *ngIf="userForm.get('name')?.invalid && userForm.get('name')?.touched">{{ 'ADMIN.USERS.FORM.NAME_ERROR' | translate }}</small>
       </div>
       <div>
         <label for="user-email">{{ 'ADMIN.COMMON.EMAIL' | translate }}</label>
-        <input id="user-email" type="email" formControlName="email" placeholder="email@exemple.com" [attr.readonly]="showEditModal ? true : null">
+        <input id="user-email" type="email" formControlName="email" placeholder="email@exemple.com" [attr.readonly]="showEditModal && !superAdmin ? true : null">
+        <small class="adm-muted" *ngIf="showEditModal">{{ (superAdmin ? 'ADMIN.USERS.FORM.LOGIN_CHANGE' : 'ADMIN.USERS.FORM.LOGIN_LOCKED') | translate }}</small>
         <small class="adm-muted" *ngIf="showCreateModal">{{ 'ADMIN.USERS.FORM.EMAIL_OPTIONAL' | translate }}</small>
         <small class="adm-user-form__error" *ngIf="userForm.get('email')?.invalid && userForm.get('email')?.touched">{{ 'ADMIN.USERS.FORM.EMAIL_ERROR' | translate }}</small>
       </div>
       <div>
         <label for="user-phone">{{ 'ADMIN.COMMON.PHONE' | translate }}</label>
-        <input id="user-phone" type="tel" formControlName="phoneNumber" placeholder="+237 6XX XXX XXX">
+        <input id="user-phone" type="tel" formControlName="phoneNumber" placeholder="+237 6XX XXX XXX" [attr.readonly]="phoneLocked ? true : null">
         <small class="adm-user-form__error" *ngIf="userForm.hasError('contactRequired') && userForm.touched">{{ 'ADMIN.USERS.FORM.CONTACT_REQUIRED' | translate }}</small>
       </div>
-      <div>
-        <label for="user-password">{{ (showCreateModal ? 'ADMIN.USERS.FORM.PASSWORD' : 'ADMIN.USERS.FORM.NEW_PASSWORD') | translate }}</label>
+      <label class="adm-user-form__full adm-user-form__check" *ngIf="showCreateModal && userForm.get('email')?.value">
+        <input type="checkbox" formControlName="sendWelcomeEmail">
+        <span>{{ 'ADMIN.USERS.FORM.WELCOME' | translate }}</span>
+      </label>
+      <div *ngIf="showCreateModal">
+        <label for="user-password">{{ 'ADMIN.USERS.FORM.PASSWORD' | translate }}</label>
         <input id="user-password" type="password" formControlName="password" autocomplete="new-password"
-               [placeholder]="(showCreateModal ? 'ADMIN.USERS.FORM.PASSWORD_HINT' : 'ADMIN.USERS.FORM.NEW_PASSWORD_HINT') | translate">
-        <small class="adm-user-form__error" *ngIf="userForm.get('password')?.invalid && userForm.get('password')?.touched">{{ 'ADMIN.USERS.FORM.PASSWORD_ERROR' | translate }}</small>
+               [placeholder]="'ADMIN.USERS.FORM.PASSWORD_HINT' | translate">
+        <small class="adm-muted" *ngIf="userForm.get('email')?.value && userForm.get('sendWelcomeEmail')?.value">{{ 'ADMIN.USERS.FORM.PASSWORD_OPTIONAL' | translate }}</small>
+        <small class="adm-user-form__error" *ngIf="userForm.touched && (userForm.get('password')?.invalid || userForm.hasError('passwordRequired'))">{{ 'ADMIN.USERS.FORM.PASSWORD_ERROR' | translate }}</small>
       </div>
       <div>
         <label for="user-status">{{ 'ADMIN.COMMON.STATUS' | translate }}</label>
@@ -406,8 +441,8 @@
     </form>
     <div class="adm-confirm-actions">
       <button type="button" class="adm-btn" (click)="onCloseModal()">{{ 'ADMIN.COMMON.CANCEL' | translate }}</button>
-      <button type="button" class="adm-btn adm-btn--primary" [disabled]="userForm.invalid" (click)="onSubmitUser()">
-        <i class="fas fa-save" aria-hidden="true"></i>
+      <button type="button" class="adm-btn adm-btn--primary" [disabled]="isSaving" (click)="onSubmitUser()">
+        <i class="fas" [class.fa-save]="!isSaving" [class.fa-spinner]="isSaving" [class.fa-spin]="isSaving" aria-hidden="true"></i>
         {{ (showCreateModal ? 'ADMIN.USERS.FORM.CREATE' : 'ADMIN.COMMON.SAVE') | translate }}
       </button>
     </div>

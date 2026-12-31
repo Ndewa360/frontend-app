@@ -33,7 +33,9 @@ import { downloadCsv } from '../../utils/csv-download';
     },
     loading: false,
     error: null,
-    lastUpdated: null
+    lastUpdated: null,
+    lastEmailSent: null,
+    lastBulkResult: null
   }
 })
 @Injectable()
@@ -78,19 +80,28 @@ export class AdminUsersState {
   }
 
   @Selector()
+  static selectLastEmailSent(state: AdminUsersStateModel): boolean | null {
+    return state.lastEmailSent;
+  }
+
+  @Selector()
+  static selectLastBulkResult(state: AdminUsersStateModel) {
+    return state.lastBulkResult;
+  }
+
+  @Selector()
   static selectLastUpdated(state: AdminUsersStateModel): Date | null {
     return state.lastUpdated;
   }
 
   // Actions
 
-  @Action(AdminUsersAction.LoadUsers)
-  loadUsers(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.LoadUsers) {
+  // Une nouvelle recherche annule la précédente : une réponse lente ne remplace pas la plus récente.
+  @Action(AdminUsersAction.LoadUsers, { cancelUncompleted: true })
+  loadUsers(ctx: StateContext<AdminUsersStateModel>) {
     ctx.patchState({ loading: true, error: null });
 
-    const filters = action.filters || ctx.getState().filters;
-
-    return this.adminUsersService.getUsers(filters).pipe(
+    return this.adminUsersService.getUsers(ctx.getState().filters).pipe(
       tap(response => {
         ctx.dispatch(new AdminUsersAction.LoadUsersSuccess(
           response.data,
@@ -131,8 +142,6 @@ export class AdminUsersState {
 
   @Action(AdminUsersAction.LoadUserStats)
   loadUserStats(ctx: StateContext<AdminUsersStateModel>) {
-    ctx.patchState({ loading: true, error: null });
-
     return this.adminUsersService.getUsersStats().pipe(
       tap(stats => {
         ctx.dispatch(new AdminUsersAction.LoadUserStatsSuccess(stats));
@@ -147,18 +156,14 @@ export class AdminUsersState {
   @Action(AdminUsersAction.LoadUserStatsSuccess)
   loadUserStatsSuccess(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.LoadUserStatsSuccess) {
     ctx.patchState({
-      stats: action.stats,
-      loading: false,
-      error: null
+      stats: action.stats
     });
   }
 
   @Action(AdminUsersAction.LoadUserStatsFailure)
-  loadUserStatsFailure(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.LoadUserStatsFailure) {
-    ctx.patchState({
-      loading: false,
-      error: action.error
-    });
+  loadUserStatsFailure(ctx: StateContext<AdminUsersStateModel>) {
+    // Les chiffres du haut de page ne bloquent pas la liste.
+    ctx.patchState({ stats: null });
   }
 
   @Action(AdminUsersAction.LoadUser)
@@ -193,127 +198,41 @@ export class AdminUsersState {
     });
   }
 
+  // Les erreurs de ces actions s'affichent dans la page ; la liste reste en place.
+
   @Action(AdminUsersAction.CreateUser)
   createUser(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.CreateUser) {
-    ctx.patchState({ loading: true, error: null });
-
     return this.adminUsersService.createUser(action.userData).pipe(
-      tap(user => {
-        ctx.dispatch(new AdminUsersAction.CreateUserSuccess(user));
-      }),
-      catchError(error => {
-        ctx.dispatch(new AdminUsersAction.CreateUserFailure(error));
-        return throwError(error);
+      tap(({ emailSent }) => {
+        ctx.patchState({ lastEmailSent: emailSent });
+        ctx.dispatch(new AdminUsersAction.RefreshData());
       })
     );
-  }
-
-  @Action(AdminUsersAction.CreateUserSuccess)
-  createUserSuccess(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.CreateUserSuccess) {
-    const state = ctx.getState();
-    ctx.patchState({
-      users: [action.user, ...state.users],
-      loading: false,
-      error: null,
-      lastUpdated: new Date()
-    });
-  }
-
-  @Action(AdminUsersAction.CreateUserFailure)
-  createUserFailure(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.CreateUserFailure) {
-    ctx.patchState({
-      loading: false,
-      error: action.error
-    });
   }
 
   @Action(AdminUsersAction.UpdateUser)
   updateUser(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.UpdateUser) {
-    ctx.patchState({ loading: true, error: null });
-
     return this.adminUsersService.updateUser(action.userId, action.userData).pipe(
-      tap(user => {
-        ctx.dispatch(new AdminUsersAction.UpdateUserSuccess(user));
-      }),
-      catchError(error => {
-        ctx.dispatch(new AdminUsersAction.UpdateUserFailure(error));
-        return throwError(error);
+      tap((user) => {
+        ctx.patchState({ users: ctx.getState().users.map((u) => (u._id === user._id ? { ...u, ...user } : u)) });
+        ctx.dispatch(new AdminUsersAction.LoadUserStats());
       })
     );
-  }
-
-  @Action(AdminUsersAction.UpdateUserSuccess)
-  updateUserSuccess(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.UpdateUserSuccess) {
-    const state = ctx.getState();
-    const updatedUsers = state.users.map(user =>
-      user._id === action.user._id ? action.user : user
-    );
-
-    ctx.patchState({
-      users: updatedUsers,
-      selectedUser: state.selectedUser?._id === action.user._id ? action.user : state.selectedUser,
-      loading: false,
-      error: null,
-      lastUpdated: new Date()
-    });
-  }
-
-  @Action(AdminUsersAction.UpdateUserFailure)
-  updateUserFailure(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.UpdateUserFailure) {
-    ctx.patchState({
-      loading: false,
-      error: action.error
-    });
   }
 
   @Action(AdminUsersAction.DeleteUser)
   deleteUser(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.DeleteUser) {
-    ctx.patchState({ loading: true, error: null });
-
     return this.adminUsersService.deleteUser(action.userId).pipe(
-      tap(() => {
-        ctx.dispatch(new AdminUsersAction.DeleteUserSuccess(action.userId));
-      }),
-      catchError(error => {
-        ctx.dispatch(new AdminUsersAction.DeleteUserFailure(error));
-        return throwError(error);
-      })
+      tap(() => ctx.dispatch(new AdminUsersAction.RefreshData()))
     );
-  }
-
-  @Action(AdminUsersAction.DeleteUserSuccess)
-  deleteUserSuccess(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.DeleteUserSuccess) {
-    const state = ctx.getState();
-    const filteredUsers = state.users.filter(user => user._id !== action.userId);
-
-    ctx.patchState({
-      users: filteredUsers,
-      selectedUser: state.selectedUser?._id === action.userId ? null : state.selectedUser,
-      loading: false,
-      error: null,
-      lastUpdated: new Date()
-    });
-  }
-
-  @Action(AdminUsersAction.DeleteUserFailure)
-  deleteUserFailure(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.DeleteUserFailure) {
-    ctx.patchState({
-      loading: false,
-      error: action.error
-    });
   }
 
   @Action(AdminUsersAction.BulkAction)
   bulkAction(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.BulkAction) {
-    ctx.patchState({ loading: true });
     return this.adminUsersService.bulkAction({ userIds: action.userIds, action: action.action as any, data: action.data }).pipe(
-      tap(result => {
-        ctx.patchState({ loading: false });
+      tap((result) => {
+        ctx.patchState({ lastBulkResult: result });
         ctx.dispatch(new AdminUsersAction.RefreshData());
-      }),
-      catchError(error => {
-        ctx.patchState({ loading: false, error: error.message });
-        return throwError(error);
       })
     );
   }
@@ -321,31 +240,8 @@ export class AdminUsersState {
   @Action(AdminUsersAction.AssignRole)
   assignRole(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.AssignRole) {
     return this.adminUsersService.assignRoles(action.userId, action.roleIds).pipe(
-      tap(user => {
-        ctx.dispatch(new AdminUsersAction.AssignRoleSuccess(action.userId, (user as any).roles || []));
-        ctx.dispatch(new AdminUsersAction.RefreshData());
-      }),
-      catchError(error => {
-        ctx.dispatch(new AdminUsersAction.AssignRoleFailure(error));
-        return throwError(error);
-      })
+      tap((user) => ctx.patchState({ users: ctx.getState().users.map((u) => (u._id === user._id ? { ...u, roles: user.roles } : u)) }))
     );
-  }
-
-  @Action(AdminUsersAction.AssignRoleSuccess)
-  assignRoleSuccess(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.AssignRoleSuccess) {
-    const state = ctx.getState();
-    ctx.patchState({
-      users: state.users.map(u =>
-        u._id === action.userId ? { ...u, roles: action.roles } : u
-      ),
-      loading: false
-    });
-  }
-
-  @Action(AdminUsersAction.AssignRoleFailure)
-  assignRoleFailure(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.AssignRoleFailure) {
-    ctx.patchState({ loading: false, error: action.error });
   }
 
   @Action(AdminUsersAction.SetFilters)
@@ -373,9 +269,8 @@ export class AdminUsersState {
 
   @Action(AdminUsersAction.RefreshData)
   refreshData(ctx: StateContext<AdminUsersStateModel>) {
-    const state = ctx.getState();
-    ctx.dispatch([
-      new AdminUsersAction.LoadUsers(state.filters),
+    return ctx.dispatch([
+      new AdminUsersAction.LoadUsers(),
       new AdminUsersAction.LoadUserStats()
     ]);
   }
@@ -390,8 +285,8 @@ export class AdminUsersState {
 
   @Action(AdminUsersAction.ResetPassword)
   resetPassword(ctx: StateContext<AdminUsersStateModel>, action: AdminUsersAction.ResetPassword) {
-    return this.adminUsersService.resetPassword(action.userId, true).pipe(
-      catchError(error => throwError(error))
+    return this.adminUsersService.resetPassword(action.userId).pipe(
+      tap((result) => ctx.patchState({ lastEmailSent: result.emailSent }))
     );
   }
 }

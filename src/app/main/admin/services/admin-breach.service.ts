@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
+import { silentHttp } from '../../../shared/http/http-error-context';
 
 export interface BreachIncident {
   _id: string;
@@ -42,21 +43,15 @@ export class AdminBreachService {
 
   constructor(private http: HttpClient) {}
 
-  getAll(status?: string): Observable<BreachIncident[]> {
-    let params = new HttpParams();
-    if (status) params = params.set('status', status);
-    return this.http.get<any>(this.base, { params }).pipe(map(r => r.data));
-  }
-
-  getOne(id: string): Observable<BreachIncident> {
-    return this.http.get<any>(`${this.base}/${id}`).pipe(map(r => r.data));
+  getAll(): Observable<BreachIncident[]> {
+    return this.http.get<any>(this.base, { context: silentHttp() }).pipe(map(r => r.data));
   }
 
   declare(dto: CreateBreachDto): Observable<BreachIncident> {
-    return this.http.post<any>(this.base, dto).pipe(map(r => r.data));
+    return this.http.post<any>(this.base, dto, { context: silentHttp() }).pipe(map(r => r.data));
   }
 
   updateStatus(id: string, dto: UpdateBreachStatusDto): Observable<BreachIncident> {
-    return this.http.patch<any>(`${this.base}/${id}/status`, dto).pipe(map(r => r.data));
+    return this.http.patch<any>(`${this.base}/${id}/status`, dto, { context: silentHttp() }).pipe(map(r => r.data));
   }
 }

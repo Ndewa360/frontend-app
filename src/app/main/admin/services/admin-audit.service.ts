@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { ApiResultFormat } from '../../../shared/store/global/api-result-format.model';
+import { silentHttp } from '../../../shared/http/http-error-context';
 
 /** Action d'un administrateur (backend : admin/models/admin-audit-log.schema.ts). */
 export interface AdminAuditLog {
@@ -42,6 +43,9 @@ export interface AdminAuditFilters {
   target?: string;
   /** 'true' | 'false' | '' (tous) */
   success?: string;
+  /** Jours « AAAA-MM-JJ », le dernier inclus. */
+  from?: string;
+  to?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -55,7 +59,7 @@ export class AdminAuditService {
     Object.entries(filters).forEach(([key, value]) => {
       if (value !== undefined && value !== null && value !== '') params = params.set(key, String(value));
     });
-    return this.http.get<ApiResultFormat<AdminAuditPage>>(this.apiUrl, { params }).pipe(
+    return this.http.get<ApiResultFormat<AdminAuditPage>>(this.apiUrl, { params, context: silentHttp() }).pipe(
       map(response => response.data || { data: [], total: 0, page: 1, limit: 30, totalPages: 0 })
     );
   }

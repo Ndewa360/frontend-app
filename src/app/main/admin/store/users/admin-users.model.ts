@@ -8,7 +8,7 @@ export interface AdminUser {
   loginMethod?: 'email' | 'phone';
   phoneNumber?: string;
   profilePicture?: string;
-  status?: 'active' | 'inactive' | 'suspended' | 'banned' | 'pending';
+  status?: 'active' | 'inactive' | 'suspended';
   emailConfirmed: boolean;
   telConfirmed?: boolean;
   twoFactorEnabled?: boolean;
@@ -147,24 +147,17 @@ export interface CreateAdminUserDto {
 }
 
 export interface UpdateAdminUserDto {
-  firstName?: string;
-  lastName?: string;
+  name?: string;
+  /** Identifiant de connexion : super-admin seulement. */
   email?: string;
-  phone?: string;
+  phoneNumber?: string;
   status?: string;
-  roles?: string[];
   country?: string;
-  city?: string;
-  timezone?: string;
-  language?: string;
   emailConfirmed?: boolean;
-  phoneConfirmed?: boolean;
-  twoFactorEnabled?: boolean;
-  metadata?: any;
 }
 
 export interface BulkActionDto {
-  action: 'activate' | 'deactivate' | 'suspend' | 'ban' | 'delete' | 'assign_role' | 'remove_role';
+  action: 'activate' | 'deactivate' | 'suspend' | 'delete' | 'assign_role' | 'remove_role';
   userIds: string[];
   data?: {
     roleId?: string;
@@ -187,4 +180,7 @@ export interface AdminUsersStateModel {
   loading: boolean;
   error: any;
   lastUpdated: Date | null;
+  /** Dernier e-mail demandé (bienvenue, réinitialisation) : parti, non parti, ou aucun. */
+  lastEmailSent: boolean | null;
+  lastBulkResult: { deleted?: number; updated?: number; refused?: Array<{ id: string; reason: string }> } | null;
 }

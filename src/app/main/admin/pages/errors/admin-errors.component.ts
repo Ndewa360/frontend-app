@@ -7,7 +7,10 @@ import { ToastrService } from 'ngx-toastr';
 import { Subject } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
+import { AdminAccessService } from '../../services/admin-access.service';
+import { serverMessage } from '../../utils/server-message';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
+import { silentHttp } from '../../../../shared/http/http-error-context';
 
 export type ErrorLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export type ErrorStatus = 'NEW' | 'ACKNOWLEDGED' | 'IN_PROGRESS' | 'RESOLVED' | 'IGNORED';
@@ -65,10 +68,16 @@ export class AdminErrorsComponent implements OnInit, OnDestroy {
   errors: MonitoringError[] = [];
   stats: ErrorStats | null = null;
   isLoading = false;
+  loadFailed = false;
   selected: MonitoringError | null = null;
   updatingId: string | null = null;
 
-  constructor(private http: HttpClient, private toastr: ToastrService, private translate: TranslateService) {}
+  constructor(private http: HttpClient, private toastr: ToastrService, private translate: TranslateService, private access: AdminAccessService) {}
+
+  /** Suivi des erreurs (même droit que le serveur). */
+  get canManage(): boolean {
+    return this.access.can('monitoring.manage');
+  }
 
   get totalPages(): number {
     return Math.max(1, Math.ceil(this.total / this.limit));
@@ -85,22 +94,23 @@ export class AdminErrorsComponent implements OnInit, OnDestroy {
 
   load(): void {
     this.isLoading = true;
+    this.loadFailed = false;
     let params = new HttpParams().set('limit', this.limit).set('skip', (this.page - 1) * this.limit);
     if (this.filters.level) params = params.set('level', this.filters.level);
     if (this.filters.status) params = params.set('status', this.filters.status);
     if (this.filters.search.trim()) params = params.set('search', this.filters.search.trim());
 
-    this.http.get<any>(`${this.apiUrl}/errors`, { params })
+    this.http.get<any>(`${this.apiUrl}/errors`, { params, context: silentHttp() })
       .pipe(finalize(() => this.isLoading = false), takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
           this.errors = res?.data?.errors || [];
           this.total = res?.data?.total || 0;
         },
-        error: () => this.toastr.error(this.translate.instant('ADMIN.ERRORS.LOAD_ERROR')),
+        error: () => (this.loadFailed = true),
       });
 
-    this.http.get<any>(`${this.apiUrl}/errors/stats`).pipe(takeUntil(this.destroy$)).subscribe({
+    this.http.get<any>(`${this.apiUrl}/errors/stats`, { context: silentHttp() }).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => this.stats = res?.data || null,
       error: () => this.stats = null,
     });
@@ -125,7 +135,7 @@ export class AdminErrorsComponent implements OnInit, OnDestroy {
   setStatus(error: MonitoringError, status: ErrorStatus): void {
     if (this.updatingId) return;
     this.updatingId = error._id;
-    this.http.put<any>(`${this.apiUrl}/errors/${error._id}`, { status })
+    this.http.put<any>(`${this.apiUrl}/errors/${error._id}`, { status }, { context: silentHttp() })
       .pipe(finalize(() => this.updatingId = null), takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
@@ -134,7 +144,7 @@ export class AdminErrorsComponent implements OnInit, OnDestroy {
           if (this.selected?._id === error._id) this.selected = { ...this.selected, ...updated };
           this.toastr.success(this.translate.instant('ADMIN.ERRORS.STATUS_UPDATED'));
         },
-        error: () => this.toastr.error(this.translate.instant('ADMIN.COMMON.GENERIC_ERROR')),
+        error: (e) => this.toastr.error(serverMessage(e, this.translate.instant('ADMIN.COMMON.GENERIC_ERROR'))),
       });
   }
 

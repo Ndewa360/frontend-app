@@ -1,691 +1,351 @@
-import { trackByFn } from '../../../../shared/utils/track-by.util';
-import { Component, ElementRef, OnInit, OnDestroy, ViewChild } from '@angular/core';
-import { AbstractControl, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { Subject, interval, Observable, fromEvent } from 'rxjs';
-import { takeUntil, debounceTime, skip } from 'rxjs/operators';
+import { Component, DestroyRef, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Store } from '@ngxs/store';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
-import { Store, Select } from '@ngxs/store';
-import {
-  AdminPlatformFinanceService,
-  PlatformBalance,
-  PlatformWithdrawal,
-  PlatformKpis,
-  PlatformRevenuePeriod,
-  PlatformFinanceConfig
-} from '../../services/admin-platform-finance.service';
-import { AdminCurrencyService } from '../../services/admin-currency.service';
+import { forkJoin, fromEvent, of, Subscription, timer } from 'rxjs';
+import { catchError, debounceTime, exhaustMap, finalize, take } from 'rxjs/operators';
 import { PublicConfigService } from '../../../../shared/services/public-config/public-config.service';
-import { LanguageUrlService } from '../../../../shared/services/language-url.service';
+import { UserProfileState } from '../../../../shared/store/user-profile/user-profile.state';
+import { trackByFn } from '../../../../shared/utils/track-by.util';
+import { AdminAccessService } from '../../services/admin-access.service';
+import { AdminCurrencyService } from '../../services/admin-currency.service';
+import {
+  AdminPlatformFinanceService, PlatformBalance, PlatformFinanceConfig, PlatformKpis, PlatformRevenuePeriod,
+  PlatformTransaction, PlatformWithdrawal, TransactionFilters,
+} from '../../services/admin-platform-finance.service';
+import { serverMessage } from '../../utils/server-message';
+import { FinanceSettingsComponent } from './components/finance-settings/finance-settings.component';
+import { NewWithdrawalComponent } from './components/new-withdrawal/new-withdrawal.component';
 import { OwnerWithdrawalsComponent } from './components/owner-withdrawals/owner-withdrawals.component';
-import { PlatformFinanceState } from '../../store/platform-finance/platform-finance.state';
-import { PlatformFinanceAction } from '../../store/platform-finance/platform-finance.actions';
 import { PfPieSlice } from './components/pie-chart/pie-chart.component';
 import { PfPieTooltipComponent } from './components/pie-tooltip/pie-tooltip.component';
-import { ExtendedModule } from '@angular/flex-layout/extended';
-import { SelectModule } from 'carbon-components-angular';
-import { NgIf, NgFor, NgClass, DecimalPipe, DatePipe } from '@angular/common';
+import { WithdrawalDecision, WithdrawalDecisionComponent } from './components/withdrawal-decision/withdrawal-decision.component';
 
-// ── Constantes de validation Mobile Money Cameroun ────────────────────────────
-const FEE_RATE = 0; // 0% pour les admins
-const MIN_AMOUNT = 500;
-const MAX_AMOUNT = 500_000; // Plafond de l'agrégateur Mobile Money par retrait
-const ORANGE_REGEX = /^(69|66)\d{7}$|^65[5-9]\d{6}$/;
-const MTN_REGEX = /^(67|68)\d{7}$|^65[0-4]\d{6}$/;
+type Tab = 'overview' | 'transactions' | 'withdrawals';
+type Period = 'monthly' | 'quarterly' | 'semester';
 
-// ── Couleurs du camembert (identiques à la légende du graphique) ─────────────
-const CATEGORY_COLORS = {
-  subscriptions:  '#6366f1',
-  premiumAccess:  '#f59e0b',
-  withdrawalFees: '#10b981'
+/** Un retrait envoyé à l'opérateur est suivi pendant cinq minutes. */
+const FOLLOW_EVERY_MS = 10_000;
+const FOLLOW_TIMES = 30;
+const PAGE_SIZE = 20;
+
+const STATUS_CLASS: Record<string, string> = {
+  PENDING: 'adm-pill--warning',
+  APPROVED: 'adm-pill--info',
+  PROCESSING: 'adm-pill--info',
+  CONFIRMED: 'adm-pill--success',
+  FAILED: 'adm-pill--danger',
 };
 
-export interface PlatformWithdrawalMethodDef {
-  value: string;
-  label: string;
-  description: string;
-  badge: string;
-  badgeClass: string;
-  placeholder: string;
-  inputType: 'phone' | 'text';
-}
+const noFilters = (): TransactionFilters => ({ type: 'all', dateFrom: '', dateTo: '', page: 1, limit: PAGE_SIZE });
 
-const splitEmails = (text: string | null): string[] => (text || '').split(/[\s,;]+/).filter(Boolean);
-
-function emailListValidator(control: AbstractControl): ValidationErrors | null {
-  return splitEmails(control.value).every((email) => !Validators.email(new FormControl(email))) ? null : { emails: true };
-}
-
+/** Solde, revenus, transactions et retraits de la plateforme. */
 @Component({
   selector: 'app-platform-finance',
+  standalone: true,
+  imports: [
+    NgIf, NgFor, DecimalPipe, DatePipe, FormsModule, TranslateModule, PfPieTooltipComponent, OwnerWithdrawalsComponent,
+    NewWithdrawalComponent, WithdrawalDecisionComponent, FinanceSettingsComponent,
+  ],
   templateUrl: './platform-finance.component.html',
   styleUrls: ['./platform-finance.component.scss'],
-  standalone: true,
-  imports: [TranslateModule, 
-    NgIf,
-    FormsModule,
-    NgFor,
-    SelectModule,
-    PfPieTooltipComponent,
-    NgClass,
-    ExtendedModule,
-    ReactiveFormsModule,
-    DecimalPipe,
-    DatePipe,
-    RouterLink,
-    OwnerWithdrawalsComponent
-  ]
 })
-export class PlatformFinanceComponent implements OnInit, OnDestroy {
-  trackByFn = trackByFn;
+export class PlatformFinanceComponent implements OnInit {
+  private readonly api = inject(AdminPlatformFinanceService);
+  private readonly currency = inject(AdminCurrencyService);
+  private readonly translate = inject(TranslateService);
+  private readonly toastr = inject(ToastrService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly publicConfig = inject(PublicConfigService);
+  private readonly myId = inject(Store).selectSnapshot(UserProfileState.selectStateUserProfile)?._id;
+  /** Les sorties d'argent et les réglages sont réservés au super-administrateur. */
+  readonly canManage = inject(AdminAccessService).isSuperAdmin;
 
-  private destroy$ = new Subject<void>();
+  readonly trackByFn = trackByFn;
+  readonly tabs: ReadonlyArray<{ id: Tab; icon: string; label: string }> = [
+    { id: 'overview', icon: 'fas fa-chart-bar', label: 'ADMIN.FINANCE.REVENUS' },
+    { id: 'transactions', icon: 'fas fa-list', label: 'ADMIN.FINANCE.TRANSACTIONS' },
+    { id: 'withdrawals', icon: 'fas fa-arrow-up', label: 'ADMIN.FINANCE.RETRAITS' },
+  ];
+  readonly periods: ReadonlyArray<{ id: Period; label: string }> = [
+    { id: 'monthly', label: 'ADMIN.FINANCE.MENSUEL' },
+    { id: 'quarterly', label: 'ADMIN.FINANCE.TRIMESTRIEL' },
+    { id: 'semester', label: 'ADMIN.FINANCE.SEMESTRIEL' },
+  ];
+  readonly statuses = ['PENDING', 'APPROVED', 'PROCESSING', 'CONFIRMED', 'FAILED', 'CANCELLED'];
+  readonly years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
 
-  @Select(PlatformFinanceState.balance)           balance$: Observable<PlatformBalance | null>;
-  @Select(PlatformFinanceState.kpis)              kpis$: Observable<PlatformKpis | null>;
-  @Select(PlatformFinanceState.revenueData)       revenueData$: Observable<PlatformRevenuePeriod[]>;
-  @Select(PlatformFinanceState.withdrawals)       withdrawals$: Observable<PlatformWithdrawal[]>;
-  @Select(PlatformFinanceState.withdrawalsTotal)  withdrawalsTotal$: Observable<number>;
-  @Select(PlatformFinanceState.transactions)      transactions$: Observable<any[]>;
-  @Select(PlatformFinanceState.transactionsTotal) transactionsTotal$: Observable<number>;
-  @Select(PlatformFinanceState.config)            config$: Observable<PlatformFinanceConfig | null>;
-  @Select(PlatformFinanceState.loading)           loading$: Observable<boolean>;
-  @Select(PlatformFinanceState.configError)       configError$: Observable<string | null>;
+  tab: Tab = 'overview';
+  period: Period = 'monthly';
+  year = new Date().getFullYear();
 
-  // State
-  isLoading = false;
-  selectedTab = 'overview';
-  selectedPeriod: 'monthly' | 'quarterly' | 'semester' = 'monthly';
-  selectedYear = new Date().getFullYear();
-
-  get selectedCurrency(): string {
-    return this.currencyService.currency;
-  }
-
-  // Data (sync depuis store)
   balance: PlatformBalance | null = null;
-  allBalances: PlatformBalance[] = [];
   kpis: PlatformKpis | null = null;
-  revenueData: PlatformRevenuePeriod[] = [];
-  transactions: any[] = [];
+  config: PlatformFinanceConfig | null = null;
+  loadingSummary = false;
+  summaryError = '';
+
+  revenue: PlatformRevenuePeriod[] = [];
+  maxRevenue = 0;
+  loadingRevenue = false;
+  revenueError = '';
+
+  transactions: PlatformTransaction[] = [];
   transactionsTotal = 0;
+  filters = noFilters();
+  loadingTransactions = false;
+  transactionsError = '';
+
   withdrawals: PlatformWithdrawal[] = [];
   withdrawalsTotal = 0;
-  config: PlatformFinanceConfig | null = null;
+  withdrawalsPage = 1;
+  withdrawalStatus = '';
+  loadingWithdrawals = false;
+  withdrawalsError = '';
+  private following?: Subscription;
 
-  // Pagination
-  txPage = 1;
-  txLimit = 20;
-  wdPage = 1;
-  wdLimit = 20;
+  creating = false;
+  editingSettings = false;
+  decision: { action: WithdrawalDecision; withdrawal: PlatformWithdrawal } | null = null;
 
-  // ── Camembert au survol ─────────────────────────────────────────────────────
-  hoveredSlices: PfPieSlice[] = [];
-  hoveredTitle = '';
-  tooltipLeft = 0;
-  tooltipTop = 0;
-  tooltipPlacement: 'above' | 'below' = 'above';
-  private hoveredEl: HTMLElement | null = null;
-
-  @ViewChild('pfTooltip', { read: ElementRef }) pfTooltipRef: ElementRef | null = null;
-
-  // Modals
-  showWithdrawalModal = false;
-  showApproveModal = false;
-  showConfirmModal = false;
-  showFailModal = false;
-  showCancelModal = false;
-  showConfigModal = false;
-  selectedWithdrawal: PlatformWithdrawal | null = null;
-
-  // Modal inputs
-  approveNotes = '';
-  confirmExternalRef = '';
-  confirmNotes = '';
-  failReason = '';
-  cancelReason = '';
-
-  // Forms
-  withdrawalForm: FormGroup;
-  configForm: FormGroup;
-
-  // ── Withdrawal modal step & methods ─────────────────────────────────────────
-  wStep: 'method' | 'details' = 'method';
-  selectedMethodDef: PlatformWithdrawalMethodDef | null = null;
-  wError: string | null = null;
-
-  MIN_AMOUNT = MIN_AMOUNT;
-  MAX_AMOUNT = MAX_AMOUNT;
-
-  private readonly allMethods: PlatformWithdrawalMethodDef[] = [
-    {
-      value: 'ORANGE_MONEY',
-      label: 'Orange Money',
-      description: 'ADMIN.FINANCE.TS.METHOD_ORANGE',
-      badge: 'OM',
-      badgeClass: 'pw-badge--orange',
-      placeholder: '6XXXXXXXX',
-      inputType: 'phone'
-    },
-    {
-      value: 'MTN_MONEY',
-      label: 'MTN Mobile Money',
-      description: 'ADMIN.FINANCE.TS.METHOD_MTN',
-      badge: 'MTN',
-      badgeClass: 'pw-badge--mtn',
-      placeholder: '6XXXXXXXX',
-      inputType: 'phone'
-    }
-  ];
-
-  years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
-
-  constructor(
-    private store: Store,
-    private financeService: AdminPlatformFinanceService,
-    private fb: FormBuilder,
-    private toastr: ToastrService,
-    private translate: TranslateService,
-    private currencyService: AdminCurrencyService,
-    private publicConfig: PublicConfigService,
-    private languageUrl: LanguageUrlService,
-  ) {
-    this.withdrawalForm = this.fb.group({
-      requestedAmount: [null, [Validators.required, Validators.min(MIN_AMOUNT), Validators.max(MAX_AMOUNT)]],
-      method:          ['', Validators.required],
-      recipientName:   ['', Validators.required],
-      recipientAccount:['', [Validators.required, Validators.minLength(9), Validators.maxLength(9)]],
-      bankName:        [''],
-      operator:        [''],
-      currency:        ['XAF'],
-      notes:           ['']
-    });
-
-    this.configForm = this.fb.group({
-      userWithdrawalFeePercent: [2, [Validators.required, Validators.min(0), Validators.max(100)]],
-      minWithdrawalAmount:      [500, [Validators.required, Validators.min(0)]],
-      maxWithdrawalAmount:      [10000000, [Validators.required, Validators.min(1)]],
-      defaultCurrency:          ['XAF', Validators.required],
-      requireDualValidation:    [true],
-      notifyOnWithdrawal:       [true],
-      notifyEmails:             ['', emailListValidator]
-    });
-  }
-
-  /** Retraits possibles selon l'agrégateur réglé dans la configuration. */
-  get methods(): PlatformWithdrawalMethodDef[] {
-    const available = this.publicConfig.value().payment.withdrawals;
-    return this.allMethods.filter((m) => (m.value === 'ORANGE_MONEY' ? available.orange : available.mtn));
-  }
-
-  get configurationRoute(): string {
-    return `/${this.languageUrl.getCurrentLanguage()}/admin/settings`;
-  }
+  /** Détail d'une barre du graphique, au survol ou au clavier. */
+  detail: { slices: PfPieSlice[]; title: string } | null = null;
+  tooltip: { left: number; top: number; placement: 'above' | 'below' } = { left: 0, top: 0, placement: 'above' };
+  private detailEl: HTMLElement | null = null;
+  @ViewChild('pfTooltip', { read: ElementRef }) private tooltipRef?: ElementRef<HTMLElement>;
 
   ngOnInit(): void {
-    void this.publicConfig.refresh();
-    // Abonnements store
-    this.balance$.pipe(takeUntil(this.destroy$)).subscribe(b => this.balance = b);
-    this.kpis$.pipe(takeUntil(this.destroy$)).subscribe(k => this.kpis = k);
-    this.revenueData$.pipe(takeUntil(this.destroy$)).subscribe(r => this.revenueData = r);
-    this.withdrawals$.pipe(takeUntil(this.destroy$)).subscribe(w => this.withdrawals = w);
-    this.withdrawalsTotal$.pipe(takeUntil(this.destroy$)).subscribe(t => this.withdrawalsTotal = t);
-    this.transactions$.pipe(takeUntil(this.destroy$)).subscribe(t => this.transactions = t);
-    this.transactionsTotal$.pipe(takeUntil(this.destroy$)).subscribe(t => this.transactionsTotal = t);
-    this.loading$.pipe(takeUntil(this.destroy$)).subscribe(l => this.isLoading = l);
-    this.config$.pipe(takeUntil(this.destroy$)).subscribe(c => {
-      this.config = c;
-      if (c) this.configForm.patchValue({ ...c, notifyEmails: (c.notifyEmails || []).join(', ') });
+    if (this.canManage) void this.publicConfig.refresh();
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const previous = this.tab;
+      this.tab = this.tabs.find((t) => t.id === params.get('tab'))?.id || 'overview';
+      if (this.tab === 'transactions' && previous !== 'transactions') this.loadTransactions();
     });
-    // Fix #7 : afficher l'erreur config si elle survient
-    this.configError$.pipe(takeUntil(this.destroy$)).subscribe(err => {
-      if (err) this.toastr.error(err, 'Ndewa360°');
+    fromEvent(window, 'resize').pipe(debounceTime(100), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.placeTooltip());
+    this.loadSummary();
+    this.loadRevenue();
+    this.loadWithdrawals();
+  }
+
+  // ── Chargement ───────────────────────────────────────────────────────────
+
+  refresh(): void {
+    this.loadSummary();
+    this.loadRevenue();
+    this.loadWithdrawals();
+    if (this.tab === 'transactions') this.loadTransactions();
+  }
+
+  loadSummary(): void {
+    this.loadingSummary = true;
+    this.summaryError = '';
+    forkJoin({
+      balance: this.api.getBalance(),
+      kpis: this.api.getKpis(),
+      // Les réglages ne servent qu'aux retraits ; leur absence ne masque pas les chiffres.
+      config: this.canManage ? this.api.getConfig().pipe(catchError(() => of(null))) : of(null),
+    }).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => (this.loadingSummary = false))).subscribe({
+      next: ({ balance, kpis, config }) => {
+        this.balance = balance;
+        this.kpis = kpis;
+        this.config = config;
+      },
+      error: (error) => (this.summaryError = this.message(error)),
     });
-    // Recentrer le camembert si la fenêtre est redimensionnée pendant le survol
-    fromEvent(window, 'resize')
-      .pipe(debounceTime(100), takeUntil(this.destroy$))
-      .subscribe(() => this.positionTooltip());
-    // Devise globale : recharger les données quand elle change (ignore la 1ère émission)
-    this.currencyService.currencyChange$
-      .pipe(skip(1), takeUntil(this.destroy$))
-      .subscribe(() => {
-        this.loadKpis();
-        this.loadRevenue();
-        this.loadTransactions();
-      });
-    this.loadAll();
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
-
-  private loadAll(): void {
-    this.store.dispatch(new PlatformFinanceAction.LoadBalance());
-    this.store.dispatch(new PlatformFinanceAction.LoadKpis(this.selectedCurrency));
-    this.store.dispatch(new PlatformFinanceAction.LoadRevenue(this.selectedPeriod, this.selectedYear, this.selectedCurrency));
-    this.store.dispatch(new PlatformFinanceAction.LoadWithdrawals(this.wdPage, this.wdLimit));
-    this.store.dispatch(new PlatformFinanceAction.LoadConfig());
-    this.loadExchangeRates();
-  }
-
-  loadExchangeRates(): void {
-    this.currencyService.refreshRates();
-  }
-
-  loadBalance(): void {
-    this.store.dispatch(new PlatformFinanceAction.LoadBalance());
-  }
-
-  loadKpis(): void {
-    this.store.dispatch(new PlatformFinanceAction.LoadKpis(this.selectedCurrency));
   }
 
   loadRevenue(): void {
-    this.store.dispatch(new PlatformFinanceAction.LoadRevenue(this.selectedPeriod, this.selectedYear, this.selectedCurrency));
-  }
-
-  loadTransactions(): void {
-    this.store.dispatch(new PlatformFinanceAction.LoadTransactions({ currency: this.selectedCurrency, page: this.txPage, limit: this.txLimit }));
-  }
-
-  loadWithdrawals(): void {
-    this.store.dispatch(new PlatformFinanceAction.LoadWithdrawals(this.wdPage, this.wdLimit));
-  }
-
-  loadConfig(): void {
-    this.store.dispatch(new PlatformFinanceAction.LoadConfig());
-  }
-
-  onTabChange(tab: string): void {
-    this.selectedTab = tab;
-    if (tab === 'transactions' && !this.transactions.length) this.loadTransactions();
-  }
-
-  onCurrencyChange(currency: string): void {
-    this.currencyService.setCurrency(currency);
-  }
-
-  onPeriodChange(period: 'monthly' | 'quarterly' | 'semester'): void {
-    this.selectedPeriod = period;
-    this.store.dispatch(new PlatformFinanceAction.LoadRevenue(period, this.selectedYear, this.selectedCurrency));
-  }
-
-  onYearChange(year: number): void {
-    this.selectedYear = year;
-    this.store.dispatch(new PlatformFinanceAction.LoadRevenue(this.selectedPeriod, year, this.selectedCurrency));
-  }
-
-  onRefresh(): void {
-    this.loadAll();
-    this.toastr.info(this.translate.instant('NOTIFICATIONS.ADMIN_DATA_REFRESHED'), 'Ndewa360°');
-  }
-
-  onComputeSnapshot(): void {
-    this.isLoading = true;
-    this.financeService.computeSnapshot(undefined, undefined, this.selectedCurrency)
-      .pipe(takeUntil(this.destroy$))
+    this.loadingRevenue = true;
+    this.revenueError = '';
+    this.api.getRevenue(this.period, this.year)
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => (this.loadingRevenue = false)))
       .subscribe({
-        next: () => {
-          this.isLoading = false;
-          this.toastr.success(this.translate.instant('NOTIFICATIONS.PLATFORM_SNAPSHOT_CALCULATED'), 'Ndewa360°');
-          this.store.dispatch(new PlatformFinanceAction.LoadRevenue(this.selectedPeriod, this.selectedYear, this.selectedCurrency));
+        next: (revenue) => {
+          this.revenue = revenue;
+          this.maxRevenue = Math.max(0, ...revenue.map((d) => d.total));
         },
-        error: () => { this.isLoading = false; this.toastr.error(this.translate.instant('NOTIFICATIONS.PLATFORM_SNAPSHOT_CALC_ERROR'), 'Ndewa360°'); }
+        error: (error) => (this.revenueError = this.message(error)),
       });
   }
 
-  // ── Withdrawal modal (2-step flow) ────────────────────────────────────────
-
-  openWithdrawalModal(): void {
-    this.withdrawalForm.reset({ method: '', currency: 'XAF' });
-    this.wStep = 'method';
-    this.selectedMethodDef = null;
-    this.wError = null;
-    this.showWithdrawalModal = true;
-  }
-
-  selectMethod(m: PlatformWithdrawalMethodDef): void {
-    this.selectedMethodDef = m;
-    this.withdrawalForm.patchValue({ method: m.value, recipientAccount: '', recipientName: '' });
-    this.wError = null;
-    this.updateRecipientValidator(m.value);
-    this.wStep = 'details';
-  }
-
-  backToMethod(): void {
-    this.wStep = 'method';
-    this.selectedMethodDef = null;
-    this.wError = null;
-    this.withdrawalForm.patchValue({ method: '', recipientAccount: '' });
-    this.withdrawalForm.get('recipientAccount')?.setValidators([Validators.required, Validators.minLength(9), Validators.maxLength(9)]);
-    this.withdrawalForm.get('recipientAccount')?.updateValueAndValidity();
-  }
-
-  setMaxAmount(): void {
-    this.withdrawalForm.patchValue({ requestedAmount: this.balance?.available || 0 });
-  }
-
-  private updateRecipientValidator(method: string): void {
-    const ctrl = this.withdrawalForm.get('recipientAccount');
-    if (method === 'ORANGE_MONEY') {
-      ctrl?.setValidators([Validators.required, Validators.minLength(9), Validators.maxLength(9), Validators.pattern(ORANGE_REGEX)]);
-    } else if (method === 'MTN_MONEY') {
-      ctrl?.setValidators([Validators.required, Validators.minLength(9), Validators.maxLength(9), Validators.pattern(MTN_REGEX)]);
-    } else {
-      ctrl?.setValidators([Validators.required, Validators.minLength(6), Validators.maxLength(34)]);
-    }
-    ctrl?.updateValueAndValidity();
-  }
-
-  get phoneError(): string | null {
-    const ctrl = this.withdrawalForm.get('recipientAccount');
-    if (!ctrl?.invalid || !ctrl?.touched) return null;
-    if (ctrl.errors?.['required']) return this.translate.instant('ADMIN.FINANCE.TS.REQUIRED');
-    if (ctrl.errors?.['minlength'] || ctrl.errors?.['maxlength'])
-      return this.translate.instant('ADMIN.FINANCE.TS.PHONE_LENGTH');
-    if (ctrl.errors?.['pattern']) {
-      if (this.selectedMethodDef?.value === 'ORANGE_MONEY')
-        return this.translate.instant('ADMIN.FINANCE.TS.PHONE_ORANGE');
-      if (this.selectedMethodDef?.value === 'MTN_MONEY')
-        return this.translate.instant('ADMIN.FINANCE.TS.PHONE_MTN');
-    }
-    return this.translate.instant('ADMIN.FINANCE.TS.PHONE_INVALID');
-  }
-
-  get wMaxAmount(): number {
-    return Math.min(this.balance?.available || 0, MAX_AMOUNT);
-  }
-
-  get wFees(): number { return 0; }
-  get wNetAmount(): number { return this.withdrawalForm.value.requestedAmount || 0; }
-
-  submitWithdrawal(): void {
-    if (this.withdrawalForm.invalid) { this.withdrawalForm.markAllAsTouched(); return; }
-    this.isLoading = true;
-    this.wError = null;
-
-    const formVal = this.withdrawalForm.value;
-    const payload = {
-      requestedAmount:  formVal.requestedAmount,
-      method:           formVal.method,
-      recipientName:    formVal.recipientName,
-      recipientAccount: formVal.recipientAccount,
-      currency:         formVal.currency,
-      notes:            `Retrait super wallet via ${this.selectedMethodDef?.label}`
-    };
-
-    this.financeService.createWithdrawal(payload)
-      .pipe(takeUntil(this.destroy$))
+  loadTransactions(page = this.filters.page): void {
+    this.filters.page = page;
+    this.loadingTransactions = true;
+    this.transactionsError = '';
+    this.api.getTransactions(this.filters)
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => (this.loadingTransactions = false)))
       .subscribe({
-        next: (w: any) => {
-          this.isLoading = false;
-          this.showWithdrawalModal = false;
-          if (w?.status === 'CONFIRMED') {
-            this.toastr.success(this.translate.instant('NOTIFICATIONS.PLATFORM_WITHDRAWAL_DONE'), 'Ndewa360°');
-          } else if (w?.status === 'PROCESSING' || w?.status === 'PENDING') {
-            this.toastr.success(this.translate.instant('ADMIN.TOASTS.WITHDRAWAL_REQUESTED'));
-            this.startWithdrawalPolling(w._id);
-          } else {
-            this.toastr.success(this.translate.instant('NOTIFICATIONS.PLATFORM_WITHDRAWAL_REQUEST_CREATED'), 'Ndewa360°');
-          }
-          this.store.dispatch(new PlatformFinanceAction.LoadWithdrawals(this.wdPage, this.wdLimit));
-          this.store.dispatch(new PlatformFinanceAction.LoadBalance());
+        next: ({ data, total }) => {
+          this.transactions = data;
+          this.transactionsTotal = total;
         },
-        error: (e) => { this.isLoading = false; this.toastr.error(e?.error?.message || this.translate.instant('NOTIFICATIONS.PLATFORM_WITHDRAWAL_REQUEST_ERROR'), 'Ndewa360°'); }
+        error: (error) => (this.transactionsError = this.message(error)),
       });
   }
 
-  // ── Polling statut retrait ─────────────────────────────────────────────────
+  loadWithdrawals(page = this.withdrawalsPage): void {
+    this.withdrawalsPage = page;
+    this.loadingWithdrawals = true;
+    this.withdrawalsError = '';
+    this.api.getWithdrawals({ status: this.withdrawalStatus, page, limit: PAGE_SIZE })
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => (this.loadingWithdrawals = false)))
+      .subscribe({
+        next: ({ data, total }) => {
+          this.withdrawals = data;
+          this.withdrawalsTotal = total;
+          const sent = data.find((w) => w.status === 'PROCESSING');
+          if (sent) this.follow(sent._id);
+        },
+        error: (error) => (this.withdrawalsError = this.message(error)),
+      });
+  }
 
-  private startWithdrawalPolling(withdrawalId: string): void {
-    const MAX_ATTEMPTS = 72;
-    let attempts = 0;
+  // ── Onglets et filtres ───────────────────────────────────────────────────
 
-    interval(5000).pipe(takeUntil(this.destroy$)).subscribe(() => {
-      if (attempts >= MAX_ATTEMPTS) return;
-      attempts++;
-      this.financeService.checkWithdrawalStatus(withdrawalId)
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: (w) => {
-            if (w.status === 'CONFIRMED') {
-              this.toastr.success(this.translate.instant('ADMIN.TOASTS.WITHDRAWAL_REF_CONFIRMED', { reference: w.reference }));
-              this.store.dispatch(new PlatformFinanceAction.LoadWithdrawals(this.wdPage, this.wdLimit));
-              this.store.dispatch(new PlatformFinanceAction.LoadBalance());
-              attempts = MAX_ATTEMPTS;
-            } else if (w.status === 'FAILED') {
-              this.toastr.error(this.translate.instant('ADMIN.TOASTS.WITHDRAWAL_REF_FAILED', { reference: w.reference, reason: w.failureReason || this.translate.instant('ADMIN.TOASTS.AGGREGATOR_ERROR') }));
-              this.store.dispatch(new PlatformFinanceAction.LoadWithdrawals(this.wdPage, this.wdLimit));
-              attempts = MAX_ATTEMPTS;
-            }
-          }
-        });
+  /** L'onglet reste dans l'adresse : un rechargement ou un retour arrière le retrouve. */
+  openTab(tab: Tab): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: { tab } });
+  }
+
+  onTabKey(event: KeyboardEvent, index: number): void {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    const next = (index + step + this.tabs.length) % this.tabs.length;
+    this.openTab(this.tabs[next].id);
+    ((event.currentTarget as HTMLElement).parentElement?.children[next] as HTMLElement)?.focus();
+  }
+
+  get hasFilters(): boolean {
+    return this.filters.type !== 'all' || !!this.filters.dateFrom || !!this.filters.dateTo;
+  }
+
+  clearFilters(): void {
+    this.filters = noFilters();
+    this.loadTransactions();
+  }
+
+  pages(total: number): number {
+    return Math.max(1, Math.ceil(total / PAGE_SIZE));
+  }
+
+  // ── Retraits ─────────────────────────────────────────────────────────────
+
+  /** Le serveur refuse qu'une personne approuve sa propre demande. */
+  isMine(withdrawal: PlatformWithdrawal): boolean {
+    return !!this.myId && withdrawal.requestedBy?._id === this.myId;
+  }
+
+  onCreated(): void {
+    this.creating = false;
+    this.toastr.success(this.translate.instant('ADMIN.FINANCE.DONE.CREATED'));
+    this.withdrawalStatus = '';
+    this.openTab('withdrawals');
+    this.loadWithdrawals(1);
+    this.loadSummary();
+  }
+
+  onDecided(withdrawal: PlatformWithdrawal): void {
+    this.decision = null;
+    this.announce(withdrawal);
+    this.loadWithdrawals();
+    this.loadSummary();
+  }
+
+  onSettingsSaved(config: PlatformFinanceConfig): void {
+    this.config = config;
+    this.editingSettings = false;
+    this.toastr.success(this.translate.instant('ADMIN.FINANCE.DONE.SETTINGS'));
+  }
+
+  private follow(id: string): void {
+    if (this.following && !this.following.closed) return;
+    this.following = timer(FOLLOW_EVERY_MS, FOLLOW_EVERY_MS).pipe(
+      take(FOLLOW_TIMES),
+      exhaustMap(() => this.api.checkWithdrawalStatus(id).pipe(catchError(() => of(null)))),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((withdrawal) => {
+      if (!withdrawal || withdrawal.status === 'PROCESSING') return;
+      this.following?.unsubscribe();
+      this.announce(withdrawal);
+      this.loadWithdrawals();
+      this.loadSummary();
     });
   }
 
-  // ── Approve ───────────────────────────────────────────────────────────────
-
-  openApproveModal(w: PlatformWithdrawal): void {
-    this.selectedWithdrawal = w;
-    this.approveNotes = '';
-    this.showApproveModal = true;
+  private announce(withdrawal: PlatformWithdrawal): void {
+    const text = this.translate.instant(`ADMIN.FINANCE.DONE.${withdrawal.status}`, {
+      reference: withdrawal.reference,
+      reason: withdrawal.failureReason || '—',
+    });
+    if (withdrawal.status === 'FAILED') this.toastr.warning(text);
+    else if (withdrawal.status === 'PROCESSING') this.toastr.info(text);
+    else this.toastr.success(text);
   }
 
-  confirmApprove(): void {
-    if (!this.selectedWithdrawal) return;
-    this.financeService.approveWithdrawal(this.selectedWithdrawal._id, this.approveNotes)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => { this.showApproveModal = false; this.toastr.success(this.translate.instant('NOTIFICATIONS.PLATFORM_WITHDRAWAL_APPROVED'), 'Ndewa360°'); this.store.dispatch(new PlatformFinanceAction.LoadWithdrawals(this.wdPage, this.wdLimit)); },
-        error: (e) => this.toastr.error(e?.error?.message || this.translate.instant('NOTIFICATIONS.PLATFORM_WITHDRAWAL_APPROVE_ERROR'), 'Ndewa360°')
-      });
+  // ── Affichage ────────────────────────────────────────────────────────────
+
+  /** Montant du serveur (toujours en XAF) dans la devise d'affichage choisie. */
+  money(amountInXaf: number | undefined): string {
+    return this.currency.format(amountInXaf || 0);
   }
 
-  // ── Confirm ───────────────────────────────────────────────────────────────
-
-  openConfirmModal(w: PlatformWithdrawal): void {
-    this.selectedWithdrawal = w;
-    this.confirmExternalRef = '';
-    this.confirmNotes = '';
-    this.showConfirmModal = true;
+  get growth(): number {
+    return this.kpis?.monthOverMonthGrowth || 0;
   }
 
-  submitConfirm(): void {
-    if (!this.selectedWithdrawal) return;
-    this.financeService.confirmWithdrawal(this.selectedWithdrawal._id, this.confirmExternalRef, this.confirmNotes)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        error: (e) => this.toastr.error(e?.error?.message || this.translate.instant('NOTIFICATIONS.PLATFORM_WITHDRAWAL_CONFIRM_ERROR'), 'Ndewa360°'),
-        next: (w: PlatformWithdrawal) => {
-          this.showConfirmModal = false;
-          this.store.dispatch(new PlatformFinanceAction.LoadWithdrawals(this.wdPage, this.wdLimit));
-          this.store.dispatch(new PlatformFinanceAction.LoadBalance());
-          if (w?.status === 'CONFIRMED') {
-            this.toastr.success(this.translate.instant('ADMIN.TOASTS.WITHDRAWAL_CONFIRMED_BY_AGGREGATOR'));
-          } else if (w?.status === 'PROCESSING') {
-            this.toastr.info(this.translate.instant('ADMIN.TOASTS.WITHDRAWAL_SUBMITTED'));
-            this.startWithdrawalPolling(w._id);
-          } else if (w?.status === 'FAILED') {
-            this.toastr.error(this.translate.instant('ADMIN.TOASTS.WITHDRAWAL_FAILED', { reason: w.failureReason || this.translate.instant('ADMIN.TOASTS.AGGREGATOR_ERROR') }), this.translate.instant('ADMIN.TOASTS.WITHDRAWAL_FAILED_TITLE'));
-          } else {
-            this.toastr.success(this.translate.instant('ADMIN.TOASTS.WITHDRAWAL_CONFIRMED'));
-          }
-        }
-      });
+  statusClass(status: string): string {
+    return `adm-pill ${STATUS_CLASS[status] || ''}`;
   }
 
-  // ── Fail ──────────────────────────────────────────────────────────────────
-
-  openFailModal(w: PlatformWithdrawal): void {
-    this.selectedWithdrawal = w;
-    this.failReason = '';
-    this.showFailModal = true;
-  }
-
-  submitFail(): void {
-    if (!this.selectedWithdrawal || !this.failReason.trim()) return;
-    this.financeService.failWithdrawal(this.selectedWithdrawal._id, this.failReason)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => { this.showFailModal = false; this.toastr.warning(this.translate.instant('NOTIFICATIONS.PLATFORM_WITHDRAWAL_FAILED_MARKED'), 'Ndewa360°'); this.store.dispatch(new PlatformFinanceAction.LoadWithdrawals(this.wdPage, this.wdLimit)); this.store.dispatch(new PlatformFinanceAction.LoadBalance()); },
-        error: (e) => this.toastr.error(e?.error?.message || this.translate.instant('COMMON.ERROR'), 'Ndewa360°')
-      });
-  }
-
-  // ── Cancel ────────────────────────────────────────────────────────────────
-
-  openCancelModal(w: PlatformWithdrawal): void {
-    this.selectedWithdrawal = w;
-    this.cancelReason = '';
-    this.showCancelModal = true;
-  }
-
-  submitCancel(): void {
-    if (!this.selectedWithdrawal) return;
-    this.financeService.cancelWithdrawal(this.selectedWithdrawal._id, this.cancelReason)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => { this.showCancelModal = false; this.toastr.info(this.translate.instant('NOTIFICATIONS.PLATFORM_WITHDRAWAL_CANCELLED'), 'Ndewa360°'); this.store.dispatch(new PlatformFinanceAction.LoadWithdrawals(this.wdPage, this.wdLimit)); this.store.dispatch(new PlatformFinanceAction.LoadBalance()); },
-        error: (e) => this.toastr.error(e?.error?.message || this.translate.instant('NOTIFICATIONS.PLATFORM_WITHDRAWAL_CANCEL_ERROR'), 'Ndewa360°')
-      });
-  }
-
-  // ── Config ────────────────────────────────────────────────────────────────
-
-  openConfigModal(): void { this.showConfigModal = true; }
-
-  submitConfig(): void {
-    if (this.configForm.invalid) return;
-    const value = this.configForm.value;
-    this.financeService.updateConfig({ ...value, notifyEmails: splitEmails(value.notifyEmails) })
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: c => { this.config = c; this.showConfigModal = false; this.toastr.success(this.translate.instant('NOTIFICATIONS.PLATFORM_CONFIG_UPDATED'), 'Ndewa360°'); this.store.dispatch(new PlatformFinanceAction.LoadConfig()); },
-        error: () => this.toastr.error(this.translate.instant('NOTIFICATIONS.PLATFORM_CONFIG_UPDATE_ERROR'), 'Ndewa360°')
-      });
-  }
-
-  // ── Helpers ───────────────────────────────────────────────────────────────
-
-  /**
-   * Convertit un montant XAF vers la devise sélectionnée et formate.
-   * Les montants du backend sont TOUJOURS en XAF.
-   */
-  formatCurrency(amountInXaf: number, _currencyOverride?: string): string {
-    return this.currencyService.format(amountInXaf, _currencyOverride);
-  }
-
-  getPeriodLabel(period: number): string {
-    if (this.selectedPeriod === 'monthly') {
+  periodLabel(period: number): string {
+    if (this.period === 'monthly') {
       return new Intl.DateTimeFormat(this.translate.currentLang === 'en' ? 'en-US' : 'fr-FR', { month: 'short' }).format(new Date(2000, period - 1, 1));
     }
-    if (this.selectedPeriod === 'quarterly') return this.translate.instant('ADMIN.FINANCE.TS.QUARTER', { n: period });
-    return this.translate.instant('ADMIN.FINANCE.TS.SEMESTER', { n: period });
+    return this.translate.instant(this.period === 'quarterly' ? 'ADMIN.FINANCE.TS.QUARTER' : 'ADMIN.FINANCE.TS.SEMESTER', { n: period });
   }
 
-  getStatusClass(status: string): string {
-    const map: Record<string, string> = {
-      PENDING:    'admin-badge-warning',
-      APPROVED:   'admin-badge-info',
-      PROCESSING: 'admin-badge-info',
-      CONFIRMED:  'admin-badge-success',
-      FAILED:     'admin-badge-danger',
-      CANCELLED:  'admin-badge-secondary'
+  barHeight(value: number): number {
+    return value > 0 ? Math.max(2, (value / this.maxRevenue) * 100) : 0;
+  }
+
+  showDetail(event: Event, d: PlatformRevenuePeriod): void {
+    const slices = [
+      { label: 'ADMIN.FINANCE.TS.CAT_SUBSCRIPTIONS', value: d.subscriptions.revenue, color: 'var(--pf-subscriptions)' },
+      { label: 'ADMIN.FINANCE.TS.CAT_PREMIUM', value: d.premiumAccess.revenue, color: 'var(--pf-premium)' },
+      { label: 'ADMIN.FINANCE.TS.CAT_FEES', value: d.withdrawalFees.revenue, color: 'var(--pf-fees)' },
+    ].filter((s) => s.value > 0).map((s) => ({ ...s, label: this.translate.instant(s.label), formattedValue: this.money(s.value) }));
+    this.detailEl = event.currentTarget as HTMLElement;
+    this.detail = slices.length ? { slices, title: `${this.periodLabel(d.period)} ${this.year}` } : null;
+    this.placeTooltip();
+    requestAnimationFrame(() => this.placeTooltip());
+  }
+
+  hideDetail(): void {
+    this.detailEl = null;
+    this.detail = null;
+  }
+
+  /** Au-dessus de la barre, ou dessous si la place manque, sans sortir de l'écran. */
+  placeTooltip(): void {
+    if (!this.detailEl) return;
+    const rect = this.detailEl.getBoundingClientRect();
+    const box = this.tooltipRef?.nativeElement.firstElementChild as HTMLElement | null | undefined;
+    const width = box?.offsetWidth || 240;
+    const above = rect.top - (box?.offsetHeight || 250) - 14 >= 8;
+    this.tooltip = {
+      placement: above ? 'above' : 'below',
+      top: above ? rect.top - 14 : rect.bottom + 14,
+      left: Math.min(Math.max(rect.left + rect.width / 2, width / 2 + 8), window.innerWidth - width / 2 - 8),
     };
-    return map[status] || 'admin-badge-secondary';
   }
 
-  getStatusLabel(status: string): string {
-    const map: Record<string, string> = {
-      PENDING:    'PENDING',
-      APPROVED:   'APPROVED',
-      PROCESSING: 'PROCESSING',
-      CONFIRMED:  'CONFIRMED',
-      FAILED:     'FAILED',
-      CANCELLED:  'CANCELLED'
-    };
-    return map[status] ? this.translate.instant(`ADMIN.FINANCE.TS.STATUS_${map[status]}`) : status;
-  }
-
-  getMaxBarHeight(data: PlatformRevenuePeriod[]): number {
-    return Math.max(...data.map(d => d.total), 1);
-  }
-
-  getBarHeight(value: number, max: number): number {
-    if (!value || value <= 0) return 0;
-    return Math.max(Math.ceil((value / max) * 100), 2);
-  }
-
-  // ── Camembert au survol ────────────────────────────────────────────────────
-
-  onBarHover(event: MouseEvent, d: PlatformRevenuePeriod): void {
-    this.hoveredEl = event.currentTarget as HTMLElement;
-    this.hoveredSlices = this.buildSlices(d);
-    this.hoveredTitle = `${this.getPeriodLabel(d.period)} ${this.selectedYear}`;
-    this.positionTooltip();
-    requestAnimationFrame(() => this.positionTooltip());
-  }
-
-  onBarLeave(): void {
-    this.hoveredEl = null;
-    this.hoveredSlices = [];
-  }
-
-  onChartScroll(): void {
-    if (this.hoveredEl) this.positionTooltip();
-  }
-
-  /**
-   * Construit les parts du camembert pour un mois donné.
-   * Les catégories à 0 sont exclues.
-   */
-  private buildSlices(d: PlatformRevenuePeriod): PfPieSlice[] {
-    const entries = [
-      { label: this.translate.instant('ADMIN.FINANCE.TS.CAT_SUBSCRIPTIONS'),    value: d.subscriptions.revenue,  color: CATEGORY_COLORS.subscriptions },
-      { label: this.translate.instant('ADMIN.FINANCE.TS.CAT_PREMIUM'),    value: d.premiumAccess.revenue,  color: CATEGORY_COLORS.premiumAccess },
-      { label: this.translate.instant('ADMIN.FINANCE.TS.CAT_FEES'), value: d.withdrawalFees.revenue, color: CATEGORY_COLORS.withdrawalFees }
-    ];
-
-    const slices: PfPieSlice[] = [];
-    for (const e of entries) {
-      if (e.value > 0) {
-        slices.push({ label: e.label, value: e.value, color: e.color, formattedValue: this.formatCurrency(e.value) });
-      }
-    }
-    return slices;
-  }
-
-  /**
-   * Positionne le camembert (position:fixed) au-dessus de la barre survolée,
-   * en le maintenant dans la fenêtre. Si l'espace au-dessus manque, il est placé dessous.
-   */
-  private positionTooltip(): void {
-    if (!this.hoveredEl) return;
-
-    const rect = this.hoveredEl.getBoundingClientRect();
-    const el = this.pfTooltipRef?.nativeElement as HTMLElement | undefined;
-    const tooltipWidth = el?.offsetWidth || 240;
-    const tooltipHeight = el?.offsetHeight || 250;
-    const margin = 14;
-    const viewportGap = 8;
-
-    this.tooltipPlacement = rect.top - tooltipHeight - margin >= viewportGap ? 'above' : 'below';
-    this.tooltipTop = this.tooltipPlacement === 'above' ? rect.top - margin : rect.bottom + margin;
-
-    let left = rect.left + rect.width / 2;
-    left = Math.min(
-      Math.max(left, tooltipWidth / 2 + viewportGap),
-      window.innerWidth - tooltipWidth / 2 - viewportGap
-    );
-    this.tooltipLeft = left;
-  }
-
-  get growthPositive(): boolean { return (this.kpis?.monthOverMonthGrowth || 0) >= 0; }
-
-  get pendingWithdrawalsCount(): number {
-    return this.withdrawals.filter(w => w.status === 'PENDING' || w.status === 'APPROVED').length;
+  private message(error: unknown): string {
+    return serverMessage(error, this.translate.instant('ADMIN.COMMON.GENERIC_ERROR'));
   }
 }

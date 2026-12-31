@@ -3,7 +3,7 @@ import { RouterModule, Routes } from '@angular/router';
 
 // Guards
 import { AuthGuard } from '../../shared/guard/auth-guard';
-import { AdminGuard } from './guards/admin.guard';
+import { AdminGuard, AdminPageGuard } from './guards/admin.guard';
 
 // Layout
 import { AdminLayoutComponent } from './components/admin-layout/admin-layout.component';
@@ -13,6 +13,7 @@ const routes: Routes = [
     path: '',
     component: AdminLayoutComponent,
     canActivate: [AuthGuard, AdminGuard],
+    canActivateChild: [AdminPageGuard],
     children: [
       {
         path: 'dashboard',

@@ -1,19 +1,19 @@
-<div class="agent-management-container">
+<div class="agent-management-container adm-page">
   <!-- En-tête -->
-  <div class="page-header">
-    <div class="header-content">
-      <div class="header-icon" aria-hidden="true">
-        <i class="fas fa-user-tie"></i>
-      </div>
-      <div>
-        <h1 class="page-title">{{ 'ADMIN.AGENTS.TITLE' | translate }}</h1>
-        <p class="page-subtitle">{{ 'ADMIN.AGENTS.SUBTITLE' | translate }}</p>
-      </div>
+  <header class="adm-page__header">
+    <div>
+      <h1><i class="fas fa-user-tie" aria-hidden="true"></i> {{ 'ADMIN.AGENTS.TITLE' | translate }}</h1>
+      <p>{{ 'ADMIN.AGENTS.SUBTITLE' | translate }}</p>
     </div>
-    <div class="stats-badge">
-      <span class="stats-number">{{ counts['ADMIN_REVIEW'] || 0 }}</span>
-      <span class="stats-label">{{ 'ADMIN.AGENTS.TO_REVIEW' | translate }}</span>
-    </div>
+    <button type="button" class="adm-btn" (click)="load()" [disabled]="isLoading">
+      <i class="fas fa-sync-alt" [class.fa-spin]="isLoading" aria-hidden="true"></i> {{ 'ADMIN.COMMON.REFRESH' | translate }}
+    </button>
+  </header>
+
+  <div *ngIf="loadFailed" class="adm-notice adm-notice--danger" role="alert">
+    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+    <span>{{ 'ADMIN.AGENTS.LOAD_ERROR' | translate }}</span>
+    <button type="button" class="adm-btn adm-btn--sm" (click)="load()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
   </div>
 
   <!-- Onglets et recherche -->
@@ -71,7 +71,7 @@
           </div>
         </button>
 
-        <div *ngIf="agents.length === 0" class="empty-state">
+        <div *ngIf="agents.length === 0 && !loadFailed" class="empty-state">
           <div class="empty-icon" aria-hidden="true"><i class="fas fa-inbox"></i></div>
           <h3 class="empty-title">{{ 'ADMIN.AGENTS.EMPTY.' + selectedTab | translate }}</h3>
         </div>
@@ -172,7 +172,7 @@
           </div>
         </div>
 
-        <div class="actions-section" *ngIf="agent.status === 'ADMIN_REVIEW'">
+        <div class="actions-section" *ngIf="canManage && agent.status === 'ADMIN_REVIEW'">
           <button type="button" (click)="openApproveModal(agent)" class="adm-btn adm-btn--primary">
             <i class="fas fa-check" aria-hidden="true"></i> {{ 'ADMIN.AGENTS.APPROVE' | translate }}
           </button>
@@ -195,7 +195,7 @@
     <div class="adm-confirm" role="dialog" aria-modal="true" aria-labelledby="approve-title" (click)="$event.stopPropagation()">
       <h3 id="approve-title">{{ 'ADMIN.AGENTS.APPROVE_TITLE' | translate }}</h3>
       <p>{{ 'ADMIN.AGENTS.APPROVE_TEXT' | translate:{ name: agent.businessName || agent.userId?.name, email: agent.userId?.email } }}</p>
-      <p>{{ 'ADMIN.AGENTS.APPROVE_CHECK' | translate }}</p>
+      <p>{{ 'ADMIN.AGENTS.APPROVE_CHECK' | translate }} {{ 'ADMIN.AGENTS.AGENT_INFORMED' | translate }}</p>
       <div class="adm-confirm-actions">
         <button type="button" (click)="closeApproveModal()" class="adm-btn" [disabled]="isApproving">{{ 'ADMIN.COMMON.CANCEL' | translate }}</button>
         <button type="button" (click)="confirmApprove()" class="adm-btn adm-btn--primary" [disabled]="isApproving">
@@ -212,6 +212,7 @@
       <label for="reject-reason">{{ 'ADMIN.AGENTS.REJECT_LABEL' | translate }}</label>
       <textarea id="reject-reason" [(ngModel)]="rejectionReason" rows="4" maxlength="1000"
                 [placeholder]="'ADMIN.AGENTS.REJECT_PLACEHOLDER' | translate"></textarea>
+      <p class="adm-muted">{{ 'ADMIN.AGENTS.AGENT_INFORMED' | translate }}</p>
       <div class="adm-confirm-actions">
         <button type="button" (click)="closeRejectModal()" class="adm-btn" [disabled]="isRejecting">{{ 'ADMIN.COMMON.CANCEL' | translate }}</button>
         <button type="button" (click)="rejectAgent()" [disabled]="rejectionReason.trim().length < 5 || isRejecting" class="adm-btn adm-btn--danger">

@@ -21,3 +21,21 @@ export function downloadCsv(file: CsvExport | null | undefined): void {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Fabrique un export à partir de lignes déjà chargées (même format que le serveur). */
+export function buildCsv(name: string, headers: string[], rows: unknown[][]): CsvExport {
+  const cell = (value: unknown): string => {
+    let text = value === null || value === undefined ? '' : String(value);
+    // Un texte qui commence par = + - @ serait lu comme une formule par Excel.
+    if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+    return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const now = new Date().toISOString();
+  return {
+    filename: `${name}-${now.slice(0, 10)}.csv`,
+    mimeType: 'text/csv;charset=utf-8',
+    content: '\uFEFF' + [headers, ...rows].map((row) => row.map(cell).join(';')).join('\r\n'),
+    recordCount: rows.length,
+    generatedAt: now,
+  };
+}

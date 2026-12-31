@@ -206,10 +206,10 @@ $gray-900: #0f172a;
     padding: 2px 9px; border-radius: 20px;
     font-size: 0.72rem; font-weight: 600;
 
-    &.admin-badge-success  { background: rgba($success,0.1);  color: darken($success,10%); }
-    &.admin-badge-warning  { background: rgba($warning,0.15); color: darken($warning,20%); }
-    &.admin-badge-danger   { background: rgba($danger,0.1);   color: $danger; }
-    &.admin-badge-info     { background: rgba($info,0.1);     color: darken($info,10%); }
+    &.admin-badge-success  { background: var(--adm-success-soft); color: var(--adm-success); }
+    &.admin-badge-warning  { background: var(--adm-warning-soft); color: var(--adm-warning); }
+    &.admin-badge-danger   { background: var(--adm-danger-soft); color: var(--adm-danger); }
+    &.admin-badge-info     { background: var(--adm-info-soft); color: var(--adm-info); }
     &.admin-badge-secondary{ background: rgba($gray-500,0.1); color: var(--adm-text-2); }
   }
 

@@ -7,7 +7,7 @@
 
       <!-- Logo -->
       <a [routerLink]="getRouteWithLang('/admin/dashboard')" class="admin-logo">
-        <i class="fas fa-shield-alt"></i>
+        <i class="fas fa-shield-alt" aria-hidden="true"></i>
         <span class="admin-logo-text">Ndewa<span>360</span> Admin</span>
       </a>
 
@@ -15,13 +15,13 @@
 
       <!-- Page title -->
       <div class="admin-header-title">
-        <h1>{{ 'ADMIN.TITLE' | translate }}</h1>
+        <span>{{ 'ADMIN.TITLE' | translate }}</span>
       </div>
 
       <!-- Currency selector -->
       <div class="admin-header-currency" [title]="'ADMIN.LAYOUT.DISPLAY_CURRENCY' | translate">
-        <i class="fas fa-coins"></i>
-        <select class="admin-currency-select" [ngModel]="selectedCurrency" (ngModelChange)="onCurrencyChange($event)">
+        <i class="fas fa-coins" aria-hidden="true"></i>
+        <select class="admin-currency-select" [attr.aria-label]="'ADMIN.LAYOUT.DISPLAY_CURRENCY' | translate" [ngModel]="selectedCurrency" (ngModelChange)="onCurrencyChange($event)">
           <option *ngFor="let c of currencies trackBy: trackByFn" [value]="c">{{ currencyLabels[c] }}</option>
         </select>
       </div>
@@ -32,8 +32,8 @@
           {{ getInitials(user) }}
         </div>
         <span class="admin-user-name">{{ getUserFullName(user) }}</span>
-        <button class="admin-btn-logout" (click)="onLogout()" [title]="'ADMIN.LAYOUT.LOGOUT' | translate" [attr.aria-label]="'ADMIN.LAYOUT.LOGOUT' | translate">
-          <i class="fas fa-sign-out-alt"></i>
+        <button type="button" class="admin-btn-logout" (click)="onLogout()" [title]="'ADMIN.LAYOUT.LOGOUT' | translate" [attr.aria-label]="'ADMIN.LAYOUT.LOGOUT' | translate">
+          <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
         </button>
       </div>
 
@@ -44,12 +44,12 @@
   <div class="admin-content">
 
     <!-- Sidebar -->
-    <nav class="admin-sidebar">
+    <aside class="admin-sidebar">
       <div class="admin-sidebar-content">
 
         <!-- Breadcrumb -->
         <div class="admin-page-header">
-          <h2 class="admin-page-title">{{ pageTitle }}</h2>
+          <p class="admin-page-title">{{ pageTitle }}</p>
           <nav class="admin-breadcrumb" aria-label="breadcrumb">
             <span *ngFor="let crumb of breadcrumbs; let last = last trackBy: trackByFn" class="admin-breadcrumb-item">
               <span>{{ crumb }}</span>
@@ -59,8 +59,8 @@
         </div>
 
         <!-- Navigation -->
-        <div class="admin-nav-menu">
-          <h3 class="admin-nav-section-title">{{ 'ADMIN.NAVIGATION' | translate }}</h3>
+        <nav class="admin-nav-menu" aria-labelledby="admin-nav-title">
+          <h2 class="admin-nav-section-title" id="admin-nav-title">{{ 'ADMIN.NAVIGATION' | translate }}</h2>
           <ul class="admin-nav-list">
             <li *ngFor="let item of menuItems trackBy: trackByFn" class="admin-nav-item">
               <a [routerLink]="item.route"
@@ -68,16 +68,16 @@
                  [class.active]="isActiveRoute(item.id)"
                  [attr.aria-current]="isActiveRoute(item.id) ? 'page' : null"
                  [title]="item.description || item.label">
-                <i [class]="'fas fa-' + item.icon + ' admin-nav-icon'"></i>
+                <i [class]="'fas fa-' + item.icon + ' admin-nav-icon'" aria-hidden="true"></i>
                 <span class="admin-nav-label">{{ item.label }}</span>
                 <span *ngIf="item.badge" class="admin-nav-badge">{{ item.badge }}</span>
               </a>
             </li>
           </ul>
-        </div>
+        </nav>
 
       </div>
-    </nav>
+    </aside>
 
     <!-- Main -->
     <main class="admin-main">

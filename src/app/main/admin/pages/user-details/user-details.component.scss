@@ -157,10 +157,10 @@ $gray-900: #0f172a;
     padding: 3px 10px; border-radius: 20px;
     font-size: 0.75rem; font-weight: 600;
 
-    &.admin-badge-success  { background: rgba($success,0.1);  color: darken($success,10%); }
-    &.admin-badge-warning  { background: rgba($warning,0.15); color: darken($warning,20%); }
-    &.admin-badge-danger   { background: rgba($danger,0.1);   color: $danger; }
-    &.admin-badge-info     { background: rgba($info,0.1);     color: darken($info,10%); }
+    &.admin-badge-success  { background: var(--adm-success-soft); color: var(--adm-success); }
+    &.admin-badge-warning  { background: var(--adm-warning-soft); color: var(--adm-warning); }
+    &.admin-badge-danger   { background: var(--adm-danger-soft); color: var(--adm-danger); }
+    &.admin-badge-info     { background: var(--adm-info-soft); color: var(--adm-info); }
     &.admin-badge-secondary{ background: rgba($gray-500,0.1); color: var(--adm-text-2); }
   }
 
@@ -185,3 +185,23 @@ $gray-900: #0f172a;
 }
 
 @keyframes udSpin { to { transform: rotate(360deg); } }
+
+.user-back { align-self: flex-start; margin-bottom: 8px; }
+.user-payment-state { margin-bottom: 14px; }
+.user-payment-state--ok { background: var(--adm-success-soft); > i { color: var(--adm-success); } }
+.user-tx-error { margin: 16px; }
+
+// Bandeau d'état d'une transaction.
+.user-tx-band {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--adm-border);
+  background: var(--adm-surface-2);
+  strong { margin-left: auto; font-size: 22px; }
+  &--success { background: var(--adm-success-soft); strong { color: var(--adm-success); } }
+  &--warning { background: var(--adm-warning-soft); strong { color: var(--adm-warning); } }
+  &--danger { background: var(--adm-danger-soft); strong { color: var(--adm-danger); } }
+}

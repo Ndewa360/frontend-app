@@ -1,8 +1,7 @@
-import { SubscriptionFilters, SubscriptionAction, BulkSubscriptionAction } from './admin-subscriptions.model';
+import { SubscriptionFilters } from './admin-subscriptions.model';
 
 export namespace AdminSubscriptionsAction {
-  
-  // Load Actions
+
   export class LoadSubscriptions {
     static readonly type = '[Admin Subscriptions] Load Subscriptions';
     constructor(public filters?: SubscriptionFilters) {}
@@ -12,19 +11,9 @@ export namespace AdminSubscriptionsAction {
     static readonly type = '[Admin Subscriptions] Load Stats';
   }
 
-  export class LoadSubscriptionDetails {
-    static readonly type = '[Admin Subscriptions] Load Subscription Details';
-    constructor(public subscriptionId: string) {}
-  }
-
-  // Filter Actions
-  export class SetFilters {
-    static readonly type = '[Admin Subscriptions] Set Filters';
-    constructor(public filters: SubscriptionFilters) {}
-  }
-
-  export class ClearFilters {
-    static readonly type = '[Admin Subscriptions] Clear Filters';
+  /** Recharge la liste (avec les filtres en cours) et les chiffres. */
+  export class RefreshData {
+    static readonly type = '[Admin Subscriptions] Refresh Data';
   }
 
   export class SuspendAccount {
@@ -37,90 +26,13 @@ export namespace AdminSubscriptionsAction {
     constructor(public subscriptionId: string) {}
   }
 
-  // Payment Actions
   export class SendPaymentReminder {
     static readonly type = '[Admin Subscriptions] Send Payment Reminder';
     constructor(public subscriptionId: string) {}
   }
 
-  export class MarkPaymentAsPaid {
-    static readonly type = '[Admin Subscriptions] Mark Payment As Paid';
-    constructor(public subscriptionId: string, public periodId: string, public paymentReference: string) {}
-  }
-
-  // Selection Actions
-  export class SelectSubscription {
-    static readonly type = '[Admin Subscriptions] Select Subscription';
-    constructor(public subscriptionId: string) {}
-  }
-
-  export class UnselectSubscription {
-    static readonly type = '[Admin Subscriptions] Unselect Subscription';
-    constructor(public subscriptionId: string) {}
-  }
-
-  export class SelectAllSubscriptions {
-    static readonly type = '[Admin Subscriptions] Select All Subscriptions';
-  }
-
-  export class ClearSelection {
-    static readonly type = '[Admin Subscriptions] Clear Selection';
-  }
-
-  // Export Actions
   export class ExportSubscriptions {
     static readonly type = '[Admin Subscriptions] Export Subscriptions';
     constructor(public filters?: SubscriptionFilters) {}
-  }
-
-  // Utility Actions
-  export class RefreshData {
-    static readonly type = '[Admin Subscriptions] Refresh Data';
-  }
-
-  export class SetLoading {
-    static readonly type = '[Admin Subscriptions] Set Loading';
-    constructor(public loading: boolean) {}
-  }
-
-  export class SetError {
-    static readonly type = '[Admin Subscriptions] Set Error';
-    constructor(public error: any) {}
-  }
-
-  export class ClearError {
-    static readonly type = '[Admin Subscriptions] Clear Error';
-  }
-
-  // Success Actions
-  export class LoadSubscriptionsSuccess {
-    static readonly type = '[Admin Subscriptions] Load Subscriptions Success';
-    constructor(public data: { subscriptions: any[], total: number, meta: any }) {}
-  }
-
-  export class LoadStatsSuccess {
-    static readonly type = '[Admin Subscriptions] Load Stats Success';
-    constructor(public stats: any) {}
-  }
-
-  export class SubscriptionActionSuccess {
-    static readonly type = '[Admin Subscriptions] Subscription Action Success';
-    constructor(public result: any) {}
-  }
-
-  // Error Actions
-  export class LoadSubscriptionsError {
-    static readonly type = '[Admin Subscriptions] Load Subscriptions Error';
-    constructor(public error: any) {}
-  }
-
-  export class LoadStatsError {
-    static readonly type = '[Admin Subscriptions] Load Stats Error';
-    constructor(public error: any) {}
-  }
-
-  export class SubscriptionActionError {
-    static readonly type = '[Admin Subscriptions] Subscription Action Error';
-    constructor(public error: any) {}
   }
 }

@@ -1,15 +1,14 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Store } from '@ngxs/store';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { Subject } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
-import { UserProfileState } from '../../../../../../shared/store/user-profile/user-profile.state';
 import { trackByFn } from '../../../../../../shared/utils/track-by.util';
 import { AdminPlatformFinanceService, OwnerWithdrawal } from '../../../../services/admin-platform-finance.service';
-import { isSuperAdmin } from '../../../../utils/admin-roles';
+import { AdminAccessService } from '../../../../services/admin-access.service';
+import { serverMessage } from '../../../../utils/server-message';
 
 /**
  * Retraits de propriétaires dont l'opérateur n'a pas confirmé l'issue. Ils ne
@@ -30,7 +29,7 @@ export class OwnerWithdrawalsComponent implements OnInit, OnDestroy {
   withdrawals: OwnerWithdrawal[] = [];
   loading = false;
   loadError = false;
-  canSettle = false;
+  readonly canSettle = inject(AdminAccessService).isSuperAdmin;
 
   selected: OwnerWithdrawal | null = null;
   outcome: 'PAID' | 'NOT_PAID' | null = null;
@@ -40,13 +39,11 @@ export class OwnerWithdrawalsComponent implements OnInit, OnDestroy {
 
   constructor(
     private finance: AdminPlatformFinanceService,
-    private store: Store,
     private toastr: ToastrService,
     private translate: TranslateService,
   ) {}
 
   ngOnInit(): void {
-    this.canSettle = isSuperAdmin(this.store.selectSnapshot(UserProfileState.selectStateUserProfile));
     this.load();
   }
 
@@ -90,8 +87,7 @@ export class OwnerWithdrawalsComponent implements OnInit, OnDestroy {
           this.load();
         },
         error: (error) => {
-          const message = error?.error?.message;
-          this.toastr.error((Array.isArray(message) ? message[0] : message) || this.translate.instant('ADMIN.OWNER_WITHDRAWALS.ERROR'));
+          this.toastr.error(serverMessage(error, this.translate.instant('ADMIN.OWNER_WITHDRAWALS.ERROR')));
           this.selected = null;
           // Le retrait a pu être confirmé entre-temps par l'opérateur.
           this.load();

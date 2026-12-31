@@ -1,60 +1,56 @@
 <!-- Admin Subscriptions Management -->
 <div class="subs-page">
 
-  <!-- Page Header -->
-  <div class="subs-header">
-    <div class="subs-header-left">
-      <h1 class="subs-title">
-        <i class="fas fa-crown subs-title-icon"></i>
-        {{ 'ADMIN.SUBSCRIPTIONS.ABONNEMENTS' | translate }}
-      </h1>
-      <p class="subs-subtitle">{{ 'ADMIN.SUBSCRIPTIONS.PALIERS_DE_LA_GRILLE_LOYERS' | translate }}</p>
+  <header class="adm-page__header">
+    <div>
+      <h1><i class="fas fa-crown" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.ABONNEMENTS' | translate }}</h1>
+      <p>{{ 'ADMIN.SUBSCRIPTIONS.PALIERS_DE_LA_GRILLE_LOYERS' | translate }}</p>
     </div>
     <div class="subs-header-actions">
-      <button class="subs-btn subs-btn-outline" (click)="onToggleFilters()" [class.active]="showFilters">
-        <i class="fas fa-filter"></i> {{ 'ADMIN.SUBSCRIPTIONS.FILTRES' | translate }}
+      <button class="subs-btn subs-btn-outline" (click)="onToggleFilters()" [attr.aria-expanded]="showFilters" [class.active]="showFilters">
+        <i class="fas fa-filter" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.FILTRES' | translate }}
       </button>
       <button class="subs-btn subs-btn-outline" (click)="onExportData()">
-        <i class="fas fa-download"></i> {{ 'ADMIN.SUBSCRIPTIONS.EXPORTER' | translate }}
+        <i class="fas fa-download" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.EXPORTER' | translate }}
       </button>
       <button class="subs-btn subs-btn-primary" (click)="onRefreshData()" [disabled]="isRefreshing">
-        <i class="fas fa-sync-alt" [class.fa-spin]="isRefreshing"></i> {{ 'ADMIN.SUBSCRIPTIONS.ACTUALISER' | translate }}
+        <i class="fas fa-sync-alt" aria-hidden="true" [class.fa-spin]="isRefreshing"></i> {{ 'ADMIN.SUBSCRIPTIONS.ACTUALISER' | translate }}
       </button>
     </div>
-  </div>
+  </header>
 
   <!-- Stats Cards -->
   <div class="subs-stats" *ngIf="stats$ | async as stats">
     <div class="subs-stat-card subs-stat-blue">
-      <div class="subs-stat-icon"><i class="fas fa-users"></i></div>
+      <div class="subs-stat-icon"><i class="fas fa-users" aria-hidden="true"></i></div>
       <div class="subs-stat-body">
         <div class="subs-stat-value">{{ stats.overview.totalUsers | number }}</div>
         <div class="subs-stat-label">{{ 'ADMIN.SUBSCRIPTIONS.ABONNEMENTS_EN_COURS' | translate }}</div>
       </div>
     </div>
     <div class="subs-stat-card subs-stat-gold">
-      <div class="subs-stat-icon"><i class="fas fa-crown"></i></div>
+      <div class="subs-stat-icon"><i class="fas fa-crown" aria-hidden="true"></i></div>
       <div class="subs-stat-body">
         <div class="subs-stat-value">{{ stats.overview.premiumUsers | number }}</div>
         <div class="subs-stat-label">{{ 'ADMIN.SUBSCRIPTIONS.COMPTES_PAYANTS_PRO_GOLD' | translate }}</div>
       </div>
     </div>
     <div class="subs-stat-card subs-stat-green">
-      <div class="subs-stat-icon"><i class="fas fa-check-circle"></i></div>
+      <div class="subs-stat-icon"><i class="fas fa-check-circle" aria-hidden="true"></i></div>
       <div class="subs-stat-body">
         <div class="subs-stat-value">{{ stats.overview.activeUsers | number }}</div>
         <div class="subs-stat-label">{{ 'ADMIN.SUBSCRIPTIONS.COMPTES_ACTIFS' | translate }}</div>
       </div>
     </div>
     <div class="subs-stat-card subs-stat-orange">
-      <div class="subs-stat-icon"><i class="fas fa-pause-circle"></i></div>
+      <div class="subs-stat-icon"><i class="fas fa-pause-circle" aria-hidden="true"></i></div>
       <div class="subs-stat-body">
         <div class="subs-stat-value">{{ stats.overview.suspendedUsers | number }}</div>
         <div class="subs-stat-label">{{ 'ADMIN.SUBSCRIPTIONS.SUSPENDUS_IMPAYE' | translate }}</div>
       </div>
     </div>
     <div class="subs-stat-card subs-stat-red">
-      <div class="subs-stat-icon"><i class="fas fa-exclamation-circle"></i></div>
+      <div class="subs-stat-icon"><i class="fas fa-exclamation-circle" aria-hidden="true"></i></div>
       <div class="subs-stat-body">
         <div class="subs-stat-value">{{ formatCurrency(stats.overview.totalUnpaidAmount) }}</div>
         <div class="subs-stat-label">{{ 'ADMIN.SUBSCRIPTIONS.IMPAYES_FACTURES' | translate:{ p0: (stats.overview.unpaidInvoicesCount | number) } }}</div>
@@ -65,10 +61,10 @@
   <!-- Tab Navigation -->
   <div class="subs-tab-nav">
     <button class="subs-tab-btn" [class.active]="selectedTab === 'overview'" (click)="onTabChange('overview')">
-      <i class="fas fa-list"></i> {{ 'ADMIN.SUBSCRIPTIONS.LISTE_DES_SOUSCRIPTIONS' | translate }}
+      <i class="fas fa-list" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.LISTE_DES_SOUSCRIPTIONS' | translate }}
     </button>
     <button class="subs-tab-btn" [class.active]="selectedTab === 'analytics'" (click)="onTabChange('analytics')">
-      <i class="fas fa-chart-line"></i> {{ 'ADMIN.SUBSCRIPTIONS.ANALYSES' | translate }}
+      <i class="fas fa-chart-line" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.ANALYSES' | translate }}
     </button>
   </div>
 
@@ -110,10 +106,10 @@
       </div>
       <div class="subs-filters-actions">
         <button class="subs-btn subs-btn-ghost" (click)="onClearFilters()">
-          <i class="fas fa-times"></i> {{ 'ADMIN.SUBSCRIPTIONS.EFFACER' | translate }}
+          <i class="fas fa-times" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.EFFACER' | translate }}
         </button>
         <button class="subs-btn subs-btn-primary" (click)="onApplyFilters(currentFilters)">
-          <i class="fas fa-search"></i> {{ 'ADMIN.SUBSCRIPTIONS.APPLIQUER' | translate }}
+          <i class="fas fa-search" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.APPLIQUER' | translate }}
         </button>
       </div>
     </div>
@@ -122,7 +118,7 @@
     <div class="subs-table-card">
       <div class="subs-table-header">
         <h3 class="subs-table-title">
-          <i class="fas fa-list"></i> {{ 'ADMIN.SUBSCRIPTIONS.LISTE_DES_SOUSCRIPTIONS' | translate }}
+          <i class="fas fa-list" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.LISTE_DES_SOUSCRIPTIONS' | translate }}
         </h3>
         <span class="subs-table-count" *ngIf="pagination$ | async as p">
           {{ 'ADMIN.SUBSCRIPTIONS.RESULTS_COUNT' | translate:{ count: p.total } }}
@@ -140,13 +136,13 @@
         <table class="subs-table">
           <thead>
             <tr>
-              <th (click)="onSortChange('user.firstName')" class="sortable">{{ 'ADMIN.SUBSCRIPTIONS.UTILISATEUR' | translate }} <i class="fas fa-sort"></i></th>
-              <th (click)="onSortChange('currentTier')" class="sortable">{{ 'ADMIN.SUBSCRIPTIONS.PALIER' | translate }} <i class="fas fa-sort"></i></th>
-              <th (click)="onSortChange('monthlyAmount')" class="sortable">{{ 'ADMIN.SUBSCRIPTIONS.MONTANT_MOIS' | translate }} <i class="fas fa-sort"></i></th>
-              <th (click)="onSortChange('accountStatus')" class="sortable">{{ 'ADMIN.SUBSCRIPTIONS.STATUT' | translate }} <i class="fas fa-sort"></i></th>
-              <th>{{ 'ADMIN.SUBSCRIPTIONS.PAIEMENTS' | translate }}</th>
-              <th (click)="onSortChange('propertyCount')" class="sortable">{{ 'ADMIN.SUBSCRIPTIONS.BIENS_FACTURES' | translate }} <i class="fas fa-sort"></i></th>
-              <th (click)="onSortChange('createdAt')" class="sortable">{{ 'ADMIN.SUBSCRIPTIONS.CREE_LE' | translate }} <i class="fas fa-sort"></i></th>
+              <th *ngFor="let c of columns" scope="col" [attr.aria-sort]="c.sort ? ariaSort(c.sort) : null">
+                <button *ngIf="c.sort as sort; else plain" type="button" class="subs-sort" (click)="onSortChange(sort)">
+                  {{ 'ADMIN.SUBSCRIPTIONS.' + c.label | translate }}
+                  <i class="fas" aria-hidden="true" [class.fa-sort]="ariaSort(sort) === 'none'" [class.fa-sort-up]="ariaSort(sort) === 'ascending'" [class.fa-sort-down]="ariaSort(sort) === 'descending'"></i>
+                </button>
+                <ng-template #plain>{{ 'ADMIN.SUBSCRIPTIONS.' + c.label | translate }}</ng-template>
+              </th>
               <th class="col-actions">{{ 'ADMIN.SUBSCRIPTIONS.ACTIONS' | translate }}</th>
             </tr>
           </thead>
@@ -197,24 +193,26 @@
               <td class="col-actions">
                 <div class="subs-actions" [class.open]="openMenuId === sub._id">
                   <button class="subs-menu-btn" (click)="toggleSubscriptionMenu(sub._id)" [attr.aria-label]="'ADMIN.SUBSCRIPTIONS.ACTIONS' | translate" [attr.aria-expanded]="openMenuId === sub._id">
-                    <i class="fas fa-ellipsis-v"></i>
+                    <i class="fas fa-ellipsis-v" aria-hidden="true"></i>
                   </button>
                   <div class="subs-dropdown" *ngIf="openMenuId === sub._id">
                     <button class="subs-dropdown-item" (click)="onViewDetails(sub)">
-                      <i class="fas fa-eye"></i> {{ 'ADMIN.SUBSCRIPTIONS.VOIR_DETAILS' | translate }}
+                      <i class="fas fa-eye" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.VOIR_DETAILS' | translate }}
                     </button>
+                    <ng-container *ngIf="canManage">
                     <div class="subs-dropdown-divider"></div>
                     <button class="subs-dropdown-item subs-item-warning"
                             *ngIf="sub.accountStatus !== 'disabled'" (click)="onSuspendAccount(sub)">
-                      <i class="fas fa-ban"></i> {{ 'ADMIN.SUBSCRIPTIONS.BLOQUER_LE_COMPTE' | translate }}
+                      <i class="fas fa-ban" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.BLOQUER_LE_COMPTE' | translate }}
                     </button>
                     <button class="subs-dropdown-item subs-item-success"
                             *ngIf="sub.accountStatus === 'suspended' || sub.accountStatus === 'disabled'" (click)="onReactivateAccount(sub)">
-                      <i class="fas fa-play"></i> {{ 'ADMIN.SUBSCRIPTIONS.REACTIVER' | translate }}
+                      <i class="fas fa-play" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.REACTIVER' | translate }}
                     </button>
                     <button class="subs-dropdown-item" *ngIf="sub.hasUnpaidInvoices" (click)="onSendPaymentReminder(sub)">
-                      <i class="fas fa-envelope"></i> {{ 'ADMIN.SUBSCRIPTIONS.RAPPEL_PAIEMENT' | translate }}
+                      <i class="fas fa-envelope" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.RAPPEL_PAIEMENT' | translate }}
                     </button>
+                    </ng-container>
                   </div>
                 </div>
               </td>
@@ -222,29 +220,37 @@
           </tbody>
         </table>
 
+        <div class="adm-notice adm-notice--danger subs-load-error" *ngIf="loadFailed$ | async" role="alert">
+          <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+          <span>{{ 'ADMIN.TOASTS.SUBSCRIPTIONS_LOAD_FAILED' | translate }}</span>
+          <button type="button" class="adm-btn adm-btn--sm" (click)="onRefreshData()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
+        </div>
+
         <!-- Empty State -->
-        <div class="subs-empty" *ngIf="(subscriptions$ | async)?.length === 0">
-          <i class="fas fa-users subs-empty-icon"></i>
+        <div class="subs-empty" *ngIf="(subscriptions$ | async)?.length === 0 && !(loadFailed$ | async)">
+          <i class="fas fa-users subs-empty-icon" aria-hidden="true"></i>
           <h3>{{ 'ADMIN.SUBSCRIPTIONS.AUCUNE_SOUSCRIPTION_TROUVEE' | translate }}</h3>
           <p>{{ 'ADMIN.SUBSCRIPTIONS.AUCUNE_SOUSCRIPTION_NE_CORRESPOND_AUX' | translate }}</p>
         </div>
       </div>
 
       <!-- Pagination -->
-      <div class="subs-pagination" *ngIf="pagination$ | async as pagination">
+      <ng-container *ngIf="pagination$ | async as pagination">
+      <div class="subs-pagination" *ngIf="pagination.total > 0">
         <div class="subs-pagination-info">
           {{ 'ADMIN.SUBSCRIPTIONS.AFFICHAGE_A_SUR_RESULTATS' | translate:{ p0: ((pagination.page - 1) * pagination.limit + 1), p1: (getPaginationEnd(pagination)), p2: (pagination.total) } }}
         </div>
         <div class="subs-pagination-controls">
-          <button class="subs-page-btn" [disabled]="pagination.page <= 1" (click)="onPageChange(pagination.page - 1)">
-            <i class="fas fa-chevron-left"></i>
+          <button type="button" class="subs-page-btn" [attr.aria-label]="'ADMIN.COMMON.PREVIOUS' | translate" [disabled]="pagination.page <= 1" (click)="onPageChange(pagination.page - 1)">
+            <i class="fas fa-chevron-left" aria-hidden="true"></i>
           </button>
           <span class="subs-page-current">{{ 'ADMIN.SUBSCRIPTIONS.PAGE' | translate:{ p0: (pagination.page), p1: (pagination.totalPages) } }}</span>
-          <button class="subs-page-btn" [disabled]="pagination.page >= pagination.totalPages" (click)="onPageChange(pagination.page + 1)">
-            <i class="fas fa-chevron-right"></i>
+          <button type="button" class="subs-page-btn" [attr.aria-label]="'ADMIN.COMMON.NEXT' | translate" [disabled]="pagination.page >= pagination.totalPages" (click)="onPageChange(pagination.page + 1)">
+            <i class="fas fa-chevron-right" aria-hidden="true"></i>
           </button>
         </div>
       </div>
+      </ng-container>
     </div>
 
   </ng-container>
@@ -254,11 +260,12 @@
 
     <!-- Sélecteur de période -->
     <div class="subs-analytics-toolbar">
-      <h3 class="subs-analytics-title"><i class="fas fa-chart-line"></i> {{ 'ADMIN.SUBSCRIPTIONS.ANALYSES_DES_ABONNEMENTS' | translate }}</h3>
+      <h3 class="subs-analytics-title"><i class="fas fa-chart-line" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.ANALYSES_DES_ABONNEMENTS' | translate }}</h3>
       <div class="subs-period-btns">
-        <button class="subs-period-btn" [class.active]="analyticsTimeRange==='7d'"  (click)="onAnalyticsTimeRangeChange('7d')">{{ 'ADMIN.SUBSCRIPTIONS.7_JOURS' | translate }}</button>
-        <button class="subs-period-btn" [class.active]="analyticsTimeRange==='30d'" (click)="onAnalyticsTimeRangeChange('30d')">{{ 'ADMIN.SUBSCRIPTIONS.30_JOURS' | translate }}</button>
-        <button class="subs-period-btn" [class.active]="analyticsTimeRange==='90d'" (click)="onAnalyticsTimeRangeChange('90d')">{{ 'ADMIN.SUBSCRIPTIONS.90_JOURS' | translate }}</button>
+        <button *ngFor="let range of analyticsRanges" type="button" class="subs-period-btn" [class.active]="analyticsTimeRange === range"
+                [attr.aria-pressed]="analyticsTimeRange === range" (click)="onAnalyticsTimeRangeChange(range)">
+          {{ (range === '7d' ? 'ADMIN.SUBSCRIPTIONS.7_JOURS' : range === '30d' ? 'ADMIN.SUBSCRIPTIONS.30_JOURS' : 'ADMIN.SUBSCRIPTIONS.90_JOURS') | translate }}
+        </button>
       </div>
     </div>
 
@@ -274,28 +281,28 @@
       <ng-container *ngIf="stats$ | async as stats">
         <div class="subs-analytics-kpis">
           <div class="subs-kpi-card subs-kpi-revenue">
-            <div class="subs-kpi-icon"><i class="fas fa-coins"></i></div>
+            <div class="subs-kpi-icon"><i class="fas fa-coins" aria-hidden="true"></i></div>
             <div class="subs-kpi-body">
               <div class="subs-kpi-value">{{ formatCurrency(stats.overview.totalRevenue) }}</div>
               <div class="subs-kpi-label">{{ 'ADMIN.SUBSCRIPTIONS.REVENUS_TOTAUX' | translate }}</div>
             </div>
           </div>
           <div class="subs-kpi-card subs-kpi-monthly">
-            <div class="subs-kpi-icon"><i class="fas fa-calendar-alt"></i></div>
+            <div class="subs-kpi-icon"><i class="fas fa-calendar-alt" aria-hidden="true"></i></div>
             <div class="subs-kpi-body">
               <div class="subs-kpi-value">{{ formatCurrency(stats.overview.monthlyRevenue) }}</div>
               <div class="subs-kpi-label">{{ 'ADMIN.SUBSCRIPTIONS.ENCAISSE_CE_MOIS' | translate }}</div>
             </div>
           </div>
           <div class="subs-kpi-card subs-kpi-unpaid">
-            <div class="subs-kpi-icon"><i class="fas fa-exclamation-circle"></i></div>
+            <div class="subs-kpi-icon"><i class="fas fa-exclamation-circle" aria-hidden="true"></i></div>
             <div class="subs-kpi-body">
               <div class="subs-kpi-value">{{ formatCurrency(stats.overview.totalUnpaidAmount) }}</div>
               <div class="subs-kpi-label">{{ 'ADMIN.SUBSCRIPTIONS.MONTANT_IMPAYE_FACTURES' | translate:{ p0: (stats.overview.unpaidInvoicesCount) } }}</div>
             </div>
           </div>
           <div class="subs-kpi-card subs-kpi-free">
-            <div class="subs-kpi-icon"><i class="fas fa-user"></i></div>
+            <div class="subs-kpi-icon"><i class="fas fa-user" aria-hidden="true"></i></div>
             <div class="subs-kpi-body">
               <div class="subs-kpi-value">{{ stats.overview.freeUsers | number }}</div>
               <div class="subs-kpi-label">{{ 'ADMIN.SUBSCRIPTIONS.COMPTES_GRATUITS' | translate }}<span *ngIf="stats.overview.trialUsers"> {{ 'ADMIN.SUBSCRIPTIONS.EN_ESSAI' | translate:{ p0: (stats.overview.trialUsers | number) } }}</span></div>
@@ -306,7 +313,7 @@
         <!-- ── Distribution des plans ── -->
         <div class="subs-table-card subs-analytics-section">
           <div class="subs-table-header">
-            <h3 class="subs-table-title"><i class="fas fa-chart-pie"></i> {{ 'ADMIN.SUBSCRIPTIONS.REPARTITION_PAR_PALIER' | translate }}</h3>
+            <h3 class="subs-table-title"><i class="fas fa-chart-pie" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.REPARTITION_PAR_PALIER' | translate }}</h3>
           </div>
           <div class="subs-plan-distribution">
             <div class="subs-plan-bar-row" *ngFor="let t of stats.trends?.tierDistribution || []">
@@ -341,7 +348,7 @@
       <div class="subs-analytics-grid" *ngIf="analyticsData">
         <div class="subs-analytics-card">
           <div class="subs-analytics-header">
-            <i class="fas fa-exchange-alt"></i>
+            <i class="fas fa-exchange-alt" aria-hidden="true"></i>
             <h4>{{ 'ADMIN.SUBSCRIPTIONS.TAUX_DE_CONVERSION' | translate }}</h4>
           </div>
           <div class="subs-analytics-value">{{ analyticsData.conversionRate | number:'1.1-1' }}%</div>
@@ -353,23 +360,23 @@
         </div>
         <div class="subs-analytics-card">
           <div class="subs-analytics-header">
-            <i class="fas fa-user-plus"></i>
+            <i class="fas fa-user-plus" aria-hidden="true"></i>
             <h4>{{ 'ADMIN.SUBSCRIPTIONS.NOUVEAUX_INSCRITS' | translate }}</h4>
           </div>
           <div class="subs-analytics-value">{{ analyticsData.newUsers | number }}</div>
-          <p class="subs-analytics-desc">{{ 'ADMIN.SUBSCRIPTIONS.SUR_LES' | translate:{ p0: (analyticsTimeRange) } }}</p>
+          <p class="subs-analytics-desc">{{ 'ADMIN.SUBSCRIPTIONS.SUR_LES' | translate:{ p0: analyticsDays } }}</p>
         </div>
         <div class="subs-analytics-card">
           <div class="subs-analytics-header">
-            <i class="fas fa-crown"></i>
+            <i class="fas fa-crown" aria-hidden="true"></i>
             <h4>{{ 'ADMIN.SUBSCRIPTIONS.NOUVEAUX_COMPTES_PAYANTS_2' | translate }}</h4>
           </div>
           <div class="subs-analytics-value">{{ analyticsData.newPremium | number }}</div>
-          <p class="subs-analytics-desc">{{ 'ADMIN.SUBSCRIPTIONS.SUR_LES' | translate:{ p0: (analyticsTimeRange) } }}</p>
+          <p class="subs-analytics-desc">{{ 'ADMIN.SUBSCRIPTIONS.SUR_LES' | translate:{ p0: analyticsDays } }}</p>
         </div>
         <div class="subs-analytics-card" *ngIf="stats$ | async as stats">
           <div class="subs-analytics-header">
-            <i class="fas fa-user-dollar"></i>
+            <i class="fas fa-hand-holding-usd" aria-hidden="true"></i>
             <h4>{{ 'ADMIN.SUBSCRIPTIONS.REVENU_MOYEN_PAR_COMPTE_PAYANT' | translate }}</h4>
           </div>
           <div class="subs-analytics-value">{{ formatCurrency(stats.topMetrics.averageRevenuePerUser) }}</div>
@@ -380,7 +387,7 @@
       <!-- ── Graphique tendances revenus ── -->
       <div class="subs-table-card subs-analytics-section" *ngIf="revenueTrends.length > 0">
         <div class="subs-table-header">
-          <h3 class="subs-table-title"><i class="fas fa-chart-bar"></i> {{ 'ADMIN.SUBSCRIPTIONS.TENDANCES_DES_REVENUS' | translate }}</h3>
+          <h3 class="subs-table-title"><i class="fas fa-chart-bar" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.TENDANCES_DES_REVENUS' | translate }}</h3>
           <span class="subs-table-count">{{ 'ADMIN.SUBSCRIPTIONS.POINTS' | translate:{ p0: (revenueTrends.length) } }}</span>
         </div>
         <div class="subs-trend-chart">
@@ -398,8 +405,8 @@
         </div>
       </div>
       <div class="subs-table-card subs-analytics-section" *ngIf="revenueTrends.length === 0 && !isLoadingAnalytics">
-        <div class="subs-empty" style="padding:32px">
-          <i class="fas fa-chart-bar subs-empty-icon"></i>
+        <div class="subs-empty">
+          <i class="fas fa-chart-bar subs-empty-icon" aria-hidden="true"></i>
           <h3>{{ 'ADMIN.SUBSCRIPTIONS.AUCUNE_TENDANCE_DE_REVENUS' | translate }}</h3>
           <p>{{ 'ADMIN.SUBSCRIPTIONS.AUCUN_PAIEMENT_ENREGISTRE_SUR_CETTE' | translate }}</p>
         </div>
@@ -409,7 +416,7 @@
       <div class="subs-table-card subs-analytics-section" *ngIf="churnRiskUsers.length > 0">
         <div class="subs-table-header">
           <h3 class="subs-table-title">
-            <i class="fas fa-exclamation-triangle" style="color:#f97316"></i>
+            <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
             {{ 'ADMIN.SUBSCRIPTIONS.COMPTES_A_RISQUE_IMPAYE_DE' | translate:{ p0: (churnRiskUsers.length) } }}
           </h3>
         </div>
@@ -421,7 +428,7 @@
                 <th>{{ 'ADMIN.SUBSCRIPTIONS.PALIER' | translate }}</th>
                 <th>{{ 'ADMIN.SUBSCRIPTIONS.STATUT' | translate }}</th>
                 <th>{{ 'ADMIN.SUBSCRIPTIONS.FACTURES_IMPAYEES' | translate }}</th>
-                <th class="col-actions">{{ 'ADMIN.SUBSCRIPTIONS.ACTIONS' | translate }}</th>
+                <th class="col-actions"><ng-container *ngIf="canManage">{{ 'ADMIN.SUBSCRIPTIONS.ACTIONS' | translate }}</ng-container></th>
               </tr>
             </thead>
             <tbody>
@@ -447,9 +454,9 @@
                   <span class="subs-badge subs-badge-danger">{{ 'ADMIN.SUBSCRIPTIONS.FACTURE_S' | translate:{ p0: (sub.unpaidCount || 0), p1: (formatCurrency(sub.unpaidAmount || 0)) } }}</span>
                 </td>
                 <td class="col-actions">
-                  <button class="subs-btn subs-btn-outline" style="padding:4px 10px;font-size:0.75rem"
+                  <button *ngIf="canManage" type="button" class="adm-btn adm-btn--sm"
                           (click)="onSendPaymentReminder(sub)">
-                    <i class="fas fa-envelope"></i> {{ 'ADMIN.SUBSCRIPTIONS.RAPPEL' | translate }}
+                    <i class="fas fa-envelope" aria-hidden="true"></i> {{ 'ADMIN.SUBSCRIPTIONS.RAPPEL' | translate }}
                   </button>
                 </td>
               </tr>
@@ -458,8 +465,8 @@
         </div>
       </div>
       <div class="subs-table-card subs-analytics-section" *ngIf="churnRiskUsers.length === 0 && !isLoadingAnalytics">
-        <div class="subs-empty" style="padding:32px">
-          <i class="fas fa-check-circle subs-empty-icon" style="color:#10b981"></i>
+        <div class="subs-empty">
+          <i class="fas fa-check-circle subs-empty-icon" aria-hidden="true"></i>
           <h3>{{ 'ADMIN.SUBSCRIPTIONS.AUCUN_COMPTE_A_RISQUE' | translate }}</h3>
           <p>{{ 'ADMIN.SUBSCRIPTIONS.AUCUNE_FACTURE_PAYANTE_N_EST' | translate }}</p>
         </div>
@@ -469,7 +476,7 @@
       <div class="subs-table-card subs-analytics-section" *ngIf="upgradeOpportunities.length > 0">
         <div class="subs-table-header">
           <h3 class="subs-table-title">
-            <i class="fas fa-arrow-up" style="color:#10b981"></i>
+            <i class="fas fa-arrow-up" aria-hidden="true"></i>
             {{ 'ADMIN.SUBSCRIPTIONS.COMPTES_GRATUITS_PROCHES_DU_PRO' | translate:{ p0: (upgradeOpportunities.length) } }}
           </h3>
         </div>
@@ -512,8 +519,8 @@
         </div>
       </div>
       <div class="subs-table-card subs-analytics-section" *ngIf="upgradeOpportunities.length === 0 && !isLoadingAnalytics">
-        <div class="subs-empty" style="padding:32px">
-          <i class="fas fa-arrow-up subs-empty-icon" style="color:#10b981"></i>
+        <div class="subs-empty">
+          <i class="fas fa-arrow-up subs-empty-icon" aria-hidden="true"></i>
           <h3>{{ 'ADMIN.SUBSCRIPTIONS.AUCUN_COMPTE_GRATUIT_PROCHE_DU' | translate }}</h3>
           <p>{{ 'ADMIN.SUBSCRIPTIONS.AUCUN_COMPTE_GRATUIT_N_A' | translate }}</p>
         </div>

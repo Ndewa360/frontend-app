@@ -65,6 +65,10 @@ export class LanguageUrlService {
   }
 
   getCurrentLanguage(): string {
+    // Premier chargement : les gardes s'exécutent avant la fin de la navigation,
+    // la langue demandée n'est encore que dans l'adresse visée.
+    const target = this.router.getCurrentNavigation?.()?.extractedUrl?.toString().split(/[/?#]/)[1];
+    if (target && this.supportedLanguages.includes(target)) return target;
     return this.currentLanguage;
   }
 

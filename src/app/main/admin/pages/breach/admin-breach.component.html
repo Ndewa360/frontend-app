@@ -1,193 +1,172 @@
-<div class="breach-page">
-
-  <!-- Header -->
-  <div class="breach-header">
-    <div class="breach-header-left">
-      <i class="fas fa-shield-virus breach-header-icon"></i>
-      <div>
-        <h1 class="breach-title">{{ 'ADMIN.BREACH.VIOLATIONS_DE_DONNEES' | translate }}</h1>
-        <p class="breach-subtitle">{{ 'ADMIN.BREACH.REGISTRE_DES_INCIDENTS_CONFORMITE_RGPD' | translate }}</p>
-      </div>
+<div class="adm-page">
+  <header class="adm-page__header">
+    <div>
+      <h1><i class="fas fa-shield-virus" aria-hidden="true"></i> {{ 'ADMIN.BREACH.VIOLATIONS_DE_DONNEES' | translate }}</h1>
+      <p>{{ 'ADMIN.BREACH.REGISTRE_DES_INCIDENTS_CONFORMITE_RGPD' | translate }}</p>
     </div>
-    <button class="btn-declare" (click)="showDeclareForm = !showDeclareForm; showUpdatePanel = false">
-      <i class="fas fa-plus"></i> {{ 'ADMIN.BREACH.DECLARER_UN_INCIDENT' | translate }}
-    </button>
-  </div>
-
-  <!-- Alerte 72 h : autorité à notifier -->
-  <ng-container *ngIf="pendingNotification$ | async as pending">
-    <div class="breach-alert" *ngIf="pending.length > 0" role="alert"
-         [class.breach-alert--overdue]="isOverdue(pending[0].notificationDeadline)">
-      <i class="fas fa-bell"></i>
-      <div>
-        <strong>{{ 'ADMIN.BREACH.INCIDENT_S_A_NOTIFIER_A' | translate:{ p0: (pending.length) } }}</strong>
-        <span *ngIf="isOverdue(pending[0].notificationDeadline)"> {{ 'ADMIN.BREACH.LE_DELAI_LEGAL_DE_72' | translate }}</span>
-        <span *ngIf="!isOverdue(pending[0].notificationDeadline)"> {{ 'ADMIN.BREACH.LE_PLUS_URGENT_EXPIRE_DANS' | translate:{ p0: (hoursLeft(pending[0].notificationDeadline)), p1: (pending[0].notificationDeadline | date:'dd/MM/yyyy HH:mm') } }}</span>
-      </div>
-      <button class="btn-alert" type="button" (click)="selectIncident(pending[0])">{{ 'ADMIN.BREACH.OUVRIR' | translate }}</button>
-    </div>
-  </ng-container>
-
-  <!-- Formulaire déclaration -->
-  <div class="breach-form-panel" *ngIf="showDeclareForm">
-    <h2 class="panel-title"><i class="fas fa-exclamation-triangle"></i> {{ 'ADMIN.BREACH.NOUVEL_INCIDENT' | translate }}</h2>
-    <div class="form-grid">
-      <div class="form-group">
-        <label>{{ 'ADMIN.BREACH.TYPE_D_INCIDENT' | translate }}</label>
-        <select [(ngModel)]="form.type">
-          <option value="">{{ 'ADMIN.BREACH.SELECTIONNER' | translate }}</option>
-          <option *ngFor="let t of types trackBy: trackByFn" [value]="t.value">{{ t.label | translate }}</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>{{ 'ADMIN.BREACH.SEVERITE' | translate }}</label>
-        <select [(ngModel)]="form.severity">
-          <option value="">{{ 'ADMIN.BREACH.SELECTIONNER' | translate }}</option>
-          <option *ngFor="let s of severities trackBy: trackByFn" [value]="s.value">{{ s.label | translate }}</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>{{ 'ADMIN.BREACH.NOMBRE_D_UTILISATEURS_AFFECTES' | translate }}</label>
-        <input type="number" [(ngModel)]="form.affectedUsersCount" min="0" />
-      </div>
-      <div class="form-group">
-        <label>{{ 'ADMIN.BREACH.DATE_DE_DETECTION' | translate }}</label>
-        <input type="datetime-local" [(ngModel)]="form.detectedAt" />
-      </div>
-      <div class="form-group form-group--full">
-        <label>{{ 'ADMIN.BREACH.TYPES_DE_DONNEES_AFFECTEES' | translate }} <span class="hint">{{ 'ADMIN.BREACH.SEPARES_PAR_DES_VIRGULES' | translate }}</span></label>
-        <input type="text" [(ngModel)]="dataTypesInput" [placeholder]="'ADMIN.BREACH.EMAIL_TELEPHONE_PAIEMENT' | translate" />
-      </div>
-      <div class="form-group form-group--full">
-        <label>{{ 'ADMIN.BREACH.DESCRIPTION_DE_L_INCIDENT' | translate }}</label>
-        <textarea [(ngModel)]="form.description" rows="4" [placeholder]="'ADMIN.BREACH.DECRIVEZ_L_INCIDENT_EN_DETAIL' | translate"></textarea>
-      </div>
-    </div>
-    <div class="form-actions">
-      <button class="btn-cancel" (click)="showDeclareForm = false">{{ 'ADMIN.BREACH.ANNULER' | translate }}</button>
-      <button class="btn-submit" (click)="submitDeclare()"
-              [disabled]="!form.type || !form.severity || !form.description || (saving$ | async)">
-        <i class="fas fa-paper-plane"></i>
-        {{ (saving$ | async) ? ('ADMIN.BREACH.ENVOI' | translate) : ('ADMIN.BREACH.DECLARER_ET_NOTIFIER_LE_DPO' | translate) }}
+    <div class="breach-actions">
+      <button type="button" class="adm-btn" (click)="load()" [disabled]="isLoading">
+        <i class="fas fa-sync-alt" [class.fa-spin]="isLoading" aria-hidden="true"></i> {{ 'ADMIN.COMMON.REFRESH' | translate }}
+      </button>
+      <button *ngIf="canManage" type="button" class="adm-btn adm-btn--primary" (click)="openDeclare()">
+        <i class="fas fa-plus" aria-hidden="true"></i> {{ 'ADMIN.BREACH.DECLARER_UN_INCIDENT' | translate }}
       </button>
     </div>
-    <div class="form-notice">
-      <i class="fas fa-info-circle"></i>
-      {{ 'ADMIN.BREACH.LA_DECLARATION_DECLENCHE_AUTOMATIQUEMENT_UN' | translate }}
-    </div>
+  </header>
+
+  <!-- Alerte des 72 h -->
+  <div *ngIf="pending[0] as urgent" class="adm-notice" role="alert"
+       [class.adm-notice--danger]="isOverdue(urgent)" [class.adm-notice--warning]="!isOverdue(urgent)">
+    <i class="fas fa-bell" aria-hidden="true"></i>
+    <span>
+      <strong>{{ 'ADMIN.BREACH.INCIDENT_S_A_NOTIFIER_A' | translate:{ p0: pending.length } }}</strong>
+      {{ isOverdue(urgent)
+        ? ('ADMIN.BREACH.LE_DELAI_LEGAL_DE_72' | translate)
+        : ('ADMIN.BREACH.LE_PLUS_URGENT_EXPIRE_DANS' | translate:{ p0: hoursLeft(urgent), p1: (urgent.notificationDeadline | date:'dd/MM/yyyy HH:mm') }) }}
+    </span>
+    <button type="button" class="adm-btn adm-btn--sm" (click)="open(urgent)">{{ 'ADMIN.BREACH.OUVRIR' | translate }}</button>
   </div>
 
-  <!-- Filtres -->
-  <div class="breach-filters">
-    <label>{{ 'ADMIN.BREACH.FILTRER_PAR_STATUT' | translate }}</label>
-    <select [(ngModel)]="filterStatus" (change)="load()">
-      <option value="">{{ 'ADMIN.BREACH.TOUS' | translate }}</option>
-      <option *ngFor="let s of statuses trackBy: trackByFn" [value]="s.value">{{ s.label | translate }}</option>
-    </select>
-    <button class="btn-refresh" (click)="load()"><i class="fas fa-sync-alt"></i></button>
+  <div class="adm-page__filters">
+    <label>
+      <span>{{ 'ADMIN.COMMON.STATUS' | translate }}</span>
+      <select [(ngModel)]="filterStatus" (ngModelChange)="applyFilter()">
+        <option value="">{{ 'ADMIN.COMMON.ALL' | translate }}</option>
+        <option *ngFor="let s of statuses; trackBy: trackByFn" [value]="s">{{ 'ADMIN.BREACH.STATUSES.' + s | translate }}</option>
+      </select>
+    </label>
   </div>
 
-  <!-- Contenu principal -->
-  <div class="breach-content">
-
-    <!-- Liste des incidents -->
-    <div class="breach-list" [class.breach-list--narrow]="showUpdatePanel">
-      <div *ngIf="loading$ | async" class="breach-loading">
-        <i class="fas fa-spinner fa-spin"></i> {{ 'ADMIN.BREACH.CHARGEMENT' | translate }}
-      </div>
-
-      <ng-container *ngIf="!(loading$ | async)">
-        <div *ngIf="(incidents$ | async)?.length === 0" class="breach-empty">
-          <i class="fas fa-check-circle"></i>
-          <p>{{ 'ADMIN.BREACH.AUCUN_INCIDENT_ENREGISTRE' | translate }}</p>
-        </div>
-
-        <div *ngFor="let incident of incidents$ | async trackBy: trackByFn"
-             class="incident-card"
-             [class.incident-card--selected]="(selected$ | async)?._id === incident._id"
-             [class.incident-card--overdue]="isOverdue(incident.notificationDeadline) && needsNotification(incident)"
-             (click)="selectIncident(incident)">
-
-          <div class="incident-card-header">
-            <span class="severity-badge" [style.background]="severityColor(incident.severity)">
-              {{ severityLabel(incident.severity) | translate }}
-            </span>
-            <span class="incident-type">{{ typeLabel(incident.type) | translate }}</span>
-            <span class="incident-status" [attr.data-status]="incident.status">
-              {{ statusLabel(incident.status) | translate }}
-            </span>
-          </div>
-
-          <p class="incident-desc">{{ incident.description }}</p>
-
-          <div class="incident-meta">
-            <span><i class="fas fa-users"></i> {{ 'ADMIN.BREACH.UTILISATEUR_S' | translate:{ p0: (incident.affectedUsersCount) } }}</span>
-            <span><i class="fas fa-calendar"></i> {{ incident.detectedAt | date:'dd/MM/yyyy HH:mm' }}</span>
-            <span class="deadline" [class.deadline--overdue]="isOverdue(incident.notificationDeadline) && needsNotification(incident)" [class.deadline--urgent]="isUrgent(incident)">
-              <i class="fas fa-clock"></i>
-              <ng-container *ngIf="needsNotification(incident)">
-                <ng-container *ngIf="isOverdue(incident.notificationDeadline)">{{ 'ADMIN.BREACH.DELAI_DE_72_H_DEPASSE' | translate }}</ng-container>
-                <ng-container *ngIf="!isOverdue(incident.notificationDeadline)">{{ 'ADMIN.BREACH.H_POUR_NOTIFIER' | translate:{ p0: (hoursLeft(incident.notificationDeadline)) } }}</ng-container>
-              </ng-container>
-              <ng-container *ngIf="!needsNotification(incident) && incident.status !== 'resolved'">{{ 'ADMIN.BREACH.AUTORITE_NOTIFIEE' | translate }}</ng-container>
-              <ng-container *ngIf="incident.status === 'resolved'">{{ 'ADMIN.BREACH.RESOLU' | translate }}</ng-container>
-            </span>
-          </div>
-
-          <div class="incident-tags" *ngIf="incident.affectedDataTypes?.length">
-            <span *ngFor="let tag of incident.affectedDataTypes trackBy: trackByFn" class="data-tag">{{ tag }}</span>
-          </div>
-        </div>
-      </ng-container>
-    </div>
-
-    <!-- Panneau de mise à jour -->
-    <div class="breach-detail" *ngIf="showUpdatePanel && (selected$ | async) as incident">
-      <div class="detail-header">
-        <h3>{{ 'ADMIN.BREACH.METTRE_A_JOUR_L_INCIDENT' | translate }}</h3>
-        <button class="btn-close" (click)="closeDetail()"><i class="fas fa-times"></i></button>
-      </div>
-
-      <div class="detail-info">
-        <div class="detail-row"><strong>{{ 'ADMIN.BREACH.TYPE' | translate }}</strong> {{ typeLabel(incident.type) | translate }}</div>
-        <div class="detail-row"><strong>{{ 'ADMIN.BREACH.SEVERITE_2' | translate }}</strong>
-          <span class="severity-badge" [style.background]="severityColor(incident.severity)">{{ severityLabel(incident.severity) | translate }}</span>
-        </div>
-        <div class="detail-row"><strong>{{ 'ADMIN.BREACH.DETECTE_LE' | translate }}</strong> {{ incident.detectedAt | date:'dd/MM/yyyy HH:mm' }}</div>
-        <div class="detail-row"><strong>{{ 'ADMIN.BREACH.DEADLINE_72H' | translate }}</strong>
-          <span [class.text-danger]="isOverdue(incident.notificationDeadline)">
-            {{ incident.notificationDeadline | date:'dd/MM/yyyy HH:mm' }}
-          </span>
-        </div>
-        <div class="detail-row"><strong>{{ 'ADMIN.BREACH.DESCRIPTION' | translate }}</strong> {{ incident.description }}</div>
-        <div class="detail-row" *ngIf="incident.resolutionNotes"><strong>{{ 'ADMIN.BREACH.NOTES' | translate }}</strong> {{ incident.resolutionNotes }}</div>
-        <div class="detail-row" *ngIf="incident.authorityNotifiedAt">
-          <strong>{{ 'ADMIN.BREACH.AUTORITE_NOTIFIEE_LE' | translate }}</strong> {{ incident.authorityNotifiedAt | date:'dd/MM/yyyy HH:mm' }}
-        </div>
-      </div>
-
-      <div class="detail-form">
-        <div class="form-group">
-          <label>{{ 'ADMIN.BREACH.NOUVEAU_STATUT' | translate }}</label>
-          <select [(ngModel)]="updateForm.status">
-            <option *ngFor="let s of statuses trackBy: trackByFn" [value]="s.value">{{ s.label | translate }}</option>
-          </select>
-        </div>
-        <div class="form-group" *ngIf="updateForm.status === 'notified'">
-          <label>{{ 'ADMIN.BREACH.DATE_DE_NOTIFICATION_DE_L' | translate }}</label>
-          <input type="datetime-local" [(ngModel)]="updateForm.authorityNotifiedAt" />
-        </div>
-        <div class="form-group" *ngIf="updateForm.status === 'resolved'">
-          <label>{{ 'ADMIN.BREACH.NOTES_DE_RESOLUTION' | translate }}</label>
-          <textarea [(ngModel)]="updateForm.resolutionNotes" rows="3" [placeholder]="'ADMIN.BREACH.DECRIVEZ_LES_MESURES_PRISES' | translate"></textarea>
-        </div>
-        <button class="btn-submit" (click)="submitUpdate(incident._id)"
-                [disabled]="!updateForm.status || (saving$ | async)">
-          <i class="fas fa-save"></i>
-          {{ (saving$ | async) ? ('ADMIN.BREACH.ENREGISTREMENT' | translate) : ('ADMIN.BREACH.ENREGISTRER' | translate) }}
-        </button>
-      </div>
-    </div>
-
+  <div *ngIf="loadFailed" class="adm-notice adm-notice--danger" role="alert">
+    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+    <span>{{ 'ADMIN.BREACH.LOAD_ERROR' | translate }}</span>
+    <button type="button" class="adm-btn adm-btn--sm" (click)="load()">{{ 'ADMIN.COMMON.RETRY' | translate }}</button>
   </div>
+
+  <section class="adm-page__card" *ngIf="!loadFailed">
+    <div class="adm-table-scroll" *ngIf="incidents.length">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'ADMIN.BREACH.INCIDENT' | translate }}</th>
+            <th scope="col">{{ 'ADMIN.BREACH.SEVERITE' | translate }}</th>
+            <th scope="col">{{ 'ADMIN.BREACH.NOMBRE_D_UTILISATEURS_AFFECTES' | translate }}</th>
+            <th scope="col">{{ 'ADMIN.BREACH.DATE_DE_DETECTION' | translate }}</th>
+            <th scope="col">{{ 'ADMIN.BREACH.DEADLINE_72H' | translate }}</th>
+            <th scope="col">{{ 'ADMIN.COMMON.STATUS' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let incident of incidents; trackBy: trackByFn">
+            <td class="breach-incident">
+              <button type="button" class="adm-table__link" (click)="open(incident)">{{ 'ADMIN.BREACH.TYPES.' + incident.type | translate }}</button>
+              <div class="adm-muted breach-excerpt">{{ incident.description }}</div>
+            </td>
+            <td><span [class]="severityClass(incident.severity)">{{ 'ADMIN.BREACH.SEVERITIES.' + incident.severity | translate }}</span></td>
+            <td>{{ incident.affectedUsersCount | number }}</td>
+            <td class="adm-nowrap">{{ incident.detectedAt | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td>
+              <span [class]="deadlineClass(incident)">
+                {{ !needsNotification(incident) ? ((incident.authorityNotifiedAt || incident.status === 'notified' ? 'ADMIN.BREACH.AUTORITE_NOTIFIEE' : 'ADMIN.BREACH.CLOSED') | translate)
+                  : isOverdue(incident) ? ('ADMIN.BREACH.DELAI_DE_72_H_DEPASSE' | translate)
+                  : ('ADMIN.BREACH.H_POUR_NOTIFIER' | translate:{ p0: hoursLeft(incident) }) }}
+              </span>
+            </td>
+            <td><span [class]="statusClass(incident.status)">{{ 'ADMIN.BREACH.STATUSES.' + incident.status | translate }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p *ngIf="!incidents.length" class="adm-page__empty">
+      {{ (isLoading ? 'ADMIN.COMMON.LOADING' : filterStatus ? 'ADMIN.BREACH.EMPTY_FILTER' : 'ADMIN.BREACH.AUCUN_INCIDENT_ENREGISTRE') | translate }}
+    </p>
+  </section>
 </div>
+
+<!-- Déclaration -->
+<app-admin-dialog *ngIf="showDeclare" [title]="'ADMIN.BREACH.NOUVEL_INCIDENT' | translate" [busy]="isSaving" (closed)="showDeclare = false">
+  <form id="breach-form" class="adm-form" (ngSubmit)="declare()">
+    <label class="adm-field">
+      {{ 'ADMIN.BREACH.TYPE_D_INCIDENT' | translate }} *
+      <select name="type" [(ngModel)]="form.type" required>
+        <option value="">{{ 'ADMIN.BREACH.SELECTIONNER' | translate }}</option>
+        <option *ngFor="let t of types; trackBy: trackByFn" [value]="t">{{ 'ADMIN.BREACH.TYPES.' + t | translate }}</option>
+      </select>
+    </label>
+    <label class="adm-field">
+      {{ 'ADMIN.BREACH.SEVERITE' | translate }} *
+      <select name="severity" [(ngModel)]="form.severity" required>
+        <option value="">{{ 'ADMIN.BREACH.SELECTIONNER' | translate }}</option>
+        <option *ngFor="let s of severities; trackBy: trackByFn" [value]="s">{{ 'ADMIN.BREACH.SEVERITIES.' + s | translate }}</option>
+      </select>
+    </label>
+    <label class="adm-field">
+      {{ 'ADMIN.BREACH.DATE_DE_DETECTION' | translate }} *
+      <input type="datetime-local" name="detectedAt" [(ngModel)]="form.detectedAt" [max]="maxDate" required>
+    </label>
+    <label class="adm-field">
+      {{ 'ADMIN.BREACH.NOMBRE_D_UTILISATEURS_AFFECTES' | translate }}
+      <input type="number" name="affectedUsersCount" [(ngModel)]="form.affectedUsersCount" min="0" step="1">
+    </label>
+    <label class="adm-field adm-field--full">
+      {{ 'ADMIN.BREACH.TYPES_DE_DONNEES_AFFECTEES' | translate }}
+      <input type="text" name="dataTypes" [(ngModel)]="form.dataTypes" [placeholder]="'ADMIN.BREACH.EMAIL_TELEPHONE_PAIEMENT' | translate">
+      <small>{{ 'ADMIN.BREACH.SEPARES_PAR_DES_VIRGULES' | translate }}</small>
+    </label>
+    <label class="adm-field adm-field--full">
+      {{ 'ADMIN.BREACH.DESCRIPTION_DE_L_INCIDENT' | translate }} *
+      <textarea name="description" rows="4" [(ngModel)]="form.description" [placeholder]="'ADMIN.BREACH.DECRIVEZ_L_INCIDENT_EN_DETAIL' | translate" required></textarea>
+    </label>
+  </form>
+  <p class="adm-notice breach-hint"><i class="fas fa-info-circle" aria-hidden="true"></i><span>{{ 'ADMIN.BREACH.LA_DECLARATION_DECLENCHE_AUTOMATIQUEMENT_UN' | translate }}</span></p>
+  <ng-container dialogFooter>
+    <button type="button" class="adm-btn" (click)="showDeclare = false" [disabled]="isSaving">{{ 'ADMIN.COMMON.CANCEL' | translate }}</button>
+    <button type="submit" form="breach-form" class="adm-btn adm-btn--primary" [disabled]="!canDeclare || isSaving">
+      {{ (isSaving ? 'ADMIN.BREACH.ENVOI' : 'ADMIN.BREACH.DECLARER_ET_NOTIFIER_LE_DPO') | translate }}
+    </button>
+  </ng-container>
+</app-admin-dialog>
+
+<!-- Suivi d'un incident -->
+<app-admin-dialog *ngIf="selected as incident" [title]="'ADMIN.BREACH.TYPES.' + incident.type | translate" [busy]="isSaving" (closed)="selected = null">
+  <dl class="adm-detail">
+    <div><dt>{{ 'ADMIN.COMMON.STATUS' | translate }}</dt><dd><span [class]="statusClass(incident.status)">{{ 'ADMIN.BREACH.STATUSES.' + incident.status | translate }}</span></dd></div>
+    <div><dt>{{ 'ADMIN.BREACH.SEVERITE' | translate }}</dt><dd><span [class]="severityClass(incident.severity)">{{ 'ADMIN.BREACH.SEVERITIES.' + incident.severity | translate }}</span></dd></div>
+    <div><dt>{{ 'ADMIN.BREACH.DATE_DE_DETECTION' | translate }}</dt><dd>{{ incident.detectedAt | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+    <div><dt>{{ 'ADMIN.BREACH.DEADLINE_72H' | translate }}</dt><dd [class.breach-late]="isOverdue(incident)">{{ incident.notificationDeadline | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+    <div><dt>{{ 'ADMIN.BREACH.NOMBRE_D_UTILISATEURS_AFFECTES' | translate }}</dt><dd>{{ incident.affectedUsersCount | number }}</dd></div>
+    <div *ngIf="incident.affectedDataTypes?.length"><dt>{{ 'ADMIN.BREACH.TYPES_DE_DONNEES_AFFECTEES' | translate }}</dt><dd>{{ incident.affectedDataTypes.join(', ') }}</dd></div>
+    <div *ngIf="incident.authorityNotifiedAt"><dt>{{ 'ADMIN.BREACH.DATE_DE_NOTIFICATION_DE_L' | translate }}</dt><dd>{{ incident.authorityNotifiedAt | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+    <div *ngIf="incident.resolvedAt"><dt>{{ 'ADMIN.BREACH.RESOLVED_ON' | translate }}</dt><dd>{{ incident.resolvedAt | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+  </dl>
+  <h4 class="breach-subtitle">{{ 'ADMIN.BREACH.DESCRIPTION_DE_L_INCIDENT' | translate }}</h4>
+  <p class="breach-text">{{ incident.description }}</p>
+  <ng-container *ngIf="incident.resolutionNotes">
+    <h4 class="breach-subtitle">{{ 'ADMIN.BREACH.NOTES_DE_RESOLUTION' | translate }}</h4>
+    <p class="breach-text">{{ incident.resolutionNotes }}</p>
+  </ng-container>
+
+  <form *ngIf="canManage && incident.status !== 'resolved'" id="breach-update" class="adm-form breach-update" (ngSubmit)="save()">
+    <label class="adm-field">
+      {{ 'ADMIN.BREACH.NOUVEAU_STATUT' | translate }}
+      <select name="status" [(ngModel)]="update.status" (ngModelChange)="onStatusChange()">
+        <option *ngFor="let s of nextStatuses(incident); trackBy: trackByFn" [value]="s">{{ 'ADMIN.BREACH.STATUSES.' + s | translate }}</option>
+      </select>
+    </label>
+    <label class="adm-field" *ngIf="asksNotification">
+      {{ 'ADMIN.BREACH.DATE_DE_NOTIFICATION_DE_L' | translate }}
+      <input type="datetime-local" name="authorityNotifiedAt" [(ngModel)]="update.authorityNotifiedAt" [max]="maxDate">
+      <small *ngIf="update.status === 'resolved' && !update.authorityNotifiedAt">{{ 'ADMIN.BREACH.NOTIFY_OPTIONAL' | translate }}</small>
+    </label>
+    <label class="adm-field adm-field--full" *ngIf="update.status === 'resolved'">
+      {{ 'ADMIN.BREACH.NOTES_DE_RESOLUTION' | translate }}
+      <textarea name="resolutionNotes" rows="3" [(ngModel)]="update.resolutionNotes" [placeholder]="'ADMIN.BREACH.DECRIVEZ_LES_MESURES_PRISES' | translate"></textarea>
+    </label>
+  </form>
+  <ng-container dialogFooter>
+    <button type="button" class="adm-btn" (click)="selected = null" [disabled]="isSaving">{{ 'ADMIN.COMMON.CLOSE' | translate }}</button>
+    <button *ngIf="canManage && incident.status !== 'resolved'" type="submit" form="breach-update" class="adm-btn adm-btn--primary" [disabled]="!canUpdate || isSaving">
+      {{ (isSaving ? 'ADMIN.BREACH.ENREGISTREMENT' : 'ADMIN.COMMON.SAVE') | translate }}
+    </button>
+  </ng-container>
+</app-admin-dialog>

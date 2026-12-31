@@ -8,6 +8,7 @@ import { AdminSubscriptionsAction } from '../../store/subscriptions/admin-subscr
 import { AdminSubscriptionsState } from '../../store/subscriptions/admin-subscriptions.state';
 import { AdminUserSubscription, SubscriptionFilters } from '../../store/subscriptions/admin-subscriptions.model';
 import { AdminSubscriptionsService } from '../../services/admin-subscriptions.service';
+import { AdminAccessService } from '../../services/admin-access.service';
 import { AdminCurrencyService } from '../../services/admin-currency.service';
 import { tierLabel, TIER_LABELS } from '../../../../shared/pricing/pricing-grid';
 import { ExtendedModule } from '@angular/flex-layout/extended';
@@ -29,6 +30,7 @@ export class AdminSubscriptionsComponent implements OnInit, OnDestroy {
   subscriptions$ = this.store.select(AdminSubscriptionsState.selectSubscriptions);
   stats$         = this.store.select(AdminSubscriptionsState.selectStats);
   isLoading$     = this.store.select(AdminSubscriptionsState.selectIsLoading);
+  loadFailed$    = this.store.select(AdminSubscriptionsState.selectLoadFailed);
   pagination$    = this.store.select(AdminSubscriptionsState.selectPagination);
   filters$       = this.store.select(AdminSubscriptionsState.selectFilters);
 
@@ -44,6 +46,18 @@ export class AdminSubscriptionsComponent implements OnInit, OnDestroy {
   upgradeOpportunities: any[] = [];
   isLoadingAnalytics        = false;
   analyticsTimeRange        = '30d';
+  readonly analyticsRanges  = ['7d', '30d', '90d'];
+
+  /** Colonnes de la liste (sort : champ de tri accepté par le serveur). */
+  readonly columns: ReadonlyArray<{ label: string; sort?: string }> = [
+    { label: 'UTILISATEUR', sort: 'user.firstName' },
+    { label: 'PALIER', sort: 'currentTier' },
+    { label: 'MONTANT_MOIS', sort: 'monthlyAmount' },
+    { label: 'STATUT', sort: 'accountStatus' },
+    { label: 'PAIEMENTS' },
+    { label: 'BIENS_FACTURES', sort: 'propertyCount' },
+    { label: 'CREE_LE', sort: 'createdAt' }
+  ];
 
   planOptions = [
     { value: '', label: 'ADMIN.SUBSCRIPTIONS.TS.ALL_PLANS' },
@@ -84,8 +98,19 @@ export class AdminSubscriptionsComponent implements OnInit, OnDestroy {
     private dialog: MatDialog,
     private subscriptionsService: AdminSubscriptionsService,
     private currencyService: AdminCurrencyService,
+    private access: AdminAccessService,
     private translate: TranslateService
   ) {}
+
+  /** Suspension, réactivation, montant Gold et rappels (même droit que le serveur). */
+  get canManage(): boolean {
+    return this.access.can('subscriptions.manage');
+  }
+
+  /** Nombre de jours de la période d'analyse. */
+  get analyticsDays(): number {
+    return parseInt(this.analyticsTimeRange, 10);
+  }
 
   ngOnInit(): void {
     this.loadData();
@@ -121,33 +146,36 @@ export class AdminSubscriptionsComponent implements OnInit, OnDestroy {
 
   onApplyFilters(filters: SubscriptionFilters): void {
     this.currentFilters = { ...this.currentFilters, ...filters, page: 1 };
-    this.store.dispatch(new AdminSubscriptionsAction.SetFilters(this.currentFilters));
     this.store.dispatch(new AdminSubscriptionsAction.LoadSubscriptions(this.currentFilters));
   }
 
   onClearFilters(): void {
     this.currentFilters = { page: 1, limit: 20, sortBy: 'createdAt', sortOrder: 'desc' };
-    this.store.dispatch(new AdminSubscriptionsAction.SetFilters(this.currentFilters));
     this.store.dispatch(new AdminSubscriptionsAction.LoadSubscriptions(this.currentFilters));
   }
 
   onPageChange(page: number): void {
-    this.currentFilters.page = page;
+    this.currentFilters = { ...this.currentFilters, page };
     this.store.dispatch(new AdminSubscriptionsAction.LoadSubscriptions(this.currentFilters));
   }
 
   onSortChange(sortBy: string): void {
     const sortOrder = this.currentFilters.sortBy === sortBy && this.currentFilters.sortOrder === 'asc' ? 'desc' : 'asc';
-    this.currentFilters = { ...this.currentFilters, sortBy, sortOrder };
+    this.currentFilters = { ...this.currentFilters, sortBy, sortOrder, page: 1 };
     this.store.dispatch(new AdminSubscriptionsAction.LoadSubscriptions(this.currentFilters));
   }
 
+  ariaSort(sortBy: string): 'ascending' | 'descending' | 'none' {
+    if (this.currentFilters.sortBy !== sortBy) return 'none';
+    return this.currentFilters.sortOrder === 'asc' ? 'ascending' : 'descending';
+  }
+
   onViewDetails(subscription: AdminUserSubscription): void {
-    const dialogRef = this.dialog.open(SubscriptionDetailsModalComponent, {
-      width: '600px', data: { subscription }
-    });
-    dialogRef.afterClosed().subscribe(result => {
-      if (result?.action) this.onRefreshData();
+    this.openMenuId = null;
+    this.dialog.open(SubscriptionDetailsModalComponent, {
+      width: '640px', maxWidth: '100vw', panelClass: 'admin-dialog', data: { subscription }
+    }).afterClosed().subscribe(result => {
+      if (result?.refresh) this.onRefreshData();
     });
   }
 
@@ -265,11 +293,12 @@ export class AdminSubscriptionsComponent implements OnInit, OnDestroy {
   }
 
   getUserFullName(user: any): string {
-    if (!user) return 'Inconnu';
+    const unknown = this.translate.instant('ADMIN.SUBSCRIPTIONS.TS.UNKNOWN_USER');
+    if (!user) return unknown;
     if (user.firstName || user.lastName) {
       return `${user.firstName || ''} ${user.lastName || ''}`.trim();
     }
-    return user.name || user.email || 'Inconnu';
+    return user.name || user.email || unknown;
   }
 
   getPaginationEnd(pagination: any): number {

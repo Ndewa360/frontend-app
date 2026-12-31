@@ -16,6 +16,7 @@ import {
 
 // Shared Models
 import { ApiResultFormat } from '../../../shared/store/global/api-result-format.model';
+import { silentHttp } from '../../../shared/http/http-error-context';
 
 /** Paramètres de requête sans valeurs vides ; dates en ISO. */
 function toParams(filters: object): HttpParams {
@@ -52,7 +53,7 @@ export class AdminPaymentsService {
    * Obtenir les statistiques des paiements
    */
   getPaymentsStats(): Observable<PaymentStats> {
-    return this.http.get<ApiResultFormat<PaymentStats>>(`${this.apiUrl}/stats`).pipe(
+    return this.http.get<ApiResultFormat<PaymentStats>>(`${this.apiUrl}/stats`, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
@@ -61,7 +62,7 @@ export class AdminPaymentsService {
    * Factures d'abonnement (montant > 0) avec l'utilisateur
    */
   getPayments(filters: PaymentFilters = {}): Observable<{ payments: AdminPayment[], total: number, meta: any }> {
-    return this.http.get<any>(`${this.apiUrl}`, { params: toParams(filters) }).pipe(
+    return this.http.get<any>(`${this.apiUrl}`, { params: toParams(filters), context: silentHttp() }).pipe(
       map(response => ({ payments: response.data || [], ...pageOf(response) }))
     );
   }
@@ -70,7 +71,7 @@ export class AdminPaymentsService {
    * Abonnements en cours avec l'utilisateur
    */
   getSubscriptions(filters: SubscriptionFilters = {}): Observable<{ subscriptions: AdminSubscription[], total: number, meta: any }> {
-    return this.http.get<any>(`${this.apiUrl}/subscriptions`, { params: toParams(filters) }).pipe(
+    return this.http.get<any>(`${this.apiUrl}/subscriptions`, { params: toParams(filters), context: silentHttp() }).pipe(
       map(response => ({ subscriptions: response.data || [], ...pageOf(response) }))
     );
   }
@@ -79,7 +80,7 @@ export class AdminPaymentsService {
    * Export CSV des factures (mêmes filtres que la liste)
    */
   exportPayments(filters: PaymentFilters = {}): Observable<PaymentsExport> {
-    return this.http.post<ApiResultFormat<PaymentsExport>>(`${this.apiUrl}/export`, filters).pipe(
+    return this.http.post<ApiResultFormat<PaymentsExport>>(`${this.apiUrl}/export`, filters, { context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }
