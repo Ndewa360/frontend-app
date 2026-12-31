@@ -110,7 +110,11 @@
       "PHONE": "Téléphone",
       "NEVER": "Jamais",
       "GENERIC_ERROR": "Une erreur est survenue. Réessayez.",
-      "RETRY": "Réessayer"
+      "RETRY": "Réessayer",
+      "YEAR": "Année",
+      "ALL_YEARS": "Depuis le début",
+      "IN_YEAR": "en {{year}}",
+      "SINCE_START": "depuis le début"
     },
     "AGENTS": {
       "TITLE": "Validation des agents immobiliers",
@@ -187,10 +191,12 @@
       "STATS": {
         "TOTAL": "Utilisateurs",
         "NEW_THIS_MONTH_COUNT": "{{count}} nouveau(x) ce mois",
-        "ACTIVE": "Actifs",
+        "ACTIVE": "Comptes non bloqués",
         "VERIFIED": "E-mail confirmé",
         "OF_TOTAL": "{{percent}} % du total",
-        "NEW_THIS_MONTH": "Nouveaux ce mois"
+        "NEW_THIS_MONTH": "Nouveaux ce mois",
+        "ACTIVE_30": "Actifs ces 30 jours",
+        "ACTIVITY_HELP": "Comptes qui ont utilisé le site ou l'application, comptés depuis la mise en place du suivi."
       },
       "SEARCH_PLACEHOLDER": "Nom, e-mail ou téléphone",
       "ROLE": "Rôle",
@@ -268,7 +274,8 @@
         "createdAt_desc": "Plus récents",
         "createdAt_asc": "Plus anciens",
         "name_asc": "Nom (A-Z)",
-        "lastLoginAt_desc": "Dernière connexion"
+        "lastLoginAt_desc": "Dernière connexion",
+        "lastActivityAt_desc": "Dernière activité"
       },
       "CREATED_EMAIL_SENT": "Compte créé : la personne a reçu un e-mail pour choisir son mot de passe.",
       "CREATED_EMAIL_FAILED": "Compte créé, mais l’e-mail de bienvenue n’est pas parti. Utilisez « Réinitialiser le mot de passe » pour le renvoyer.",
@@ -281,6 +288,18 @@
         "deactivate_TEXT": "Ces personnes seront déconnectées et ne pourront plus se connecter.",
         "delete_TITLE": "Supprimer {{count}} compte(s) ?",
         "delete_TEXT": "Les comptes sont anonymisés : cette action est définitive. Un compte avec des baux en cours ou de l’argent dans son portefeuille est refusé."
+      },
+      "LAST_ACTIVITY": "Dernière activité",
+      "ON_MOBILE": "Application mobile",
+      "ON_WEB": "Site",
+      "ACTIVITY": {
+        "LABEL": "Activité",
+        "any_7": "Actifs, 7 jours",
+        "any_30": "Actifs, 30 jours",
+        "mobile_7": "Actifs sur mobile, 7 jours",
+        "mobile_30": "Actifs sur mobile, 30 jours",
+        "web_7": "Actifs sur le site, 7 jours",
+        "web_30": "Actifs sur le site, 30 jours"
       }
     },
     "DASHBOARD": {
@@ -301,7 +320,9 @@
         "GROSS_REVENUE": "Revenus bruts de la plateforme",
         "MANUAL_REVENUE": "dont {{amount}} réglés hors ligne (non retirables)",
         "OCCUPIED_UNITS": "Logements occupés",
-        "RECURRING": "{{amount}} récurrents / mois"
+        "RECURRING": "{{amount}} récurrents / mois",
+        "ACTIVE_30": "Utilisateurs actifs (30 jours)",
+        "ACTIVE_SPLIT": "Mobile : {{mobile}} · Site : {{web}} · Les deux : {{both}}"
       },
       "FINANCE": {
         "TITLE": "Résumé financier",
@@ -310,7 +331,8 @@
         "PAYING_SHARE": "Part des comptes payants",
         "CHURN": "Départs de comptes payants (30 j)",
         "ARPU": "Revenu moyen par compte payant",
-        "MONTHLY_CHART": "Abonnements encaissés par mois"
+        "MONTHLY_CHART": "Abonnements encaissés par mois",
+        "LAST_12_MONTHS": "12 derniers mois"
       },
       "SUBSCRIPTIONS": {
         "TITLE": "Abonnements",
@@ -489,8 +511,8 @@
       "LOAD_ERROR": "Impossible de charger les ventes.",
       "MONTH_AMOUNT": "Encaissé ce mois",
       "MONTH_COUNT": "Ventes ce mois",
-      "TOTAL_AMOUNT": "Encaissé au total",
-      "TOTAL_COUNT": "Ventes au total",
+      "TOTAL_AMOUNT": "Encaissé",
+      "TOTAL_COUNT": "Ventes",
       "BUYER_EMAIL": "E-mail de l'acheteur",
       "SEARCH_PLACEHOLDER": "Rechercher un acheteur",
       "PURCHASED_ON": "Acheté le",
@@ -580,7 +602,6 @@
       "ACTUALISER": "Actualiser",
       "FACTURES_EMISES": "Factures émises",
       "FACTURES_PAYEES": "Factures payées",
-      "ENCAISSE_AU_TOTAL": "Encaissé au total",
       "REVENU_MENSUEL_MOYEN_PAR_COMPTE": "Revenu mensuel moyen par compte payant",
       "TENTATIVES_DE_PAIEMENT_ECHOUEES_OPERATEUR": "Tentatives de paiement échouées (opérateur)",
       "FACTURES": "Factures",
@@ -626,7 +647,9 @@
         "SUB_ACTIVE": "Actif",
         "SUB_SUSPENDED": "Suspendu (impayé)",
         "SUB_DISABLED": "Bloqué par un admin"
-      }
+      },
+      "COLLECTED": "Encaissé",
+      "THIS_MONTH": "Ce mois"
     },
     "SUBSCRIPTIONS": {
       "NOM_OU_EMAIL": "Nom ou email...",
@@ -791,10 +814,8 @@
       "NOUVEAU_RETRAIT": "Nouveau retrait",
       "SOLDE_DISPONIBLE": "Solde disponible",
       "RESERVE": "Réservé : {{p0}}",
-      "REVENUS_BRUTS_TOTAUX": "Revenus bruts totaux",
       "REVENUS_CE_MOIS": "Revenus ce mois",
       "VS_MOIS_PRECEDENT": "{{p0}}% vs mois précédent",
-      "TOTAL_RETRAITS_CONFIRMES": "Total retraits confirmés",
       "ARPU": "Revenu par compte payant : {{p0}}",
       "SOUSCRIPTIONS": "Abonnements",
       "ACCES_PREMIUM": "Accès premium",
@@ -909,7 +930,6 @@
       "RANGE_INVALID": "Le minimum doit être positif et inférieur au maximum.",
       "MANUAL_SUBSCRIPTIONS": "dont réglés hors plateforme (non retirables)",
       "NO_PREVIOUS_MONTH": "Aucun revenu le mois précédent",
-      "YEAR": "Année",
       "PERIOD": "Période",
       "FROM": "Du",
       "TO": "Au",
@@ -918,7 +938,18 @@
       "DELETED_ACCOUNT": "Compte supprimé",
       "PLATFORM_WITHDRAWALS": "Retraits de la plateforme",
       "APPROVED_BY": "Approuvé par {{name}}",
-      "WAITING_OTHER": "À approuver par un autre super-administrateur"
+      "WAITING_OTHER": "À approuver par un autre super-administrateur",
+      "AS_OF_TODAY": "À ce jour",
+      "WITHDRAWALS_PAID": "Retraits versés",
+      "TOTAL_SINCE_START": "{{p0}} depuis le début",
+      "VS_YEAR": "{{p0}} % vs {{year}}",
+      "VS_SAME_PERIOD": "{{p0}} % vs même période {{year}}",
+      "BY_YEAR": "Suivi par année",
+      "YEAR_TOTAL": "Total encaissé",
+      "YEAR_GROWTH": "Évolution",
+      "YEAR_WITHDRAWALS": "Retraits versés",
+      "PAID_INVOICES": "{{count}} facture(s) payée(s)",
+      "SALES_COUNT": "{{count}} vente(s)"
     },
     "ROLES": {
       "RECHERCHER_UN_ROLE": "Rechercher un rôle...",

@@ -52,8 +52,8 @@ export class AdminPaymentsService {
   /**
    * Obtenir les statistiques des paiements
    */
-  getPaymentsStats(): Observable<PaymentStats> {
-    return this.http.get<ApiResultFormat<PaymentStats>>(`${this.apiUrl}/stats`, { context: silentHttp() }).pipe(
+  getPaymentsStats(year?: number | null): Observable<PaymentStats> {
+    return this.http.get<ApiResultFormat<PaymentStats>>(`${this.apiUrl}/stats`, { params: toParams({ year }), context: silentHttp() }).pipe(
       map(response => response.data)
     );
   }

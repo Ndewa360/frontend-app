@@ -14,6 +14,9 @@ export interface AdminUser {
   twoFactorEnabled?: boolean;
   roles: AdminUserRole[];
   lastLoginAt?: Date;
+  /** Dernière utilisation du site et de l'application mobile (à une heure près). */
+  lastWebActivityAt?: Date | null;
+  lastMobileActivityAt?: Date | null;
   /** Abonnement en cours (liste admin) : palier de la grille et montant mensuel. */
   subscription?: {
     plan: string;
@@ -57,6 +60,7 @@ export interface AdminUserStats {
   newUsersThisMonth: number;
   newUsersThisWeek: number;
   newUsersToday: number;
+  activity?: Array<{ days: number; total: number; web: number; mobile: number; both: number }>;
   verifiedUsers: number;
   unverifiedUsers: number;
   twoFactorEnabledUsers: number;
@@ -126,6 +130,9 @@ export interface AdminUserFilters {
   twoFactorEnabled?: boolean;
   createdFrom?: Date;
   createdTo?: Date;
+  /** Comptes utilisés depuis `activeDays` jours. */
+  activeOn?: 'any' | 'web' | 'mobile';
+  activeDays?: number;
   lastLoginFrom?: Date;
   lastLoginTo?: Date;
   page?: number;

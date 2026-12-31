@@ -1073,8 +1073,10 @@ button.admin-user-card-info { align-items: center; text-align: center; }
   flex-direction: column;
   min-width: 130px;
   font-size: 13px;
+  line-height: 1.4;
   color: var(--adm-text-2);
   .admin-user-login-label { font-size: 11px; color: var(--adm-text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .admin-user-login-label:not(:first-child) { margin-top: 4px; }
 }
 
 .assign-role-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }

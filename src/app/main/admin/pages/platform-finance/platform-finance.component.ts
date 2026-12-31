@@ -17,6 +17,9 @@ import {
   AdminPlatformFinanceService, PlatformBalance, PlatformFinanceConfig, PlatformKpis, PlatformRevenuePeriod,
   PlatformTransaction, PlatformWithdrawal, TransactionFilters,
 } from '../../services/admin-platform-finance.service';
+import { YearSelectComponent } from '../../components/year-select/year-select.component';
+import { AnnualFinance, financeOf } from '../../utils/annual-finance';
+import { buildCsv, downloadCsv } from '../../utils/csv-download';
 import { serverMessage } from '../../utils/server-message';
 import { FinanceSettingsComponent } from './components/finance-settings/finance-settings.component';
 import { NewWithdrawalComponent } from './components/new-withdrawal/new-withdrawal.component';
@@ -41,7 +44,10 @@ const STATUS_CLASS: Record<string, string> = {
   FAILED: 'adm-pill--danger',
 };
 
-const noFilters = (): TransactionFilters => ({ type: 'all', dateFrom: '', dateTo: '', page: 1, limit: PAGE_SIZE });
+/** Sans autre choix, les transactions sont celles de l'année affichée. */
+const noFilters = (year: number | null): TransactionFilters => ({
+  type: 'all', dateFrom: year ? `${year}-01-01` : '', dateTo: year ? `${year}-12-31` : '', page: 1, limit: PAGE_SIZE,
+});
 
 /** Solde, revenus, transactions et retraits de la plateforme. */
 @Component({
@@ -49,7 +55,7 @@ const noFilters = (): TransactionFilters => ({ type: 'all', dateFrom: '', dateTo
   standalone: true,
   imports: [
     NgIf, NgFor, DecimalPipe, DatePipe, FormsModule, TranslateModule, PfPieTooltipComponent, OwnerWithdrawalsComponent,
-    NewWithdrawalComponent, WithdrawalDecisionComponent, FinanceSettingsComponent,
+    NewWithdrawalComponent, WithdrawalDecisionComponent, FinanceSettingsComponent, YearSelectComponent,
   ],
   templateUrl: './platform-finance.component.html',
   styleUrls: ['./platform-finance.component.scss'],
@@ -68,6 +74,7 @@ export class PlatformFinanceComponent implements OnInit {
   readonly canManage = inject(AdminAccessService).isSuperAdmin;
 
   readonly trackByFn = trackByFn;
+  readonly trackByYear = (_: number, a: AnnualFinance): number => a.year;
   readonly tabs: ReadonlyArray<{ id: Tab; icon: string; label: string }> = [
     { id: 'overview', icon: 'fas fa-chart-bar', label: 'ADMIN.FINANCE.REVENUS' },
     { id: 'transactions', icon: 'fas fa-list', label: 'ADMIN.FINANCE.TRANSACTIONS' },
@@ -79,11 +86,14 @@ export class PlatformFinanceComponent implements OnInit {
     { id: 'semester', label: 'ADMIN.FINANCE.SEMESTRIEL' },
   ];
   readonly statuses = ['PENDING', 'APPROVED', 'PROCESSING', 'CONFIRMED', 'FAILED', 'CANCELLED'];
-  readonly years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
 
   tab: Tab = 'overview';
   period: Period = 'monthly';
-  year = new Date().getFullYear();
+  /** Année de toute la page ; `null` : depuis le début. Le solde disponible, lui, est toujours celui du jour. */
+  year: number | null = new Date().getFullYear();
+  years: number[] = [new Date().getFullYear()];
+  annual: AnnualFinance[] = [];
+  finance: AnnualFinance = financeOf([], this.year);
 
   balance: PlatformBalance | null = null;
   kpis: PlatformKpis | null = null;
@@ -98,7 +108,7 @@ export class PlatformFinanceComponent implements OnInit {
 
   transactions: PlatformTransaction[] = [];
   transactionsTotal = 0;
-  filters = noFilters();
+  filters = noFilters(this.year);
   loadingTransactions = false;
   transactionsError = '';
 
@@ -148,11 +158,16 @@ export class PlatformFinanceComponent implements OnInit {
     forkJoin({
       balance: this.api.getBalance(),
       kpis: this.api.getKpis(),
+      annual: this.api.getAnnual(),
       // Les réglages ne servent qu'aux retraits ; leur absence ne masque pas les chiffres.
       config: this.canManage ? this.api.getConfig().pipe(catchError(() => of(null))) : of(null),
     }).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => (this.loadingSummary = false))).subscribe({
-      next: ({ balance, kpis, config }) => {
+      next: ({ balance, kpis, annual, config }) => {
         this.balance = balance;
+        this.annual = annual;
+        this.years = annual.map((a) => a.year);
+        this.finance = financeOf(annual, this.year);
+        if (this.year === null) this.showAllYears();
         this.kpis = kpis;
         this.config = config;
       },
@@ -160,10 +175,34 @@ export class PlatformFinanceComponent implements OnInit {
     });
   }
 
+  selectYear(year: number | null): void {
+    this.year = year;
+    this.finance = financeOf(this.annual, year);
+    this.filters = { ...noFilters(year), type: this.filters.type };
+    this.loadRevenue();
+    this.loadWithdrawals(1);
+    if (this.tab === 'transactions') this.loadTransactions();
+  }
+
+  /** « Depuis le début » : une barre par année, avec les chiffres déjà chargés. */
+  private showAllYears(): void {
+    this.revenue = [...this.annual].reverse().map(({ year, ...a }) => ({ ...a, period: year }));
+    this.maxRevenue = Math.max(0, ...this.revenue.map((d) => d.total));
+    this.revenueError = '';
+  }
+
+  private revenueRequest?: Subscription;
+
   loadRevenue(): void {
+    // Un changement rapide d'année ne doit pas afficher la réponse de la précédente.
+    this.revenueRequest?.unsubscribe();
+    if (this.year === null) {
+      this.showAllYears();
+      return;
+    }
     this.loadingRevenue = true;
     this.revenueError = '';
-    this.api.getRevenue(this.period, this.year)
+    this.revenueRequest = this.api.getRevenue(this.period, this.year)
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => (this.loadingRevenue = false)))
       .subscribe({
         next: (revenue) => {
@@ -193,7 +232,7 @@ export class PlatformFinanceComponent implements OnInit {
     this.withdrawalsPage = page;
     this.loadingWithdrawals = true;
     this.withdrawalsError = '';
-    this.api.getWithdrawals({ status: this.withdrawalStatus, page, limit: PAGE_SIZE })
+    this.api.getWithdrawals({ status: this.withdrawalStatus, year: this.year, page, limit: PAGE_SIZE })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => (this.loadingWithdrawals = false)))
       .subscribe({
         next: ({ data, total }) => {
@@ -222,11 +261,12 @@ export class PlatformFinanceComponent implements OnInit {
   }
 
   get hasFilters(): boolean {
-    return this.filters.type !== 'all' || !!this.filters.dateFrom || !!this.filters.dateTo;
+    const base = noFilters(this.year);
+    return this.filters.type !== 'all' || this.filters.dateFrom !== base.dateFrom || this.filters.dateTo !== base.dateTo;
   }
 
   clearFilters(): void {
-    this.filters = noFilters();
+    this.filters = noFilters(this.year);
     this.loadTransactions();
   }
 
@@ -303,9 +343,35 @@ export class PlatformFinanceComponent implements OnInit {
     return `adm-pill ${STATUS_CLASS[status] || ''}`;
   }
 
+  /** « en 2026 » ou « depuis le début ». */
+  get yearLabel(): string {
+    return this.translate.instant(this.year ? 'ADMIN.COMMON.IN_YEAR' : 'ADMIN.COMMON.SINCE_START', { year: this.year });
+  }
+
+  /** L'année en cours est comparée à la même période de l'année précédente. */
+  comparison(a: AnnualFinance): string {
+    if (a.growth === null) return '';
+    const key = a.year === this.years[0] ? 'ADMIN.FINANCE.VS_SAME_PERIOD' : 'ADMIN.FINANCE.VS_YEAR';
+    return this.translate.instant(key, { p0: `${a.growth > 0 ? '+' : ''}${a.growth.toLocaleString(this.locale)}`, year: a.year - 1 });
+  }
+
+  exportYears(): void {
+    const t = (key: string) => this.translate.instant(`ADMIN.FINANCE.${key}`);
+    downloadCsv(buildCsv('finance-par-annee', [
+      this.translate.instant('ADMIN.COMMON.YEAR'), t('SOUSCRIPTIONS'), t('MANUAL_SUBSCRIPTIONS'), t('ACCES_PREMIUM'), t('FRAIS_RETRAIT'), t('YEAR_TOTAL'), t('YEAR_GROWTH'), t('YEAR_WITHDRAWALS'),
+    ].map((h, i) => (i && i !== 6 ? `${h} (FCFA)` : h)), this.annual.map((a) => [
+      a.year, a.subscriptions.revenue, a.manualSubscriptions, a.premiumAccess.revenue, a.withdrawalFees.revenue, a.total, a.growth, a.withdrawals.amount,
+    ])));
+  }
+
+  private get locale(): string {
+    return this.translate.currentLang === 'en' ? 'en-US' : 'fr-FR';
+  }
+
   periodLabel(period: number): string {
+    if (this.year === null) return String(period);
     if (this.period === 'monthly') {
-      return new Intl.DateTimeFormat(this.translate.currentLang === 'en' ? 'en-US' : 'fr-FR', { month: 'short' }).format(new Date(2000, period - 1, 1));
+      return new Intl.DateTimeFormat(this.locale, { month: 'short' }).format(new Date(2000, period - 1, 1));
     }
     return this.translate.instant(this.period === 'quarterly' ? 'ADMIN.FINANCE.TS.QUARTER' : 'ADMIN.FINANCE.TS.SEMESTER', { n: period });
   }
@@ -321,7 +387,7 @@ export class PlatformFinanceComponent implements OnInit {
       { label: 'ADMIN.FINANCE.TS.CAT_FEES', value: d.withdrawalFees.revenue, color: 'var(--pf-fees)' },
     ].filter((s) => s.value > 0).map((s) => ({ ...s, label: this.translate.instant(s.label), formattedValue: this.money(s.value) }));
     this.detailEl = event.currentTarget as HTMLElement;
-    this.detail = slices.length ? { slices, title: `${this.periodLabel(d.period)} ${this.year}` } : null;
+    this.detail = slices.length ? { slices, title: this.year ? `${this.periodLabel(d.period)} ${this.year}` : String(d.period) } : null;
     this.placeTooltip();
     requestAnimationFrame(() => this.placeTooltip());
   }

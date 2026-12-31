@@ -110,7 +110,11 @@
       "PHONE": "Phone",
       "NEVER": "Never",
       "GENERIC_ERROR": "Something went wrong. Please try again.",
-      "RETRY": "Try again"
+      "RETRY": "Try again",
+      "YEAR": "Year",
+      "ALL_YEARS": "Since launch",
+      "IN_YEAR": "in {{year}}",
+      "SINCE_START": "since launch"
     },
     "AGENTS": {
       "TITLE": "Real estate agent validation",
@@ -187,10 +191,12 @@
       "STATS": {
         "TOTAL": "Users",
         "NEW_THIS_MONTH_COUNT": "{{count}} new this month",
-        "ACTIVE": "Active",
+        "ACTIVE": "Accounts not blocked",
         "VERIFIED": "Email confirmed",
         "OF_TOTAL": "{{percent}}% of total",
-        "NEW_THIS_MONTH": "New this month"
+        "NEW_THIS_MONTH": "New this month",
+        "ACTIVE_30": "Active in the last 30 days",
+        "ACTIVITY_HELP": "Accounts that used the website or the app, counted since tracking was added."
       },
       "SEARCH_PLACEHOLDER": "Name, email or phone",
       "ROLE": "Role",
@@ -268,7 +274,8 @@
         "createdAt_desc": "Newest",
         "createdAt_asc": "Oldest",
         "name_asc": "Name (A-Z)",
-        "lastLoginAt_desc": "Last sign-in"
+        "lastLoginAt_desc": "Last sign-in",
+        "lastActivityAt_desc": "Last activity"
       },
       "CREATED_EMAIL_SENT": "Account created: the person has received an email to choose their password.",
       "CREATED_EMAIL_FAILED": "Account created, but the welcome email was not sent. Use “Reset password” to send it again.",
@@ -281,6 +288,18 @@
         "deactivate_TEXT": "These people will be signed out and will no longer be able to sign in.",
         "delete_TITLE": "Delete {{count}} account(s)?",
         "delete_TEXT": "Accounts are anonymised: this cannot be undone. An account with running leases or money in its wallet is refused."
+      },
+      "LAST_ACTIVITY": "Last activity",
+      "ON_MOBILE": "Mobile app",
+      "ON_WEB": "Website",
+      "ACTIVITY": {
+        "LABEL": "Activity",
+        "any_7": "Active, 7 days",
+        "any_30": "Active, 30 days",
+        "mobile_7": "Active on mobile, 7 days",
+        "mobile_30": "Active on mobile, 30 days",
+        "web_7": "Active on the website, 7 days",
+        "web_30": "Active on the website, 30 days"
       }
     },
     "DASHBOARD": {
@@ -301,7 +320,9 @@
         "GROSS_REVENUE": "Platform gross revenue",
         "MANUAL_REVENUE": "including {{amount}} paid offline (not withdrawable)",
         "OCCUPIED_UNITS": "Occupied units",
-        "RECURRING": "{{amount}} recurring / month"
+        "RECURRING": "{{amount}} recurring / month",
+        "ACTIVE_30": "Active users (30 days)",
+        "ACTIVE_SPLIT": "Mobile: {{mobile}} · Website: {{web}} · Both: {{both}}"
       },
       "FINANCE": {
         "TITLE": "Financial summary",
@@ -310,7 +331,8 @@
         "PAYING_SHARE": "Share of paying accounts",
         "CHURN": "Paying accounts lost (30 days)",
         "ARPU": "Average revenue per paying account",
-        "MONTHLY_CHART": "Subscriptions collected per month"
+        "MONTHLY_CHART": "Subscriptions collected per month",
+        "LAST_12_MONTHS": "last 12 months"
       },
       "SUBSCRIPTIONS": {
         "TITLE": "Subscriptions",
@@ -489,8 +511,8 @@
       "LOAD_ERROR": "Unable to load sales.",
       "MONTH_AMOUNT": "Collected this month",
       "MONTH_COUNT": "Sales this month",
-      "TOTAL_AMOUNT": "Collected in total",
-      "TOTAL_COUNT": "Sales in total",
+      "TOTAL_AMOUNT": "Collected",
+      "TOTAL_COUNT": "Sales",
       "BUYER_EMAIL": "Buyer email",
       "SEARCH_PLACEHOLDER": "Search a buyer",
       "PURCHASED_ON": "Purchased on",
@@ -580,7 +602,6 @@
       "ACTUALISER": "Refresh",
       "FACTURES_EMISES": "Invoices issued",
       "FACTURES_PAYEES": "Invoices paid",
-      "ENCAISSE_AU_TOTAL": "Collected in total",
       "REVENU_MENSUEL_MOYEN_PAR_COMPTE": "Average monthly revenue per paying account",
       "TENTATIVES_DE_PAIEMENT_ECHOUEES_OPERATEUR": "Failed payment attempts (operator)",
       "FACTURES": "Invoices",
@@ -626,7 +647,9 @@
         "SUB_ACTIVE": "Active",
         "SUB_SUSPENDED": "Suspended (unpaid)",
         "SUB_DISABLED": "Blocked by an admin"
-      }
+      },
+      "COLLECTED": "Collected",
+      "THIS_MONTH": "This month"
     },
     "SUBSCRIPTIONS": {
       "NOM_OU_EMAIL": "Name or email...",
@@ -791,10 +814,8 @@
       "NOUVEAU_RETRAIT": "New withdrawal",
       "SOLDE_DISPONIBLE": "Available balance",
       "RESERVE": "Reserved: {{p0}}",
-      "REVENUS_BRUTS_TOTAUX": "Total gross revenue",
       "REVENUS_CE_MOIS": "Revenue this month",
       "VS_MOIS_PRECEDENT": "{{p0}}% vs previous month",
-      "TOTAL_RETRAITS_CONFIRMES": "Total confirmed withdrawals",
       "ARPU": "Revenue per paying account: {{p0}}",
       "SOUSCRIPTIONS": "Subscriptions",
       "ACCES_PREMIUM": "Premium access",
@@ -909,7 +930,6 @@
       "RANGE_INVALID": "The minimum must be positive and below the maximum.",
       "MANUAL_SUBSCRIPTIONS": "of which paid outside the platform (not withdrawable)",
       "NO_PREVIOUS_MONTH": "No revenue last month",
-      "YEAR": "Year",
       "PERIOD": "Period",
       "FROM": "From",
       "TO": "To",
@@ -918,7 +938,18 @@
       "DELETED_ACCOUNT": "Deleted account",
       "PLATFORM_WITHDRAWALS": "Platform withdrawals",
       "APPROVED_BY": "Approved by {{name}}",
-      "WAITING_OTHER": "To be approved by another super administrator"
+      "WAITING_OTHER": "To be approved by another super administrator",
+      "AS_OF_TODAY": "As of today",
+      "WITHDRAWALS_PAID": "Withdrawals paid",
+      "TOTAL_SINCE_START": "{{p0}} since launch",
+      "VS_YEAR": "{{p0}}% vs {{year}}",
+      "VS_SAME_PERIOD": "{{p0}}% vs same period {{year}}",
+      "BY_YEAR": "Year by year",
+      "YEAR_TOTAL": "Total collected",
+      "YEAR_GROWTH": "Change",
+      "YEAR_WITHDRAWALS": "Withdrawals paid",
+      "PAID_INVOICES": "{{count}} paid invoice(s)",
+      "SALES_COUNT": "{{count}} sale(s)"
     },
     "ROLES": {
       "RECHERCHER_UN_ROLE": "Search a role...",

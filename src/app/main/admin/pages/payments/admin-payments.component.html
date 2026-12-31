@@ -6,6 +6,7 @@
         <p>{{ 'ADMIN.PAYMENTS.FACTURES_MENSUELLES_DE_LA_GRILLE' | translate }}</p>
       </div>
       <div class="admin-header-actions">
+        <app-year-select [years]="(stats$ | async)?.years || []" [year]="year" (yearChange)="selectYear($event)"></app-year-select>
         <button class="admin-btn admin-btn-secondary" (click)="onExport()" [disabled]="isExporting">
           <i class="fas" [class.fa-file-csv]="!isExporting" [class.fa-spinner]="isExporting" [class.fa-spin]="isExporting"></i> {{ 'ADMIN.PAYMENTS.EXPORTER_CSV' | translate }}
         </button>
@@ -16,26 +17,26 @@
   </header>
 
   <!-- Stats -->
-  <div class="admin-stats-grid" *ngIf="stats$ | async as stats">
+  <div class="admin-stats-grid admin-stats-grid--fill" *ngIf="stats$ | async as stats">
     <div class="admin-stat-card admin-stat-primary">
       <div class="admin-stat-icon"><i class="fas fa-file-invoice"></i></div>
       <div class="admin-stat-content">
         <div class="admin-stat-number">{{ stats.totalPayments ?? 0 }}</div>
-        <div class="admin-stat-label">{{ 'ADMIN.PAYMENTS.FACTURES_EMISES' | translate }}</div>
+        <div class="admin-stat-label">{{ 'ADMIN.PAYMENTS.FACTURES_EMISES' | translate }} {{ yearLabel }}</div>
       </div>
     </div>
     <div class="admin-stat-card admin-stat-success">
       <div class="admin-stat-icon"><i class="fas fa-check-circle"></i></div>
       <div class="admin-stat-content">
         <div class="admin-stat-number">{{ stats.successfulPayments ?? 0 }}</div>
-        <div class="admin-stat-label">{{ 'ADMIN.PAYMENTS.FACTURES_PAYEES' | translate }}</div>
+        <div class="admin-stat-label">{{ 'ADMIN.PAYMENTS.FACTURES_PAYEES' | translate }} {{ yearLabel }}</div>
       </div>
     </div>
     <div class="admin-stat-card admin-stat-warning">
       <div class="admin-stat-icon"><i class="fas fa-coins"></i></div>
       <div class="admin-stat-content">
         <div class="admin-stat-number">{{ formatCurrency(stats.totalRevenue ?? 0) }}</div>
-        <div class="admin-stat-label">{{ 'ADMIN.PAYMENTS.ENCAISSE_AU_TOTAL' | translate }}</div>
+        <div class="admin-stat-label">{{ 'ADMIN.PAYMENTS.COLLECTED' | translate }} {{ yearLabel }}</div>
       </div>
     </div>
     <div class="admin-stat-card admin-stat-info">
@@ -43,13 +44,14 @@
       <div class="admin-stat-content">
         <div class="admin-stat-number">{{ formatCurrency(stats.averageRevenuePerUser ?? 0) }}</div>
         <div class="admin-stat-label">{{ 'ADMIN.PAYMENTS.REVENU_MENSUEL_MOYEN_PAR_COMPTE' | translate }}</div>
+        <small>{{ 'ADMIN.PAYMENTS.THIS_MONTH' | translate }}</small>
       </div>
     </div>
     <div class="admin-stat-card admin-stat-danger">
       <div class="admin-stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
       <div class="admin-stat-content">
         <div class="admin-stat-number">{{ stats.failedPayments ?? 0 }}</div>
-        <div class="admin-stat-label">{{ 'ADMIN.PAYMENTS.TENTATIVES_DE_PAIEMENT_ECHOUEES_OPERATEUR' | translate }}</div>
+        <div class="admin-stat-label">{{ 'ADMIN.PAYMENTS.TENTATIVES_DE_PAIEMENT_ECHOUEES_OPERATEUR' | translate }} {{ yearLabel }}</div>
       </div>
     </div>
   </div>

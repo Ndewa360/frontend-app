@@ -11,7 +11,11 @@
 .is-fees { --pf-color: var(--pf-fees); }
 .is-loading { opacity: 0.6; }
 
-.pf-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pf-up { color: var(--adm-success); }
+.pf-down { color: var(--adm-danger); }
+.pf-years__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.is-selected td { background: var(--adm-surface-2); }
 .pf-panel { display: flex; flex-direction: column; gap: 16px; }
 .pf-title { margin: 0; font-size: 16px; font-weight: 600; }
 .pf-wait { max-width: 180px; white-space: normal; }
@@ -31,6 +35,7 @@
   margin: 0;
   font-size: 14px;
   div { display: flex; gap: 8px; }
+  &__title { flex-basis: 100%; font-weight: 600; }
   dt { color: var(--adm-text-muted); }
   dd { margin: 0; font-weight: 600; }
 }

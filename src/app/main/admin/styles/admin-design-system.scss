@@ -608,6 +608,14 @@
   }
 }
 
+// Cinq cartes : trois puis deux, la dernière ligne remplit toujours la largeur.
+.admin-stats-grid.admin-stats-grid--fill {
+  display: flex !important;
+  flex-wrap: wrap;
+
+  > * { flex: 1 1 max(min(100%, 220px), 30%); min-width: 0; }
+}
+
 // Stats cards modernes
 .admin-stats-grid {
   display: grid;

@@ -132,6 +132,18 @@
               <span class="admin-service-name">{{ 'ADMIN.USER_DETAILS.MEMBRE_DEPUIS' | translate }}</span>
               <span class="admin-service-status">{{ formatDate(user.createdAt) }}</span>
             </div>
+            <div class="admin-service-item">
+              <span class="admin-service-name">{{ 'ADMIN.USERS.LAST_LOGIN' | translate }}</span>
+              <span class="admin-service-status">{{ user.lastLoginAt ? formatDate(user.lastLoginAt) : ('ADMIN.COMMON.NEVER' | translate) }}</span>
+            </div>
+            <div class="admin-service-item">
+              <span class="admin-service-name">{{ 'ADMIN.USERS.LAST_ACTIVITY' | translate }} ({{ 'ADMIN.USERS.ON_MOBILE' | translate }})</span>
+              <span class="admin-service-status">{{ user.lastMobileActivityAt ? formatDate(user.lastMobileActivityAt) : ('ADMIN.COMMON.NEVER' | translate) }}</span>
+            </div>
+            <div class="admin-service-item">
+              <span class="admin-service-name">{{ 'ADMIN.USERS.LAST_ACTIVITY' | translate }} ({{ 'ADMIN.USERS.ON_WEB' | translate }})</span>
+              <span class="admin-service-status">{{ user.lastWebActivityAt ? formatDate(user.lastWebActivityAt) : ('ADMIN.COMMON.NEVER' | translate) }}</span>
+            </div>
           </div>
         </div>
       </div>

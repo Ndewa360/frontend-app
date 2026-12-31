@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { silentHttp } from '../../../shared/http/http-error-context';
+import { AnnualFinance } from '../utils/annual-finance';
 
 const API = `${environment.apiUrl}/admin/platform-finance`;
 const OWNER_WITHDRAWALS_API = `${environment.apiUrl}/admin/wallet-withdrawals`;
@@ -148,6 +149,11 @@ export class AdminPlatformFinanceService {
     return this.http.get<any>(`${API}/revenue`, { params: { period, year }, context: silentHttp() }).pipe(map(r => r.data));
   }
 
+  /** Une ligne par année, de la plus récente à la première. */
+  getAnnual(): Observable<AnnualFinance[]> {
+    return this.http.get<any>(`${API}/annual`, { context: silentHttp() }).pipe(map(r => r.data));
+  }
+
   getTransactions(filters: TransactionFilters): Observable<{ data: PlatformTransaction[]; total: number }> {
     let params = new HttpParams();
     Object.entries(filters).forEach(([key, value]) => { if (value) params = params.set(key, String(value)); });
@@ -160,9 +166,10 @@ export class AdminPlatformFinanceService {
     return this.http.get<any>(`${API}/kpis`, { context: silentHttp() }).pipe(map(r => r.data));
   }
 
-  getWithdrawals(filters: { status?: string; page: number; limit: number }): Observable<{ data: PlatformWithdrawal[]; total: number }> {
+  getWithdrawals(filters: { status?: string; year?: number | null; page: number; limit: number }): Observable<{ data: PlatformWithdrawal[]; total: number }> {
     let params = new HttpParams().set('page', filters.page).set('limit', filters.limit);
     if (filters.status) params = params.set('status', filters.status);
+    if (filters.year) params = params.set('year', filters.year);
     return this.http.get<any>(`${API}/withdrawals`, { params, context: silentHttp() }).pipe(
       map(r => ({ data: r.data, total: r.meta?.total || 0 })),
     );

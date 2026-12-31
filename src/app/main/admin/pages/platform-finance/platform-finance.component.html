@@ -5,6 +5,7 @@
       <p>{{ 'ADMIN.FINANCE.REVENUS_SOLDE_DISPONIBLE_ET_GESTION' | translate }}</p>
     </div>
     <div class="pf-actions">
+      <app-year-select [years]="years" [year]="year" (yearChange)="selectYear($event)"></app-year-select>
       <button type="button" class="adm-btn" (click)="refresh()" [disabled]="loadingSummary">
         <i class="fas fa-sync-alt" [class.fa-spin]="loadingSummary" aria-hidden="true"></i> {{ 'ADMIN.COMMON.REFRESH' | translate }}
       </button>
@@ -27,7 +28,16 @@
   <section class="adm-page__stats pf-stats" *ngIf="balance as b" [class.is-loading]="loadingSummary">
     <div class="adm-page__stat adm-page__stat--success">
       <span>{{ 'ADMIN.FINANCE.SOLDE_DISPONIBLE' | translate }}</span><strong>{{ money(b.available) }}</strong>
-      <small>{{ 'ADMIN.FINANCE.RESERVE' | translate:{ p0: money(b.reservedWithdrawals) } }}</small>
+      <small>{{ 'ADMIN.FINANCE.AS_OF_TODAY' | translate }} · {{ 'ADMIN.FINANCE.RESERVE' | translate:{ p0: money(b.reservedWithdrawals) } }}</small>
+    </div>
+    <div class="adm-page__stat">
+      <span>{{ 'ADMIN.FINANCE.REVENUS' | translate }} {{ yearLabel }}</span><strong>{{ money(finance.total) }}</strong>
+      <small *ngIf="year && comparison(finance) as text" [class.pf-up]="(finance.growth || 0) > 0" [class.pf-down]="(finance.growth || 0) < 0">{{ text }}</small>
+      <small *ngIf="year && years.length > 1">{{ 'ADMIN.FINANCE.TOTAL_SINCE_START' | translate:{ p0: money(b.grossRevenue) } }}</small>
+    </div>
+    <div class="adm-page__stat">
+      <span>{{ 'ADMIN.FINANCE.WITHDRAWALS_PAID' | translate }} {{ yearLabel }}</span><strong>{{ money(finance.withdrawals.amount) }}</strong>
+      <small *ngIf="year && years.length > 1">{{ 'ADMIN.FINANCE.TOTAL_SINCE_START' | translate:{ p0: money(b.confirmedWithdrawals) } }}</small>
     </div>
     <div class="adm-page__stat">
       <span>{{ 'ADMIN.FINANCE.REVENUS_CE_MOIS' | translate }}</span><strong>{{ money(kpis?.currentMonthRevenue) }}</strong>
@@ -35,21 +45,16 @@
         <i class="fas" *ngIf="growth" [class.fa-arrow-up]="growth > 0" [class.fa-arrow-down]="growth < 0" aria-hidden="true"></i>
         {{ (kpis?.previousMonthRevenue ? 'ADMIN.FINANCE.VS_MOIS_PRECEDENT' : 'ADMIN.FINANCE.NO_PREVIOUS_MONTH') | translate:{ p0: (growth | number:'1.0-1') } }}
       </small>
-    </div>
-    <div class="adm-page__stat">
-      <span>{{ 'ADMIN.FINANCE.REVENUS_BRUTS_TOTAUX' | translate }}</span><strong>{{ money(b.grossRevenue) }}</strong>
       <small>{{ 'ADMIN.FINANCE.ARPU' | translate:{ p0: money(kpis?.arpu) } }}</small>
-    </div>
-    <div class="adm-page__stat">
-      <span>{{ 'ADMIN.FINANCE.TOTAL_RETRAITS_CONFIRMES' | translate }}</span><strong>{{ money(b.confirmedWithdrawals) }}</strong>
     </div>
   </section>
 
-  <dl class="pf-breakdown" *ngIf="balance as b">
-    <div><dt>{{ 'ADMIN.FINANCE.SOUSCRIPTIONS' | translate }}</dt><dd>{{ money(b.breakdown.subscriptions) }}</dd></div>
-    <div *ngIf="b.breakdown.manualSubscriptions as manual"><dt>{{ 'ADMIN.FINANCE.MANUAL_SUBSCRIPTIONS' | translate }}</dt><dd>{{ money(manual) }}</dd></div>
-    <div><dt>{{ 'ADMIN.FINANCE.ACCES_PREMIUM' | translate }}</dt><dd>{{ money(b.breakdown.premiumAccess) }}</dd></div>
-    <div><dt>{{ 'ADMIN.FINANCE.FRAIS_DE_RETRAIT_RECUPERES' | translate }}</dt><dd>{{ money(b.breakdown.withdrawalFees) }}</dd></div>
+  <dl class="pf-breakdown" *ngIf="annual.length">
+    <div class="pf-breakdown__title">{{ 'ADMIN.FINANCE.REVENUS' | translate }} {{ yearLabel }}</div>
+    <div><dt>{{ 'ADMIN.FINANCE.SOUSCRIPTIONS' | translate }}</dt><dd>{{ money(finance.subscriptions.revenue) }}</dd></div>
+    <div *ngIf="finance.manualSubscriptions as manual"><dt>{{ 'ADMIN.FINANCE.MANUAL_SUBSCRIPTIONS' | translate }}</dt><dd>{{ money(manual) }}</dd></div>
+    <div><dt>{{ 'ADMIN.FINANCE.ACCES_PREMIUM' | translate }}</dt><dd>{{ money(finance.premiumAccess.revenue) }}</dd></div>
+    <div><dt>{{ 'ADMIN.FINANCE.FRAIS_DE_RETRAIT_RECUPERES' | translate }}</dt><dd>{{ money(finance.withdrawalFees.revenue) }}</dd></div>
   </dl>
 
   <div class="adm-tabs" role="tablist" [attr.aria-label]="'ADMIN.FINANCE.SUPER_WALLET_PLATEFORME' | translate">
@@ -62,10 +67,7 @@
   <div id="pf-panel" class="pf-panel" role="tabpanel" [attr.aria-labelledby]="'pf-tab-' + tab">
   <!-- Revenus -->
   <ng-container *ngIf="tab === 'overview'">
-    <div class="adm-page__filters">
-      <label>{{ 'ADMIN.FINANCE.YEAR' | translate }}
-        <select [(ngModel)]="year" (ngModelChange)="loadRevenue()"><option *ngFor="let y of years" [ngValue]="y">{{ y }}</option></select>
-      </label>
+    <div class="adm-page__filters" *ngIf="year">
       <label>{{ 'ADMIN.FINANCE.PERIOD' | translate }}
         <select [(ngModel)]="period" (ngModelChange)="loadRevenue()"><option *ngFor="let p of periods" [ngValue]="p.id">{{ p.label | translate }}</option></select>
       </label>
@@ -100,6 +102,39 @@
       </ng-container>
       <ng-template #noRevenue><p class="adm-page__empty">{{ (loadingRevenue ? 'ADMIN.COMMON.LOADING' : 'ADMIN.FINANCE.AUCUNE_DONNEE_POUR_CETTE_PERIODE') | translate }}</p></ng-template>
     </div>
+
+    <ng-container *ngIf="annual.length">
+      <div class="pf-years__header">
+        <h3 class="pf-title">{{ 'ADMIN.FINANCE.BY_YEAR' | translate }}</h3>
+        <button type="button" class="adm-btn adm-btn--sm" (click)="exportYears()"><i class="fas fa-file-csv" aria-hidden="true"></i> {{ 'ADMIN.COMMON.EXPORT_CSV' | translate }}</button>
+      </div>
+      <div class="adm-page__card">
+        <div class="adm-table-scroll">
+          <table class="adm-table">
+            <thead><tr>
+              <th scope="col">{{ 'ADMIN.COMMON.YEAR' | translate }}</th>
+              <th scope="col">{{ 'ADMIN.FINANCE.SOUSCRIPTIONS' | translate }}</th>
+              <th scope="col">{{ 'ADMIN.FINANCE.ACCES_PREMIUM' | translate }}</th>
+              <th scope="col">{{ 'ADMIN.FINANCE.FRAIS_RETRAIT' | translate }}</th>
+              <th scope="col">{{ 'ADMIN.FINANCE.YEAR_TOTAL' | translate }}</th>
+              <th scope="col">{{ 'ADMIN.FINANCE.YEAR_GROWTH' | translate }}</th>
+              <th scope="col">{{ 'ADMIN.FINANCE.YEAR_WITHDRAWALS' | translate }}</th>
+            </tr></thead>
+            <tbody>
+              <tr *ngFor="let a of annual; trackBy: trackByYear" [class.is-selected]="a.year === year">
+                <td><button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" (click)="selectYear(a.year)" [attr.aria-pressed]="a.year === year">{{ a.year }}</button></td>
+                <td class="adm-nowrap">{{ money(a.subscriptions.revenue) }}<div class="adm-muted">{{ 'ADMIN.FINANCE.PAID_INVOICES' | translate:{ count: a.subscriptions.count } }}</div></td>
+                <td class="adm-nowrap">{{ money(a.premiumAccess.revenue) }}<div class="adm-muted">{{ 'ADMIN.FINANCE.SALES_COUNT' | translate:{ count: a.premiumAccess.count } }}</div></td>
+                <td class="adm-nowrap">{{ money(a.withdrawalFees.revenue) }}</td>
+                <td class="adm-nowrap"><strong>{{ money(a.total) }}</strong></td>
+                <td class="adm-nowrap" [class.pf-up]="(a.growth || 0) > 0" [class.pf-down]="(a.growth || 0) < 0">{{ comparison(a) || '—' }}</td>
+                <td class="adm-nowrap">{{ money(a.withdrawals.amount) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </ng-container>
   </ng-container>
 
   <!-- Transactions -->
@@ -190,7 +225,7 @@
           </tbody>
         </table>
       </div>
-      <p class="adm-page__empty" *ngIf="!withdrawals.length">{{ (loadingWithdrawals ? 'ADMIN.COMMON.LOADING' : withdrawalStatus ? 'ADMIN.FINANCE.NO_MATCH' : 'ADMIN.FINANCE.AUCUN_RETRAIT') | translate }}</p>
+      <p class="adm-page__empty" *ngIf="!withdrawals.length">{{ (loadingWithdrawals ? 'ADMIN.COMMON.LOADING' : withdrawalStatus || year ? 'ADMIN.FINANCE.NO_MATCH' : 'ADMIN.FINANCE.AUCUN_RETRAIT') | translate }}</p>
       <div class="adm-pagination" *ngIf="pages(withdrawalsTotal) > 1">
         <span>{{ 'ADMIN.COMMON.PAGE_OF' | translate:{ page: withdrawalsPage, pages: pages(withdrawalsTotal), total: withdrawalsTotal } }}</span>
         <div class="adm-pagination-buttons">

@@ -26,7 +26,7 @@
   </header>
 
   <!-- Chiffres -->
-  <div class="admin-stats-grid" *ngIf="stats$ | async as stats">
+  <div class="admin-stats-grid admin-stats-grid--fill" *ngIf="stats$ | async as stats">
     <div class="admin-stat-card admin-stat-primary">
       <div class="admin-stat-icon" aria-hidden="true"><i class="fas fa-users"></i></div>
       <div class="admin-stat-content">
@@ -60,6 +60,16 @@
         <div class="admin-stat-label">{{ 'ADMIN.USERS.STATS.NEW_THIS_MONTH' | translate }}</div>
       </div>
     </div>
+    <ng-container *ngFor="let a of stats.activity">
+      <div class="admin-stat-card admin-stat-primary" *ngIf="a.days === 30" [title]="'ADMIN.USERS.STATS.ACTIVITY_HELP' | translate">
+        <div class="admin-stat-icon" aria-hidden="true"><i class="fas fa-mobile-alt"></i></div>
+        <div class="admin-stat-content">
+          <div class="admin-stat-number">{{ a.total | number }}</div>
+          <div class="admin-stat-label">{{ 'ADMIN.USERS.STATS.ACTIVE_30' | translate }}</div>
+          <div class="admin-stat-percentage">{{ 'ADMIN.DASHBOARD.STATS.ACTIVE_SPLIT' | translate:{ mobile: a.mobile, web: a.web, both: a.both } }}</div>
+        </div>
+      </div>
+    </ng-container>
   </div>
 
   <!-- Filtres -->
@@ -96,6 +106,13 @@
             <option value="">{{ 'ADMIN.COMMON.ALL' | translate }}</option>
             <option value="verified">{{ 'ADMIN.USERS.FILTERS.VERIFIED' | translate }}</option>
             <option value="unverified">{{ 'ADMIN.USERS.FILTERS.UNVERIFIED' | translate }}</option>
+          </select>
+        </div>
+        <div class="admin-filter-group">
+          <label class="admin-filter-label" for="filter-activity">{{ 'ADMIN.USERS.ACTIVITY.LABEL' | translate }}</label>
+          <select id="filter-activity" class="admin-filter-select" [(ngModel)]="selectedActivity" (change)="applyFilters()">
+            <option value="">{{ 'ADMIN.COMMON.ALL' | translate }}</option>
+            <option *ngFor="let a of activities" [value]="a">{{ 'ADMIN.USERS.ACTIVITY.' + a.replace(':', '_') | translate }}</option>
           </select>
         </div>
         <div class="admin-filter-group">
@@ -191,6 +208,11 @@
               <div class="admin-user-login">
                 <span class="admin-user-login-label">{{ 'ADMIN.USERS.LAST_LOGIN' | translate }}</span>
                 <span>{{ user.lastLoginAt ? (user.lastLoginAt | date:'dd/MM/yyyy HH:mm') : ('ADMIN.COMMON.NEVER' | translate) }}</span>
+                <ng-container *ngIf="user.lastMobileActivityAt || user.lastWebActivityAt">
+                  <span class="admin-user-login-label">{{ 'ADMIN.USERS.LAST_ACTIVITY' | translate }}</span>
+                  <span *ngIf="user.lastMobileActivityAt as d" [title]="'ADMIN.USERS.ON_MOBILE' | translate"><i class="fas fa-mobile-alt" aria-hidden="true"></i><span class="sr-only">{{ 'ADMIN.USERS.ON_MOBILE' | translate }} : </span> {{ d | date:'dd/MM/yyyy HH:mm' }}</span>
+                  <span *ngIf="user.lastWebActivityAt as d" [title]="'ADMIN.USERS.ON_WEB' | translate"><i class="fas fa-desktop" aria-hidden="true"></i><span class="sr-only">{{ 'ADMIN.USERS.ON_WEB' | translate }} : </span> {{ d | date:'dd/MM/yyyy HH:mm' }}</span>
+                </ng-container>
               </div>
               <div class="admin-user-actions">
                 <button class="admin-btn admin-btn-outline admin-btn-sm" (click)="onViewUserDetails(user)"
@@ -276,6 +298,12 @@
                   <span class="admin-user-card-detail">
                     <i class="fas fa-sign-in-alt" aria-hidden="true"></i>
                     <span>{{ 'ADMIN.USERS.LAST_LOGIN' | translate }} : {{ user.lastLoginAt ? (user.lastLoginAt | date:'dd/MM/yyyy') : ('ADMIN.COMMON.NEVER' | translate) }}</span>
+                  </span>
+                  <span class="admin-user-card-detail" *ngIf="user.lastMobileActivityAt as d">
+                    <i class="fas fa-mobile-alt" aria-hidden="true"></i><span>{{ 'ADMIN.USERS.ON_MOBILE' | translate }} : {{ d | date:'dd/MM/yyyy HH:mm' }}</span>
+                  </span>
+                  <span class="admin-user-card-detail" *ngIf="user.lastWebActivityAt as d">
+                    <i class="fas fa-desktop" aria-hidden="true"></i><span>{{ 'ADMIN.USERS.ON_WEB' | translate }} : {{ d | date:'dd/MM/yyyy HH:mm' }}</span>
                   </span>
                 </span>
               </button>

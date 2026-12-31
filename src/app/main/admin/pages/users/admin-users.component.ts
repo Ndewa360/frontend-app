@@ -61,6 +61,9 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
   selectedStatus       = '';
   selectedRole         = '';
   selectedVerification = '';
+  /** « canal:jours », vide pour tous. */
+  selectedActivity     = '';
+  readonly activities  = ['any:7', 'any:30', 'mobile:7', 'mobile:30', 'web:7', 'web:30'];
   selectedSort         = 'createdAt:desc';
   availableRoles: any[] = [];
   viewMode: 'list' | 'grid' = 'grid';
@@ -74,7 +77,7 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
   ownId = '';
   isSaving = false;
   pendingBulk: 'activate' | 'deactivate' | 'delete' | null = null;
-  readonly sorts = ['createdAt:desc', 'createdAt:asc', 'name:asc', 'lastLoginAt:desc'];
+  readonly sorts = ['createdAt:desc', 'createdAt:asc', 'name:asc', 'lastActivityAt:desc', 'lastLoginAt:desc'];
   private readonly search$ = new Subject<string>();
 
   userForm: FormGroup;
@@ -134,6 +137,7 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
     this.selectedStatus       = filters.status || '';
     this.selectedRole         = filters.role || '';
     this.selectedVerification = filters.emailVerified === true ? 'verified' : filters.emailVerified === false ? 'unverified' : '';
+    this.selectedActivity     = filters.activeOn ? `${filters.activeOn}:${filters.activeDays}` : '';
     this.selectedSort         = `${filters.sortBy || 'createdAt'}:${filters.sortOrder || 'desc'}`;
   }
 
@@ -164,11 +168,14 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
   /** Tous les filtres partent ensemble ; un changement de filtre revient à la première page. */
   applyFilters(): void {
     const [sortBy, sortOrder] = this.selectedSort.split(':');
+    const [activeOn, activeDays] = this.selectedActivity.split(':');
     this.load({
       search:        this.searchTerm.trim() || undefined,
       status:        this.selectedStatus    || undefined,
       role:          this.selectedRole      || undefined,
       emailVerified: this.selectedVerification === 'verified' ? true : this.selectedVerification === 'unverified' ? false : undefined,
+      activeOn:      (activeOn || undefined) as AdminUserFilters['activeOn'],
+      activeDays:    activeDays ? Number(activeDays) : undefined,
       sortBy,
       sortOrder:     sortOrder as 'asc' | 'desc',
       page:          1,
@@ -180,7 +187,7 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
   }
 
   get hasFilters(): boolean {
-    return !!(this.searchTerm || this.selectedStatus || this.selectedRole || this.selectedVerification);
+    return !!(this.searchTerm || this.selectedStatus || this.selectedRole || this.selectedVerification || this.selectedActivity);
   }
 
   onClearFilters(): void {
@@ -188,6 +195,7 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
     this.selectedStatus = '';
     this.selectedRole = '';
     this.selectedVerification = '';
+    this.selectedActivity = '';
     this.applyFilters();
   }
 

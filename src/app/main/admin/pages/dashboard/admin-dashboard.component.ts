@@ -2,13 +2,15 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Observable, Subject, forkJoin, of } from 'rxjs';
+import { Observable, Subject, Subscription, forkJoin, of } from 'rxjs';
 import { catchError, finalize, takeUntil, tap } from 'rxjs/operators';
 
 import { LanguageUrlService } from '../../../../shared/services/language-url.service';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { AdminAccessService } from '../../services/admin-access.service';
 import { AdminCurrencyService } from '../../services/admin-currency.service';
+import { YearSelectComponent } from '../../components/year-select/year-select.component';
+import { AnnualFinance, financeOf } from '../../utils/annual-finance';
 import {
   AdminDashboardService, DashboardStats, FinancialDashboard, GlobalStatsResponse, RecentActivity, SystemHealth
 } from '../../services/admin-dashboard.service';
@@ -30,7 +32,7 @@ interface DashboardAlert {
   templateUrl: './admin-dashboard.component.html',
   styleUrls: ['./admin-dashboard.component.scss'],
   standalone: true,
-  imports: [NgIf, NgFor, RouterLink, DecimalPipe, DatePipe, TranslateModule]
+  imports: [NgIf, NgFor, RouterLink, DecimalPipe, DatePipe, TranslateModule, YearSelectComponent]
 })
 export class AdminDashboardComponent implements OnInit, OnDestroy {
   trackByFn = trackByFn;
@@ -42,6 +44,11 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   health: SystemHealth | null = null;
   activities: RecentActivity[] | null = null;
   alerts: DashboardAlert[] = [];
+
+  /** Année des chiffres de finance ; `null` : depuis le début. */
+  year: number | null = new Date().getFullYear();
+  years: number[] = [new Date().getFullYear()];
+  finance: AnnualFinance = financeOf([], this.year);
 
   isLoading = false;
   /** Au moins une partie de l'écran n'a pas pu être chargée. */
@@ -80,10 +87,34 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     forkJoin([
       this.part(this.dashboard.getDashboardStats(), (v) => { this.stats = v; this.buildAlerts(); }),
       this.part(this.dashboard.getGlobalStats(), (v) => (this.globalStats = v)),
-      this.part(this.dashboard.getFinancialDashboard(), (v) => (this.financialData = v)),
+      this.part(this.dashboard.getFinancialDashboard(this.year), (v) => this.showFinance(v)),
       this.part(this.dashboard.getSystemHealth(), (v) => (this.health = v)),
       this.part(this.dashboard.getRecentActivities(20), (v) => (this.activities = v))
     ]).pipe(finalize(() => (this.isLoading = false)), takeUntil(this.destroy$)).subscribe();
+  }
+
+  selectYear(year: number | null): void {
+    this.year = year;
+    this.finance = financeOf(this.financialData?.annual || [], year);
+    this.yearRequest?.unsubscribe();
+    this.yearRequest = this.part(this.dashboard.getFinancialDashboard(year), (v) => this.showFinance(v)).pipe(takeUntil(this.destroy$)).subscribe();
+  }
+
+  private yearRequest?: Subscription;
+
+  private showFinance(data: FinancialDashboard): void {
+    this.financialData = data;
+    this.years = (data.annual || []).map((a) => a.year);
+    this.finance = financeOf(data.annual || [], this.year);
+  }
+
+  /** « en 2026 » ou « depuis le début ». */
+  get yearLabel(): string {
+    return this.translate.instant(this.year ? 'ADMIN.COMMON.IN_YEAR' : 'ADMIN.COMMON.SINCE_START', { year: this.year });
+  }
+
+  get activity() {
+    return this.stats?.users.activity?.find((a) => a.days === 30);
   }
 
   /** Chaque partie s'affiche dès qu'elle arrive ; en échec, les anciennes valeurs restent. */

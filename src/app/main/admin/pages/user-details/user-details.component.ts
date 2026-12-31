@@ -73,6 +73,9 @@ interface RentTransaction {
 }
 
 interface UserDetails {
+  lastLoginAt?: string | null;
+  lastMobileActivityAt?: string | null;
+  lastWebActivityAt?: string | null;
   _id: string;
   name: string;
   firstName: string;

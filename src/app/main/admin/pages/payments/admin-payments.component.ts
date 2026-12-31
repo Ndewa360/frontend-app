@@ -12,6 +12,7 @@ import { AdminPaymentsState } from '../../store/payments/admin-payments.state';
 import { AdminPaymentsService } from '../../services/admin-payments.service';
 import { AdminCurrencyService } from '../../services/admin-currency.service';
 import { AdminPayment, AdminSubscription } from '../../store/payments/admin-payments.model';
+import { YearSelectComponent } from '../../components/year-select/year-select.component';
 import { downloadCsv } from '../../utils/csv-download';
 import { tierLabel } from '../../../../shared/pricing/pricing-grid';
 import { NgIf, NgFor, NgClass, AsyncPipe, DatePipe, DecimalPipe } from '@angular/common';
@@ -21,7 +22,7 @@ import { NgIf, NgFor, NgClass, AsyncPipe, DatePipe, DecimalPipe } from '@angular
   templateUrl: './admin-payments.component.html',
   styleUrls: ['./admin-payments.component.scss'],
   standalone: true,
-  imports: [NgIf, FormsModule, NgFor, NgClass, AsyncPipe, DatePipe, DecimalPipe, RouterLink, TranslateModule]
+  imports: [NgIf, FormsModule, NgFor, NgClass, AsyncPipe, DatePipe, DecimalPipe, RouterLink, TranslateModule, YearSelectComponent]
 })
 export class AdminPaymentsComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
@@ -40,6 +41,8 @@ export class AdminPaymentsComponent implements OnInit, OnDestroy {
   // Filters
   paymentSearchTerm = '';
   paymentStatusFilter = '';
+  /** Au retour sur la page, l'année est celle réellement appliquée à la liste. */
+  year: number | null = this.store.selectSnapshot(AdminPaymentsState.selectFilters).payments.year ?? null;
 
   constructor(
     private store: Store,
@@ -79,6 +82,17 @@ export class AdminPaymentsComponent implements OnInit, OnDestroy {
   onPaymentStatusFilter(event: Event): void {
     this.paymentStatusFilter = (event.target as HTMLSelectElement).value;
     this.store.dispatch(new AdminPaymentsAction.LoadPayments({ status: this.paymentStatusFilter, page: 1 }));
+  }
+
+  selectYear(year: number | null): void {
+    this.year = year;
+    this.store.dispatch(new AdminPaymentsAction.LoadPayments({ year, page: 1 }));
+    this.store.dispatch(new AdminPaymentsAction.LoadPaymentStats());
+  }
+
+  /** « en 2026 » ou « depuis le début ». */
+  get yearLabel(): string {
+    return this.translate.instant(this.year ? 'ADMIN.COMMON.IN_YEAR' : 'ADMIN.COMMON.SINCE_START', { year: this.year });
   }
 
   goToPaymentsPage(page: number): void {

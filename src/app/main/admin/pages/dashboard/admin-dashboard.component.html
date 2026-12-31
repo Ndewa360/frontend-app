@@ -5,9 +5,12 @@
       <h1><i class="fas fa-tachometer-alt" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.TITLE' | translate }}</h1>
       <p>{{ 'ADMIN.DASHBOARD.SUBTITLE' | translate }}</p>
     </div>
-    <button type="button" class="adm-btn" (click)="load()" [disabled]="isLoading">
-      <i class="fas fa-sync-alt" [class.fa-spin]="isLoading" aria-hidden="true"></i> {{ 'ADMIN.COMMON.REFRESH' | translate }}
-    </button>
+    <div class="dash-actions">
+      <app-year-select [years]="years" [year]="year" (yearChange)="selectYear($event)"></app-year-select>
+      <button type="button" class="adm-btn" (click)="load()" [disabled]="isLoading">
+        <i class="fas fa-sync-alt" [class.fa-spin]="isLoading" aria-hidden="true"></i> {{ 'ADMIN.COMMON.REFRESH' | translate }}
+      </button>
+    </div>
   </header>
 
   <div *ngIf="hasFailure && !isLoading" class="adm-notice adm-notice--danger" role="alert">
@@ -19,7 +22,7 @@
   <p *ngIf="isLoading && !stats && !globalStats" class="adm-page__empty" role="status">{{ 'ADMIN.COMMON.LOADING' | translate }}</p>
 
   <!-- Chiffres clés -->
-  <div class="admin-stats-grid" *ngIf="stats as s">
+  <div class="admin-stats-grid admin-stats-grid--fill" *ngIf="stats as s">
     <a class="admin-stat-card" [routerLink]="link('users')">
       <div class="admin-stat-icon users" aria-hidden="true"><i class="fas fa-users"></i></div>
       <div class="admin-stat-content">
@@ -31,11 +34,21 @@
       </div>
     </a>
 
+    <a class="admin-stat-card" *ngIf="activity as a" [routerLink]="link('users')">
+      <div class="admin-stat-icon users" aria-hidden="true"><i class="fas fa-mobile-alt"></i></div>
+      <div class="admin-stat-content">
+        <h3>{{ a.total | number }}</h3>
+        <p>{{ 'ADMIN.DASHBOARD.STATS.ACTIVE_30' | translate }}</p>
+        <span class="admin-stat-change">{{ 'ADMIN.DASHBOARD.STATS.ACTIVE_SPLIT' | translate:{ mobile: a.mobile, web: a.web, both: a.both } }}</span>
+      </div>
+    </a>
+
     <a class="admin-stat-card" [routerLink]="link('payments')">
       <div class="admin-stat-icon revenue" aria-hidden="true"><i class="fas fa-file-invoice-dollar"></i></div>
       <div class="admin-stat-content">
-        <h3>{{ formatCurrency(s.subscriptions.totalRevenue) }}</h3>
-        <p>{{ 'ADMIN.DASHBOARD.STATS.SUBSCRIPTIONS_COLLECTED' | translate }}</p>
+        <h3>{{ formatCurrency(finance.subscriptions.revenue) }}</h3>
+        <p>{{ 'ADMIN.DASHBOARD.STATS.SUBSCRIPTIONS_COLLECTED' | translate }} {{ yearLabel }}</p>
+        <span class="admin-stat-change" *ngIf="year">{{ 'ADMIN.FINANCE.TOTAL_SINCE_START' | translate:{ p0: formatCurrency(s.subscriptions.totalRevenue) } }}</span>
         <span class="admin-stat-change">{{ 'ADMIN.DASHBOARD.STATS.THIS_MONTH' | translate:{ amount: formatCurrency(s.subscriptions.monthlyRevenue) } }}</span>
       </div>
     </a>
@@ -76,10 +89,11 @@
     <a class="admin-stat-card" [routerLink]="link('platform-finance')">
       <div class="admin-stat-icon revenue" aria-hidden="true"><i class="fas fa-coins"></i></div>
       <div class="admin-stat-content">
-        <h3>{{ formatCurrency(g.platformWallet.grossRevenue) }}</h3>
-        <p>{{ 'ADMIN.DASHBOARD.STATS.GROSS_REVENUE' | translate }}</p>
-        <span class="admin-stat-change" *ngIf="g.platformWallet.manualRevenue">
-          {{ 'ADMIN.DASHBOARD.STATS.MANUAL_REVENUE' | translate:{ amount: formatCurrency(g.platformWallet.manualRevenue) } }}
+        <h3>{{ formatCurrency(finance.total) }}</h3>
+        <p>{{ 'ADMIN.DASHBOARD.STATS.GROSS_REVENUE' | translate }} {{ yearLabel }}</p>
+        <span class="admin-stat-change" *ngIf="year">{{ 'ADMIN.FINANCE.TOTAL_SINCE_START' | translate:{ p0: formatCurrency(g.platformWallet.grossRevenue) } }}</span>
+        <span class="admin-stat-change" *ngIf="finance.manualSubscriptions">
+          {{ 'ADMIN.DASHBOARD.STATS.MANUAL_REVENUE' | translate:{ amount: formatCurrency(finance.manualSubscriptions) } }}
         </span>
       </div>
     </a>
@@ -119,8 +133,8 @@
       </div>
       <div class="admin-health-content">
         <div class="admin-service-item">
-          <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.STATS.SUBSCRIPTIONS_COLLECTED' | translate }}</span>
-          <span class="admin-service-status up">{{ formatCurrency(f.summary?.totalRevenue) }}</span>
+          <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.STATS.SUBSCRIPTIONS_COLLECTED' | translate }} {{ yearLabel }}</span>
+          <span class="admin-service-status up">{{ formatCurrency(finance.subscriptions.revenue) }}</span>
         </div>
         <div class="admin-service-item">
           <span class="admin-service-name">{{ 'ADMIN.DASHBOARD.FINANCE.COLLECTED_THIS_MONTH' | translate }}</span>
@@ -147,7 +161,7 @@
 
     <section class="admin-health-card">
       <div class="admin-card-header">
-        <h2><i class="fas fa-chart-bar" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.FINANCE.MONTHLY_CHART' | translate }}</h2>
+        <h2><i class="fas fa-chart-bar" aria-hidden="true"></i> {{ 'ADMIN.DASHBOARD.FINANCE.MONTHLY_CHART' | translate }} ({{ year || ('ADMIN.DASHBOARD.FINANCE.LAST_12_MONTHS' | translate) }})</h2>
       </div>
       <div class="admin-health-content">
         <div *ngIf="f.monthlyRevenue?.length; else noChart" class="dash-chart-bars">

@@ -4,11 +4,12 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { ApiResultFormat } from '../../../shared/store/global/api-result-format.model';
+import { AnnualFinance } from '../utils/annual-finance';
 import { silentHttp } from '../../../shared/http/http-error-context';
 
 /** Réponse de GET /admin/dashboard/stats (champs affichés). */
 export interface DashboardStats {
-  users: { total: number; newThisMonth: number };
+  users: { total: number; newThisMonth: number; activity?: Array<{ days: number; total: number; web: number; mobile: number; both: number }> };
   subscriptions: {
     total: number;
     premium: number;
@@ -30,7 +31,9 @@ export interface FinancialDashboard {
     churnRate: number;
     avgRevenuePerUser: number;
   };
+  /** Mois de l'année demandée, sinon les 12 derniers mois. */
   monthlyRevenue?: Array<{ month: number; revenue: number }>;
+  annual?: AnnualFinance[];
 }
 
 export interface SystemHealth {
@@ -115,8 +118,8 @@ export class AdminDashboardService {
     );
   }
 
-  getFinancialDashboard(period = '30d'): Observable<FinancialDashboard> {
-    const params = new HttpParams().set('period', period);
+  getFinancialDashboard(year: number | null): Observable<FinancialDashboard> {
+    const params = year ? new HttpParams().set('year', year) : new HttpParams();
     return this.http.get<ApiResultFormat<FinancialDashboard>>(`${this.apiUrl}/financial`, { params, context: silentHttp() }).pipe(
       map(r => r.data)
     );

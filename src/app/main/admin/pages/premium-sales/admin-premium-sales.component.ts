@@ -7,6 +7,7 @@ import { ToastrService } from 'ngx-toastr';
 import { Subject } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
+import { YearSelectComponent } from '../../components/year-select/year-select.component';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { silentHttp } from '../../../../shared/http/http-error-context';
 
@@ -25,7 +26,7 @@ interface PremiumSale {
   reference: string | null;
 }
 
-interface SalesSummary { paidCount: number; paidAmount: number; monthCount: number; monthAmount: number; }
+interface SalesSummary { years?: number[]; paidCount: number; paidAmount: number; monthCount: number; monthAmount: number; }
 
 /**
  * Ventes d'accès premium (contacts d'un propriétaire pendant 24 h), avec le
@@ -36,7 +37,7 @@ interface SalesSummary { paidCount: number; paidAmount: number; monthCount: numb
   templateUrl: './admin-premium-sales.component.html',
   styleUrls: ['./admin-premium-sales.component.scss'],
   standalone: true,
-  imports: [NgIf, NgFor, FormsModule, DatePipe, DecimalPipe, TranslateModule],
+  imports: [NgIf, NgFor, FormsModule, DatePipe, DecimalPipe, TranslateModule, YearSelectComponent],
 })
 export class AdminPremiumSalesComponent implements OnInit, OnDestroy {
   trackByFn = trackByFn;
@@ -44,6 +45,8 @@ export class AdminPremiumSalesComponent implements OnInit, OnDestroy {
 
   readonly statuses: SaleStatus[] = ['ACTIVE', 'EXPIRED', 'PENDING', 'CANCELLED'];
   filters = { status: '', search: '' };
+  /** `null` : depuis le début. */
+  year: number | null = null;
   readonly limit = 20;
   page = 1;
   total = 0;
@@ -66,6 +69,7 @@ export class AdminPremiumSalesComponent implements OnInit, OnDestroy {
   load(): void {
     this.isLoading = true;
     let params = new HttpParams().set('page', this.page).set('limit', this.limit);
+    if (this.year) params = params.set('year', this.year);
     if (this.filters.status) params = params.set('status', this.filters.status);
     if (this.filters.search.trim()) params = params.set('search', this.filters.search.trim());
     this.http.get<any>(`${environment.apiUrl}/premium-access/admin/list`, { params, context: silentHttp() })
@@ -80,6 +84,16 @@ export class AdminPremiumSalesComponent implements OnInit, OnDestroy {
         },
         error: () => this.toastr.error(this.translate.instant('ADMIN.PREMIUM_SALES.LOAD_ERROR')),
       });
+  }
+
+  selectYear(year: number | null): void {
+    this.year = year;
+    this.applyFilters();
+  }
+
+  /** « en 2026 » ou « depuis le début ». */
+  get yearLabel(): string {
+    return this.translate.instant(this.year ? 'ADMIN.COMMON.IN_YEAR' : 'ADMIN.COMMON.SINCE_START', { year: this.year });
   }
 
   applyFilters(): void {

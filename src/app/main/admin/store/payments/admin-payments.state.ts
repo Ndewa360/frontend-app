@@ -144,7 +144,7 @@ export class AdminPaymentsState {
 
   @Action(AdminPaymentsAction.LoadPaymentStats)
   loadPaymentStats(ctx: StateContext<AdminPaymentsStateModel>) {
-    return this.adminPaymentsService.getPaymentsStats().pipe(
+    return this.adminPaymentsService.getPaymentsStats(ctx.getState().filters.payments.year).pipe(
       tap(stats => {
         ctx.dispatch(new AdminPaymentsAction.LoadPaymentStatsSuccess(stats));
       }),

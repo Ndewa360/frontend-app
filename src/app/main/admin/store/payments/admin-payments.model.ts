@@ -53,6 +53,8 @@ export interface AdminSubscription {
 }
 
 export interface PaymentStats {
+  /** Années à proposer, depuis la première facture. */
+  years?: number[];
   totalRevenue?: number;
   monthlyRevenue?: number;
   totalSubscriptions?: number;
@@ -72,6 +74,8 @@ export interface PaymentStats {
 }
 
 export interface PaymentFilters {
+  /** Année des factures et des chiffres ; absente : depuis le début. */
+  year?: number | null;
   search?: string;
   status?: string;
   paymentMethod?: string;
