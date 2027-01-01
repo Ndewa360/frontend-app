@@ -325,7 +325,7 @@ export class PaymentReceiptModalComponent implements OnInit {
   <div class="receipt-page">
     <div class="header">
       <div>
-        <img src="https://www.ndewa-360.com/assets/img/logo/logo-basic-nobg.png" alt="Ndewa360" class="logo">
+        <img src="${window.location.origin}/assets/img/logo/logo-basic-nobg.png" alt="Ndewa360" class="logo">
       </div>
       <div class="receipt-info">
         <h2 class="receipt-title">REÇU</h2>
