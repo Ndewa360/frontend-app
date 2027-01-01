@@ -1251,6 +1251,17 @@
         "services": "Other services",
         "whatsapp": "WhatsApp"
       },
+      "GOOGLE_GUIDE": {
+        "TITLE": "Where Google sign-in works",
+        "WEB": "Website",
+        "ANDROID": "Android",
+        "IOS": "iPhone",
+        "INTRO": "In the Google Cloud console, under “Credentials”, create the three client IDs in the same project, with these values:",
+        "ORIGIN": "Website: authorised JavaScript origin",
+        "PACKAGE": "Android: package name",
+        "BUNDLE": "iPhone: bundle ID",
+        "SHA": "Android also asks for the SHA-1 fingerprint of the key that signs the app. Create one client ID per key: the Google Play one (Play Console > App integrity) and the one for your own APKs. Enter the Google Play one here; the others only need to exist in the project."
+      },
       "DOMAIN_TEXTS": {
         "general": "Site addresses and the contact details shown to visitors, in emails and in documents.",
         "storage": "Photos, 360° tours, receipts and contracts, in Google Cloud Storage.",
@@ -1473,7 +1484,9 @@
         "IP_BLOCKED": "Credentials recognised, but the server's IP address is not allowed by the provider.",
         "NETWORK": "The service cannot be reached right now.",
         "BUCKET": "This bucket does not exist.",
-        "CLIENT_ID": "The client ID must end with .apps.googleusercontent.com.",
+        "CLIENT_ID": "Each client ID must end with .apps.googleusercontent.com.",
+        "CLIENT_ID_DUPLICATE": "The same ID is entered twice: the site, Android and iPhone each have their own.",
+        "PROJECT_MISMATCH": "These IDs do not come from the same Google project: the first digits must be identical.",
         "OTHER": "The test failed.",
         "PERSONAL_KEY": "This is a personal key. Create a key in the Ndewa360 organization on NufiSend.",
         "ORGANIZATION_SUSPENDED": "The organization is suspended on NufiSend.",
@@ -1495,7 +1508,7 @@
         "STORAGE_WOULD_STOP": "Nothing was saved: photos and documents would no longer be available.",
         "STORAGE_TEST_FAILED": "Nothing was saved: access to the storage failed.",
         "PUSH_TEST_FAILED": "Nothing was saved: Firebase rejected this account.",
-        "GOOGLE_TEST_FAILED": "Nothing was saved: Google rejected these credentials.",
+        "GOOGLE_TEST_FAILED": "Nothing was saved: these Google credentials were rejected.",
         "ORIGIN_LOCKOUT": "Nothing was saved: you would lose access to this page. Keep its address in the list:",
         "COLLECT_GATEWAY_UNUSABLE": "Nothing was saved: the collection aggregator would be disabled or incomplete. To complete:",
         "PAYOUT_GATEWAY_UNUSABLE": "Nothing was saved: the withdrawal aggregator would be disabled or incomplete. To complete:",
@@ -1645,16 +1658,28 @@
           "LABEL": "Firebase service account",
           "HELP": "JSON file from the Firebase console (Project settings > Service accounts)."
         },
+        "GOOGLE_LOGIN_ENABLED": {
+          "LABEL": "Offer Google sign-in",
+          "HELP": "When off, the button disappears from the site and the apps. Accounts opened with Google can set a password with “Forgot password”."
+        },
         "GOOGLE_API_CLIENTID": {
-          "LABEL": "Client ID",
-          "HELP": "Ends with .apps.googleusercontent.com."
+          "LABEL": "Website client ID",
+          "HELP": "“Web application” type. The mobile apps use it too. Ends with .apps.googleusercontent.com."
+        },
+        "GOOGLE_ANDROID_CLIENT_ID": {
+          "LABEL": "Android client ID",
+          "HELP": "“Android” type, created in the same Google project. While empty, the button stays hidden on Android."
+        },
+        "GOOGLE_IOS_CLIENT_ID": {
+          "LABEL": "iPhone client ID",
+          "HELP": "“iOS” type, created in the same Google project. While empty, the button stays hidden on iPhone."
         },
         "GOOGLE_API_SECRET_KEY": {
           "LABEL": "Client secret"
         },
         "GOOGLE_ADDITIONAL_CLIENT_IDS": {
           "LABEL": "Other accepted client IDs",
-          "HELP": "For example the Android app's client ID."
+          "HELP": "Rarely needed: an older ID still used by an installed version."
         },
         "ALLOWED_ORIGINS": {
           "LABEL": "Allowed sites",

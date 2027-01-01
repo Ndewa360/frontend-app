@@ -4,7 +4,8 @@ import { environment } from 'src/environments/environment';
 
 export interface PublicConfig {
   contact: { email: string; supportEmail: string; phone: string; whatsapp: string; dpoEmail: string };
-  googleClientId: string;
+  /** Connexion Google : identifiant du site, vide si elle est coupée ou pas configurée. */
+  google: { clientId: string };
   googleAnalyticsId: string;
   tinyMceApiKey: string;
   tinyMceLicenseKey: string;
@@ -26,7 +27,7 @@ export const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
     whatsapp: '+237 698 29 53 68',
     dpoEmail: 'dpo@ndewa-360.com',
   },
-  googleClientId: environment.googleClientId,
+  google: { clientId: environment.googleClientId },
   googleAnalyticsId: 'G-MKEB3L7EXL',
   tinyMceApiKey: environment.tinyMceApiKey,
   tinyMceLicenseKey: environment.tinyMceLicenseKey,
@@ -65,7 +66,8 @@ export function mergePublicConfig(data: any): PublicConfig {
       whatsapp: pick(contact.whatsapp, d.contact.whatsapp),
       dpoEmail: pick(contact.dpoEmail, d.contact.dpoEmail),
     },
-    googleClientId: pick(data?.googleClientId, d.googleClientId),
+    // `google` absent : serveur antérieur à ce réglage.
+    google: { clientId: data?.google ? pick(data.google.web?.clientId, '') : pick(data?.googleClientId, d.google.clientId) },
     googleAnalyticsId: pick(data?.googleAnalyticsId, d.googleAnalyticsId),
     tinyMceApiKey: pick(data?.tinyMceApiKey, d.tinyMceApiKey),
     tinyMceLicenseKey: pick(data?.tinyMceLicenseKey, d.tinyMceLicenseKey),

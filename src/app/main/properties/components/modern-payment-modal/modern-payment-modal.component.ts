@@ -309,9 +309,9 @@ export class ModernPaymentModalComponent implements OnInit, OnDestroy {
         locationPaymentPrice: formData.locationPaymentPrice,
         paymentLocationType: formData.paymentLocationType,
         datePayment,
-        reason: formData.reason,
+        reason: formData.reason?.trim() || undefined,
         paymentMethod: formData.paymentMethod,
-        notes: formData.notes,
+        notes: formData.notes?.trim() || undefined,
         // IDs requis par le DTO backend
         roomId: this.data.room?._id || this.data.transaction?.room,
         locataireId: this.data.tenant?._id || this.data.transaction?.locataire,

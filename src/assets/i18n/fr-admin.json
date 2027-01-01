@@ -1251,6 +1251,17 @@
         "services": "Services annexes",
         "whatsapp": "WhatsApp"
       },
+      "GOOGLE_GUIDE": {
+        "TITLE": "Où la connexion Google fonctionne",
+        "WEB": "Site",
+        "ANDROID": "Android",
+        "IOS": "iPhone",
+        "INTRO": "Dans la console Google Cloud, rubrique « Identifiants », créez les trois identifiants dans le même projet, avec ces valeurs :",
+        "ORIGIN": "Site : origine JavaScript autorisée",
+        "PACKAGE": "Android : nom du package",
+        "BUNDLE": "iPhone : identifiant du bundle",
+        "SHA": "Android demande aussi l'empreinte SHA-1 de la clé qui signe l'application. Créez un identifiant par clé : celle de Google Play (Play Console > Intégrité de l'application) et celle de vos APK. Saisissez ici celui de Google Play ; les autres n'ont qu'à exister dans le projet."
+      },
       "DOMAIN_TEXTS": {
         "general": "Adresses du site et coordonnées affichées aux visiteurs, dans les e-mails et les documents.",
         "storage": "Photos, visites 360°, reçus et contrats, dans Google Cloud Storage.",
@@ -1473,7 +1484,9 @@
         "IP_BLOCKED": "Identifiants reconnus, mais l'adresse IP du serveur n'est pas autorisée chez l'opérateur.",
         "NETWORK": "Service injoignable pour le moment.",
         "BUCKET": "Cet espace de stockage n'existe pas.",
-        "CLIENT_ID": "L'identifiant client doit finir par .apps.googleusercontent.com.",
+        "CLIENT_ID": "Chaque identifiant client doit finir par .apps.googleusercontent.com.",
+        "CLIENT_ID_DUPLICATE": "Le même identifiant est saisi deux fois : le site, Android et l'iPhone ont chacun le leur.",
+        "PROJECT_MISMATCH": "Les identifiants ne viennent pas du même projet Google : les premiers chiffres doivent être identiques.",
         "OTHER": "Le test a échoué.",
         "PERSONAL_KEY": "C'est une clé personnelle. Créez une clé dans l'organisation Ndewa360 de NufiSend.",
         "ORGANIZATION_SUSPENDED": "L'organisation est suspendue chez NufiSend.",
@@ -1495,7 +1508,7 @@
         "STORAGE_WOULD_STOP": "Rien n'a été enregistré : les photos et documents ne seraient plus accessibles.",
         "STORAGE_TEST_FAILED": "Rien n'a été enregistré : l'accès au stockage a échoué.",
         "PUSH_TEST_FAILED": "Rien n'a été enregistré : Firebase a refusé ce compte.",
-        "GOOGLE_TEST_FAILED": "Rien n'a été enregistré : Google a refusé ces identifiants.",
+        "GOOGLE_TEST_FAILED": "Rien n'a été enregistré : ces identifiants Google sont refusés.",
         "ORIGIN_LOCKOUT": "Rien n'a été enregistré : vous perdriez l'accès à cette page. Gardez son adresse dans la liste :",
         "COLLECT_GATEWAY_UNUSABLE": "Rien n'a été enregistré : l'agrégateur des encaissements serait désactivé ou incomplet. À compléter :",
         "PAYOUT_GATEWAY_UNUSABLE": "Rien n'a été enregistré : l'agrégateur des retraits serait désactivé ou incomplet. À compléter :",
@@ -1645,16 +1658,28 @@
           "LABEL": "Compte de service Firebase",
           "HELP": "Fichier JSON de la console Firebase (Paramètres du projet > Comptes de service)."
         },
+        "GOOGLE_LOGIN_ENABLED": {
+          "LABEL": "Proposer la connexion avec Google",
+          "HELP": "Désactivé, le bouton disparaît du site et des applications. Les comptes déjà ouverts avec Google peuvent définir un mot de passe avec « Mot de passe oublié »."
+        },
         "GOOGLE_API_CLIENTID": {
-          "LABEL": "Identifiant client",
-          "HELP": "Finit par .apps.googleusercontent.com."
+          "LABEL": "Identifiant client du site",
+          "HELP": "Identifiant de type « Application Web ». Les applications mobiles l'utilisent aussi. Finit par .apps.googleusercontent.com."
+        },
+        "GOOGLE_ANDROID_CLIENT_ID": {
+          "LABEL": "Identifiant client Android",
+          "HELP": "Type « Android », créé dans le même projet Google. Tant qu'il est vide, le bouton reste caché sur Android."
+        },
+        "GOOGLE_IOS_CLIENT_ID": {
+          "LABEL": "Identifiant client iPhone",
+          "HELP": "Type « iOS », créé dans le même projet Google. Tant qu'il est vide, le bouton reste caché sur iPhone."
         },
         "GOOGLE_API_SECRET_KEY": {
           "LABEL": "Secret client"
         },
         "GOOGLE_ADDITIONAL_CLIENT_IDS": {
           "LABEL": "Autres identifiants acceptés",
-          "HELP": "Par exemple celui de l'application Android."
+          "HELP": "Rarement utile : un ancien identifiant encore utilisé par une version installée."
         },
         "ALLOWED_ORIGINS": {
           "LABEL": "Sites autorisés",

@@ -7,9 +7,13 @@ import { UserProfileAction, UserProfileState } from 'src/app/shared/store';
 import { AccountMethodComponent } from 'src/app/shared/components/account-method/account-method.component';
 import { PhoneCodeComponent } from 'src/app/shared/components/phone-code/phone-code.component';
 import { PHONE_PATTERN, PhoneAuthApiService } from 'src/app/shared/services/phone-auth/phone-auth.service';
+import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
+import { GoogleButtonComponent } from 'src/app/shared/components/google-button/google-button.component';
+import { googleErrorKey } from 'src/app/shared/components/google-button/google-error';
 import { PhoneSignup } from 'src/app/shared/services/phone-auth/phone-signup';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
+import { ToastrService } from 'ngx-toastr';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { IbmIconComponent } from '../../../@youpez/components/ibm-icon/ibm-icon.component';
@@ -28,7 +32,7 @@ import { ExtendedModule } from '@angular/flex-layout/extended';
   styleUrls: ['./auth-signup.component.scss'],
   encapsulation: ViewEncapsulation.None,
   standalone: true,
-  imports: [ExtendedModule, AppLogoComponent, LinkModule, RouterLink, FormsModule, ReactiveFormsModule, NgFor, NgbTooltip, NgIf, InputModule, CheckboxModule, ButtonModule, LoadingModule, IbmIconComponent, TranslatePipe, AccountMethodComponent, PhoneCodeComponent]
+  imports: [ExtendedModule, AppLogoComponent, LinkModule, RouterLink, FormsModule, ReactiveFormsModule, NgFor, NgbTooltip, NgIf, InputModule, CheckboxModule, ButtonModule, LoadingModule, IbmIconComponent, TranslatePipe, AccountMethodComponent, PhoneCodeComponent, GoogleButtonComponent]
 })
 export class AuthSignupComponent implements OnInit, OnDestroy {
 
@@ -41,6 +45,7 @@ export class AuthSignupComponent implements OnInit, OnDestroy {
   selectedPlan: string = 'free';
   /** Compte sans adresse e-mail : le numéro est vérifié par un code WhatsApp. */
   readonly byPhone: PhoneSignup;
+  readonly googleEnabled: boolean;
   private readonly destroy$ = new Subject<void>();
 
   profileTypes = [
@@ -63,10 +68,13 @@ export class AuthSignupComponent implements OnInit, OnDestroy {
     private _store: Store,
     private _ngxsAction: Actions,
     private translate: TranslateService,
+    private toastr: ToastrService,
     private languageUrlService: LanguageUrlService,
+    publicConfig: PublicConfigService,
     phoneAuth: PhoneAuthApiService
   ) {
     this.byPhone = new PhoneSignup(phoneAuth);
+    this.googleEnabled = !!publicConfig.value().google.clientId;
   }
 
   ngOnInit(): void {
@@ -102,9 +110,12 @@ export class AuthSignupComponent implements OnInit, OnDestroy {
       this.router.navigate([`/${currentLang}/auth/askto-valid-email`], { queryParams: { email: this.formGroup.value.email.trim() } });
     });
 
-    this._ngxsAction.pipe(ofActionSuccessful(UserProfileAction.LoginUserProfile), takeUntil(this.destroy$)).subscribe(() => {
-      const agent = this._store.selectSnapshot(UserProfileState.selectStateUserProfile)?.userType === 'AGENT';
-      this.router.navigate([`/${this.languageUrlService.getCurrentLanguage()}/app/${agent ? 'agent/complete-profile' : 'properties/home'}`]);
+    this._ngxsAction.pipe(ofActionSuccessful(UserProfileAction.LoginUserProfile, UserProfileAction.LoginWithGoogle), takeUntil(this.destroy$)).subscribe(() => {
+      const user = this._store.selectSnapshot(UserProfileState.selectStateUserProfile);
+      // Google ne transmet pas de numéro : l'agent le saisit dans son dossier, le propriétaire dans son profil.
+      const page = user?.userType === 'AGENT' ? 'agent/complete-profile' : user?.isNewUser ? 'profile' : 'properties/home';
+      if (page === 'profile') this.toastr.info(this.translate.instant('AUTH.GOOGLE_COMPLETE_PROFILE'), 'Ndewa360°', { timeOut: 8000 });
+      this.router.navigate([`/${this.languageUrlService.getCurrentLanguage()}/app/${page}`]);
     });
     // Compte créé mais connexion impossible (réseau) : page de connexion.
     this._ngxsAction.pipe(ofActionErrored(UserProfileAction.LoginUserProfile), takeUntil(this.destroy$)).subscribe(() => {
@@ -161,6 +172,20 @@ export class AuthSignupComponent implements OnInit, OnDestroy {
       this.selectedPlan,
       phoneToken
     )).subscribe({ error: (error: HttpErrorResponse) => this.onSignupError(error) });
+  }
+
+  /** Type de compte et forfait choisis en haut de page ; ignorés si le compte existe déjà. */
+  signupWithGoogle(token: string): void {
+    this.error = '';
+    this.waittingResponse = true;
+    const signup = { userType: this.formGroup.value.profileType, plan: this.selectedPlan === 'trial' ? 'trial' : 'free' };
+    this._store.dispatch(new UserProfileAction.LoginWithGoogle(token, signup)).subscribe({
+      error: (error: HttpErrorResponse) => {
+        this.waittingResponse = false;
+        const key = googleErrorKey(error) || { 0: 'NOTIFICATIONS.NETWORK_ERROR', 403: 'NOTIFICATIONS.ACCOUNT_DISABLED', 429: 'PHONE_AUTH.TOO_MANY' }[error?.status];
+        this.error = this.translate.instant(key || 'NOTIFICATIONS.GENERIC_ERROR_RETRY');
+      },
+    });
   }
 
   private onSignupError(error: HttpErrorResponse): void {

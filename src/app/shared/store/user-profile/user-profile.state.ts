@@ -131,17 +131,17 @@ export class UserProfileState {
     }
 
     @Action(UserProfileAction.LoginWithGoogle)
-    loginWithGoogleState(ctx: StateContext<UserProfileStateModel>, { token }: UserProfileAction.LoginWithGoogle) {
+    loginWithGoogleState(ctx: StateContext<UserProfileStateModel>, { token, signup }: UserProfileAction.LoginWithGoogle) {
         ctx.patchState({ loadingUserProfile: true, lastError: null });
 
-        return this._authService.loginWithGoogle(token).pipe(
+        return this._authService.loginWithGoogle(token, signup).pipe(
             tap((result) => {
                 if (!result || !result.data || !result.data.user) {
                     throw markAsHandled(new Error('Réponse de connexion Google invalide'));
                 }
                 ctx.patchState({
                     loadingUserProfile: false,
-                    userProfile: result.data.user,
+                    userProfile: { ...result.data.user, isNewUser: result.data.isNewUser === true },
                     initLoadingState: 'LOADED'
                 });
                 ctx.dispatch(new AuthTokenAction.SetToken(result.data.access_token, result.data.refresh_token));

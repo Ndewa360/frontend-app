@@ -32,6 +32,12 @@ describe('PublicConfigService', () => {
     expect(merged.payment.methods).toEqual({ mtn: true, orange: true, card: false });
   });
 
+  it('suit le réglage de la connexion Google, et un serveur qui ne le connaît pas encore', () => {
+    expect(mergePublicConfig({ google: { web: { clientId: 'site' } } }).google.clientId).toBe('site');
+    expect(mergePublicConfig({ googleClientId: null, google: { web: { clientId: null } } }).google.clientId).toBe('');
+    expect(mergePublicConfig({ googleClientId: 'ancien' }).google.clientId).toBe('ancien');
+  });
+
   it('complète un numéro camerounais sans indicatif', () => {
     expect(internationalDigits('698 29 53 68')).toBe('237698295368');
     expect(internationalDigits('+237 698 29 53 68')).toBe('237698295368');

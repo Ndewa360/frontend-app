@@ -17,8 +17,9 @@ export class AuthService {
 
   constructor(private _httpClient: HttpClient) {}
 
-  loginWithGoogle(token: string): Observable<ApiResultFormat<{access_token: string, refresh_token: string, user: UserProfileModel, managedProperties: any[]}>> {
-    return this._httpClient.post<ApiResultFormat<{access_token: string, refresh_token: string, user: UserProfileModel, managedProperties: any[]}>>(`${environment.apiUrl}/user/auth/google-login`, { token });
+  /** `signup` : type de compte et forfait, utilisés seulement si Google ouvre un nouveau compte. */
+  loginWithGoogle(token: string, signup: { userType?: string; plan?: string } = {}): Observable<ApiResultFormat<{access_token: string, refresh_token: string, user: UserProfileModel, managedProperties: any[], isNewUser?: boolean}>> {
+    return this._httpClient.post<ApiResultFormat<{access_token: string, refresh_token: string, user: UserProfileModel, managedProperties: any[], isNewUser?: boolean}>>(`${environment.apiUrl}/user/auth/google-login`, { token, ...signup });
   }
 
   login(email: string, password: string): Observable<ApiResultFormat<{access_token: string, refresh_token: string, user: UserProfileModel, managedProperties: any[]}>> {

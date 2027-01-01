@@ -30,6 +30,8 @@ export interface UserProfileModel {
 
     /** « phone » : compte sans adresse e-mail (`email` vide). */
     loginMethod?: 'email' | 'phone';
+    /** Compte ouvert à l'instant par Google, qui ne transmet pas de numéro. */
+    isNewUser?: boolean;
 
     emailConfirmed?:boolean;
 

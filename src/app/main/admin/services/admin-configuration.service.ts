@@ -71,7 +71,8 @@ export interface ConfigOverview {
     whatsapp: { configured: boolean; enabled: boolean };
     storage: { configured: boolean };
     push: { configured: boolean };
-    google: { configured: boolean };
+    /** `web`, `android`, `ios` : là où le bouton est proposé. */
+    google: { configured: boolean; web?: boolean; android?: boolean; ios?: boolean };
   };
   environment: { name: string; version: string | null; timezone: string; cronsEnabled: boolean; apiDocsEnabled: boolean };
   canEdit: boolean;

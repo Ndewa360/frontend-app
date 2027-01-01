@@ -30,6 +30,9 @@ type PendingAction =
 /** Choisis dans la liste des messages, pas dans un champ. */
 const MANAGED_ELSEWHERE = ['WHATSAPP_ACTIVE_MESSAGES'];
 
+/** Identifiant des applications Android et iPhone. */
+const MOBILE_APP_ID = 'com.ndewa360.app';
+
 interface Section { domain: ConfigDomain; group: string | null; settings: ConfigSetting[] }
 
 /** Serveurs d'envoi courants : adresse, port et chiffrement remplis d'un clic. */
@@ -73,6 +76,12 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
   readonly smtpPresets = SMTP_PRESETS;
   /** Rubriques qu'un bouton « Tester » vérifie (chaque agrégateur de paiement a le sien). */
   readonly testable: ConfigDomain[] = ['email', 'whatsapp', 'storage', 'push', 'google'];
+
+  /** Connexion Google : où elle est proposée, et ce que la console Google demande. */
+  readonly googleTargets = [
+    { key: 'web', label: 'WEB' }, { key: 'android', label: 'ANDROID' }, { key: 'ios', label: 'IOS' },
+  ] as const;
+  googleValues: Array<{ label: string; value: string }> = [];
 
   tab: ConfigTab = 'overview';
   overview: ConfigOverview | null = null;
@@ -136,12 +145,22 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
 
   // ── Chargement ────────────────────────────────────────────────────────────
 
+  private googleConsoleValues(overview: ConfigOverview): Array<{ label: string; value: string }> {
+    const site = overview.domains.find((d) => d.domain === 'general')?.settings.find((s) => s.key === 'FRONTEND_URL')?.value;
+    return [
+      { label: 'ORIGIN', value: (site || window.location.origin).replace(/\/+$/, '') },
+      { label: 'PACKAGE', value: MOBILE_APP_ID },
+      { label: 'BUNDLE', value: MOBILE_APP_ID },
+    ];
+  }
+
   load(): void {
     this.loading = true;
     this.loadError = false;
     this.configuration.overview().pipe(takeUntil(this.destroy$), finalize(() => (this.loading = false))).subscribe({
       next: (overview) => {
         this.overview = overview;
+        this.googleValues = this.googleConsoleValues(overview);
         this.buildSections();
         if (overview.canEdit) this.loadSystem();
       },

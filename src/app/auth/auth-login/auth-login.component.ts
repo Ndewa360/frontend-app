@@ -12,7 +12,6 @@ import { LanguageUrlService } from 'src/app/shared/services/language-url.service
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { LanguagePreservationService } from 'src/app/shared/services/language-preservation.service';
 import { KundaiService } from '@kundai/angular';
-import { FlexModule } from '@angular/flex-layout/flex';
 import { IbmIconComponent } from '../../../@youpez/components/ibm-icon/ibm-icon.component';
 import { LoadingModule } from 'carbon-components-angular/loading';
 import { ButtonModule } from 'carbon-components-angular/button';
@@ -21,11 +20,10 @@ import { InputModule, CheckboxModule } from 'carbon-components-angular';
 import { LinkModule } from 'carbon-components-angular/link';
 import { AppLogoComponent } from '../../../@youpez/components/app-logo/app-logo.component';
 import { ExtendedModule } from '@angular/flex-layout/extended';
-import { PublicConfigService } from 'src/app/shared/services/public-config/public-config.service';
 import { emailOrPhone } from 'src/app/shared/services/phone-auth/phone-auth.service';
-import { loadScriptOnce } from 'src/app/shared/utils/load-script';
+import { GoogleButtonComponent } from 'src/app/shared/components/google-button/google-button.component';
+import { googleErrorKey } from 'src/app/shared/components/google-button/google-error';
 
-const GOOGLE_GSI_URL = 'https://accounts.google.com/gsi/client';
 
 @Component({
   selector: 'app-auth-login',
@@ -33,7 +31,7 @@ const GOOGLE_GSI_URL = 'https://accounts.google.com/gsi/client';
   styleUrls: ['./auth-login.component.scss'],
   encapsulation: ViewEncapsulation.None,
   standalone: true,
-  imports: [ExtendedModule, AppLogoComponent, LinkModule, RouterLink, FormsModule, ReactiveFormsModule, InputModule, NgIf, CheckboxModule, ButtonModule, LoadingModule, IbmIconComponent, FlexModule, TranslatePipe]
+  imports: [ExtendedModule, AppLogoComponent, LinkModule, RouterLink, FormsModule, ReactiveFormsModule, InputModule, NgIf, CheckboxModule, ButtonModule, LoadingModule, IbmIconComponent, TranslatePipe, GoogleButtonComponent]
 })
 export class AuthLoginComponent implements OnInit, OnDestroy {
 
@@ -56,13 +54,9 @@ export class AuthLoginComponent implements OnInit, OnDestroy {
     private translate: TranslateService,
     private languagePreservation: LanguagePreservationService,
     private kundai: KundaiService,
-    private publicConfig: PublicConfigService,
   ) {}
 
   ngOnInit(): void {
-    // SDK Google chargé avec cette page seulement (et non plus sur tout le site),
-    // dès son ouverture pour être prêt au clic.
-    if (this.publicConfig.value().googleClientId) loadScriptOnce(GOOGLE_GSI_URL).catch(() => undefined);
     this.formGroup = this.formBuilder.group({
       email: ['', [Validators.required, emailOrPhone]],
       password: ['', Validators.required]
@@ -147,34 +141,9 @@ export class AuthLoginComponent implements OnInit, OnDestroy {
     this.showPassword = !this.showPassword;
   }
 
-  async loginWithGoogle(): Promise<void> {
-    const clientId = this.publicConfig.value().googleClientId;
-    if (!clientId) {
-      this._toastrService.error(this.translate.instant('NOTIFICATIONS.GOOGLE_NOT_CONFIGURED'), 'Ndewa360°');
-      return;
-    }
-    try {
-      await loadScriptOnce(GOOGLE_GSI_URL);
-    } catch {
-      this._toastrService.error(this.translate.instant('NOTIFICATIONS.GENERIC_ERROR'), 'Ndewa360°');
-      return;
-    }
-    (window as any).google.accounts.id.initialize({
-      client_id: clientId,
-      callback: (response: any) => this.handleGoogleCredential(response),
-      auto_select: false,
-      cancel_on_tap_outside: true
-    });
-    (window as any).google.accounts.id.prompt();
-  }
-
-  private handleGoogleCredential(response: any): void {
-    if (!response?.credential) {
-      this._toastrService.error(this.translate.instant('NOTIFICATIONS.GENERIC_ERROR'), 'Ndewa360°');
-      return;
-    }
+  loginWithGoogle(token: string): void {
     this.waittingResponse = true;
-    this.login(new UserProfileAction.LoginWithGoogle(response.credential));
+    this.login(new UserProfileAction.LoginWithGoogle(token));
   }
 
   private login(action: UserProfileAction.LoginUserProfile | UserProfileAction.LoginWithGoogle): void {
@@ -196,7 +165,7 @@ export class AuthLoginComponent implements OnInit, OnDestroy {
       return;
     }
     const key = { 0: 'NOTIFICATIONS.NETWORK_ERROR', 401: 'PHONE_AUTH.LOGIN_WRONG', 403: 'NOTIFICATIONS.ACCOUNT_DISABLED', 429: 'PHONE_AUTH.TOO_MANY' }[error?.status];
-    this.error = this.translate.instant(key || 'NOTIFICATIONS.GENERIC_ERROR_RETRY');
+    this.error = this.translate.instant(googleErrorKey(error) || key || 'NOTIFICATIONS.GENERIC_ERROR_RETRY');
   }
 
   private redirectBasedOnUserType(): void {
@@ -218,6 +187,13 @@ export class AuthLoginComponent implements OnInit, OnDestroy {
 
   private performRedirection(user: any): void {
     const currentLang = this.languageUrlService.getCurrentLanguage();
+
+    // Compte tout juste ouvert avec Google : il manque le numéro de téléphone.
+    if (user.isNewUser && user.userType !== 'AGENT') {
+      this._toastrService.info(this.translate.instant('AUTH.GOOGLE_COMPLETE_PROFILE'), 'Ndewa360°', { timeOut: 8000 });
+      this.router.navigate([`/${currentLang}/app/profile`]);
+      return;
+    }
 
     if (mayEnterAdmin(user)) {
       this.router.navigate([`/${currentLang}/app/properties/home`]);

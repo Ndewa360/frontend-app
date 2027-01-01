@@ -144,6 +144,25 @@
             <p>{{ (o.status.email.mode === 'mailgun' ? 'ADMIN.CONFIG.EMAIL_LEGACY' : 'ADMIN.CONFIG.EMAIL_NONE') | translate }}</p>
           </section>
 
+          <section class="adm-settings__panel" *ngIf="domain === 'google'">
+            <h3>{{ 'ADMIN.CONFIG.GOOGLE_GUIDE.TITLE' | translate }}</h3>
+            <dl class="adm-settings__list">
+              <div class="adm-settings__row" *ngFor="let target of googleTargets">
+                <dt>{{ 'ADMIN.CONFIG.GOOGLE_GUIDE.' + target.label | translate }}</dt>
+                <dd><ng-container *ngTemplateOutlet="state; context: { $implicit: o.status.google[target.key] }"></ng-container></dd>
+              </div>
+            </dl>
+            <p>{{ 'ADMIN.CONFIG.GOOGLE_GUIDE.INTRO' | translate }}</p>
+            <div class="adm-settings__webhook" *ngFor="let item of googleValues">
+              <span>{{ 'ADMIN.CONFIG.GOOGLE_GUIDE.' + item.label | translate }}</span>
+              <code>{{ item.value }}</code>
+              <button type="button" class="adm-btn adm-btn--sm" (click)="copy(item.value)">
+                <i class="fas fa-copy" aria-hidden="true"></i> {{ 'ADMIN.CONFIG.COPY' | translate }}
+              </button>
+            </div>
+            <p>{{ 'ADMIN.CONFIG.GOOGLE_GUIDE.SHA' | translate }}</p>
+          </section>
+
           <section class="adm-settings__panel" *ngFor="let section of sectionsOf(domain); trackBy: trackByFn">
             <div class="adm-settings__panel-head">
               <div>

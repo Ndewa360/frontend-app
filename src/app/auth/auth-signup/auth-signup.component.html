@@ -283,3 +283,6 @@
   </div>
 </form>
 
+<app-google-button *ngIf="!byPhone.sent" [signup]="true" [busy]="waittingResponse" (credential)="signupWithGoogle($event)"></app-google-button>
+<p class="text-sm mt-4" style="opacity: .8" *ngIf="googleEnabled && !byPhone.sent">{{ 'AUTH.GOOGLE_TERMS' | translate }}</p>
+

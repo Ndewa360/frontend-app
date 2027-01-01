@@ -25,7 +25,7 @@ export namespace UserProfileAction
     export class LoginWithGoogle
     {
         static readonly type = '[UserProfile] Login With Google'
-        constructor(public token: string){}
+        constructor(public token: string, public signup: { userType?: string; plan?: string } = {}){}
     }
 
      //Forgot Action
