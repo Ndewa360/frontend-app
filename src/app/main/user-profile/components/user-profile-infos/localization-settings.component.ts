@@ -6,9 +6,9 @@ import { takeUntil } from 'rxjs/operators';
 import { UserProfileState } from '../../../../shared/store/user-profile/user-profile.state';
 import { UserProfileAction } from '../../../../shared/store/user-profile/user-profile.actions';
 import { UserProfileModel } from '../../../../shared/store/user-profile/user-profile.model';
-import { LocalizationConfigService, SupportedLanguage, SupportedCurrency } from '../../../../shared/services/localization/localization-config.service';
+import { LocalizationConfigService, SupportedLanguage } from '../../../../shared/services/localization/localization-config.service';
 import { TranslationService } from '../../../../shared/services/localization/translation.service';
-import { LocalizationService } from '../../../../shared/services/localization/localization.service';
+import { appLocale } from '../../../../shared/services/localization/app-locale';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NgFor, NgIf } from '@angular/common';
 import { SelectModule } from 'carbon-components-angular';
@@ -59,109 +59,9 @@ import { IbmIconComponent } from '../../../../../@youpez/components/ibm-icon/ibm
               </div>
             </div>
 
-            <div class="form-field">
-              <label for="preferredCurrency" class="field-label">
-                <youpez-ibm-icon iconName="currency-dollar" iconSize="16"></youpez-ibm-icon>
-                {{ 'SETTINGS.CURRENCY' | translate }}
-              </label>
-              <div class="custom-select-wrapper">
-                <select
-                  id="preferredCurrency"
-                  [value]="getFormValue('preferredCurrency')"
-                  (change)="onCurrencyChange($any($event.target).value)"
-                  class="field-input custom-select">
-                  <option value="" disabled>{{ 'SETTINGS.SELECT_CURRENCY_PLACEHOLDER' | translate }}</option>
-                  <option
-                    *ngFor="let currency of supportedCurrencies"
-                    [value]="currency.code">
-                    {{ getCurrencyDisplayName(currency) }}
-                  </option>
-                </select>
-                <youpez-ibm-icon iconName="chevronDown" iconSize="16" class="select-icon"></youpez-ibm-icon>
-              </div>
-              <div class="field-hint" *ngIf="getCurrentCurrencyInfo()">
-                {{ 'SETTINGS.CURRENT_CURRENCY_INFO' | translate }}: {{ getCurrentCurrencyInfo()?.name }}
-              </div>
-            </div>
           </div>
 
-          <!-- Paramètres avancés -->
-          <div class="advanced-settings">
-            <div class="settings-toggle" (click)="toggleAdvancedSettings()">
-              <span class="toggle-label">{{ 'SETTINGS.ADVANCED_SETTINGS' | translate }}</span>
-              <youpez-ibm-icon 
-                [iconName]="showAdvancedSettings ? 'chevronUp' : 'chevronDown'" 
-                iconSize="16" 
-                class="toggle-icon">
-              </youpez-ibm-icon>
-            </div>
-
-            <div class="advanced-content" [class.expanded]="showAdvancedSettings">
-              <div class="form-grid">
-                <div class="form-field">
-                  <label for="timezone" class="field-label">
-                    <youpez-ibm-icon iconName="time" iconSize="16"></youpez-ibm-icon>
-                    {{ 'SETTINGS.TIMEZONE_LABEL' | translate }}
-                  </label>
-                  <div class="custom-select-wrapper">
-                    <select 
-                      id="timezone"
-                      [value]="getFormValue('timezone')"
-                      (change)="onTimezoneChange($any($event.target).value)"
-                      class="field-input custom-select">
-                      <option value="Africa/Douala">{{ 'SETTINGS.TIMEZONES.AFRICA_DOUALA' | translate }}</option>
-                      <option value="Europe/Paris">{{ 'SETTINGS.TIMEZONES.EUROPE_PARIS' | translate }}</option>
-                      <option value="America/New_York">{{ 'SETTINGS.TIMEZONES.AMERICA_NEW_YORK' | translate }}</option>
-                      <option value="Asia/Tokyo">{{ 'SETTINGS.TIMEZONES.ASIA_TOKYO' | translate }}</option>
-                      <option value="UTC">{{ 'SETTINGS.TIMEZONES.UTC' | translate }}</option>
-                    </select>
-                    <youpez-ibm-icon iconName="chevronDown" iconSize="16" class="select-icon"></youpez-ibm-icon>
-                  </div>
-                </div>
-
-                <div class="form-field">
-                  <label for="dateFormat" class="field-label">
-                    <youpez-ibm-icon iconName="calendar" iconSize="16"></youpez-ibm-icon>
-                    {{ 'SETTINGS.DATE_FORMAT_LABEL' | translate }}
-                  </label>
-                  <div class="custom-select-wrapper">
-                    <select 
-                      id="dateFormat"
-                      [value]="getFormValue('dateFormat')"
-                      (change)="onDateFormatChange($any($event.target).value)"
-                      class="field-input custom-select">
-                      <option value="DD/MM/YYYY">{{ 'SETTINGS.DATE_FORMATS.DD_MM_YYYY' | translate }}</option>
-                      <option value="MM/DD/YYYY">{{ 'SETTINGS.DATE_FORMATS.MM_DD_YYYY' | translate }}</option>
-                      <option value="YYYY-MM-DD">{{ 'SETTINGS.DATE_FORMATS.YYYY_MM_DD' | translate }}</option>
-                      <option value="DD-MM-YYYY">{{ 'SETTINGS.DATE_FORMATS.DD_MM_YYYY_DASH' | translate }}</option>
-                    </select>
-                    <youpez-ibm-icon iconName="chevronDown" iconSize="16" class="select-icon"></youpez-ibm-icon>
-                  </div>
-                </div>
-              </div>
-
-              <div class="form-field">
-                <label for="numberFormat" class="field-label">
-                  <youpez-ibm-icon iconName="hashtag" iconSize="16"></youpez-ibm-icon>
-                  {{ 'SETTINGS.NUMBER_FORMAT_LABEL' | translate }}
-                </label>
-                <div class="custom-select-wrapper">
-                  <select 
-                    id="numberFormat"
-                    [value]="getFormValue('numberFormat')"
-                    (change)="onNumberFormatChange($any($event.target).value)"
-                    class="field-input custom-select">
-                    <option value="fr-FR">{{ 'SETTINGS.NUMBER_FORMATS.FRENCH_FULL' | translate }}</option>
-                    <option value="en-US">{{ 'SETTINGS.NUMBER_FORMATS.ENGLISH_US_FULL' | translate }}</option>
-                    <option value="es-ES">{{ 'SETTINGS.NUMBER_FORMATS.SPANISH_FULL' | translate }}</option>
-                    <option value="de-DE">{{ 'SETTINGS.NUMBER_FORMATS.GERMAN_FULL' | translate }}</option>
-                    <option value="ar-SA">{{ 'SETTINGS.NUMBER_FORMATS.ARABIC_FULL' | translate }}</option>
-                  </select>
-                  <youpez-ibm-icon iconName="chevronDown" iconSize="16" class="select-icon"></youpez-ibm-icon>
-                </div>
-              </div>
-            </div>
-          </div>
+          <p class="field-hint">{{ 'SETTINGS.FORMATS_FOLLOW_LANGUAGE' | translate }}</p>
 
           <!-- Aperçu des formats -->
           <div class="preview-section" *ngIf="showPreview">
@@ -212,8 +112,6 @@ export class LocalizationSettingsComponent implements OnInit, OnDestroy {
   @Select(UserProfileState.selectStateUserProfile) userProfile$: Observable<UserProfileModel>;
 
   supportedLanguages: SupportedLanguage[] = [];
-  supportedCurrencies: SupportedCurrency[] = [];
-  showAdvancedSettings = false;
   showPreview = true;
 
   private destroy$ = new Subject<void>();
@@ -222,8 +120,7 @@ export class LocalizationSettingsComponent implements OnInit, OnDestroy {
     private formBuilder: FormBuilder,
     private store: Store,
     private configService: LocalizationConfigService,
-    private translationService: TranslationService,
-    private localizationService: LocalizationService
+    private translationService: TranslationService
   ) {
     this.loadSupportedOptions();
   }
@@ -240,7 +137,6 @@ export class LocalizationSettingsComponent implements OnInit, OnDestroy {
 
   private loadSupportedOptions(): void {
     this.supportedLanguages = this.configService.getSupportedLanguages();
-    this.supportedCurrencies = this.configService.getSupportedCurrencies();
   }
 
   getFormValue(controlName: string): any {
@@ -256,36 +152,10 @@ export class LocalizationSettingsComponent implements OnInit, OnDestroy {
 
   // Méthodes publiques pour le template
   onLanguageChange(languageCode: string): void {
-    this.translationService.changeLanguage(languageCode);
-    const numberFormat = this.getNumberFormatForLanguage(languageCode);
-
-    // Mettre à jour le formulaire parent
+    // Appliquée à l'enregistrement du profil.
     this.updateParentForm('preferredLanguage', languageCode);
-    this.updateParentForm('numberFormat', numberFormat);
   }
 
-  onCurrencyChange(currencyCode: string): void {
-    this.localizationService.changeCurrency(currencyCode);
-
-    // Mettre à jour le formulaire parent
-    this.updateParentForm('preferredCurrency', currencyCode);
-  }
-
-  onTimezoneChange(timezone: string): void {
-    this.updateParentForm('timezone', timezone);
-  }
-
-  onDateFormatChange(dateFormat: string): void {
-    this.updateParentForm('dateFormat', dateFormat);
-  }
-
-  onNumberFormatChange(numberFormat: string): void {
-    this.updateParentForm('numberFormat', numberFormat);
-  }
-
-  toggleAdvancedSettings(): void {
-    this.showAdvancedSettings = !this.showAdvancedSettings;
-  }
 
   togglePreview(): void {
     this.showPreview = !this.showPreview;
@@ -295,30 +165,22 @@ export class LocalizationSettingsComponent implements OnInit, OnDestroy {
     return `${language.flag} ${language.nativeName}`;
   }
 
-  getCurrencyDisplayName(currency: SupportedCurrency): string {
-    return `${currency.symbol} ${currency.name}`;
-  }
 
   getCurrentLanguageInfo(): SupportedLanguage | undefined {
     const currentLang = this.getFormValue('preferredLanguage');
     return this.configService.getLanguageByCode(currentLang);
   }
 
-  getCurrentCurrencyInfo(): SupportedCurrency | undefined {
-    const currentCurrency = this.getFormValue('preferredCurrency');
-    return this.configService.getCurrencyByCode(currentCurrency);
-  }
-
   getFormattedNumberExample(): string {
-    return this.translationService.formatNumber(1234567.89);
+    return (1234567.89).toLocaleString(appLocale());
   }
 
   getFormattedCurrencyExample(): string {
-    return this.translationService.formatCurrency(1234567.89);
+    return `${(150000).toLocaleString(appLocale())} FCFA`;
   }
 
   getFormattedDateExample(): string {
-    return this.translationService.formatDate(new Date(), {
+    return new Date().toLocaleDateString(appLocale(), {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -326,16 +188,4 @@ export class LocalizationSettingsComponent implements OnInit, OnDestroy {
     });
   }
 
-
-
-  private getNumberFormatForLanguage(language: string): string {
-    const formatMap: { [key: string]: string } = {
-      'fr': 'fr-FR',
-      'en': 'en-US',
-      'es': 'es-ES',
-      'de': 'de-DE',
-      'ar': 'ar-SA'
-    };
-    return formatMap[language] || 'fr-FR';
-  }
 }

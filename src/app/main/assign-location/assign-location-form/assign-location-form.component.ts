@@ -6,7 +6,7 @@ import { takeUntil } from 'rxjs/operators';
 import { isFormItemValid } from 'src/@youpez';
 import { LocataireModel, LocataireState, RoomModel, RoomState } from 'src/app/shared/store';
 import { UtilsString } from 'src/app/shared/utils';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { YoupezAlertComponent } from '../../../../@youpez/components/alert/alert.component';
 import { ToggleModule } from 'carbon-components-angular/toggle';
 import { DropdownModule } from 'carbon-components-angular/dropdown';
@@ -50,12 +50,12 @@ export class AssignLocationFormComponent implements OnInit, OnChanges, OnDestroy
       selected:true
     },
     {
-      content:'En avance',
+      content:this.translate.instant('ASSIGNMENT_PAGE.IN_ADVANCE'),
       valueType:'en_avance',
       selected:false
     },
     {
-      content:'Avec Arriéré',
+      content:this.translate.instant('ASSIGNMENT_PAGE.IN_ARREARS'),
       valueType:'avec_arriere',
       selected:false
     }
@@ -68,7 +68,7 @@ export class AssignLocationFormComponent implements OnInit, OnChanges, OnDestroy
     }> = new EventEmitter();
 
   
-  constructor(
+  constructor(private translate: TranslateService, 
     private formBuilder:FormBuilder,
     private _store:Store
   ){}

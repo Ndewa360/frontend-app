@@ -58,9 +58,12 @@
   @apply flex flex-col items-center justify-center min-h-64;
 }
 
-/* Responsive - Masquer complètement sur mobile pour éviter qu'il cache le site */
+/* Téléphone : pleine largeur, et rien à l'écran tant que le panneau est fermé. */
 @media (max-width: 768px) {
-  .smart-notifications {
-    @apply hidden;
-  }
+  .smart-notifications { width: 100%; }
+  .smart-notifications:not(.open) { display: none; }
 }
+
+/* Le panneau est placé dans la barre du haut : il en héritait le texte et les icônes blancs. */
+.smart-notifications { color: #161616; }
+:host ::ng-deep .smart-notifications svg { fill: currentColor; }

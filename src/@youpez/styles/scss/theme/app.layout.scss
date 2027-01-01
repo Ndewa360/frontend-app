@@ -120,6 +120,21 @@ $tabletBreakpoint: 960px;
   }
 }
 
+// Téléphone : sept ou huit icônes doivent tenir dans la barre (le compte sortait de l'écran).
+@media (max-width: 480px) {
+  .app-layout .app-layout__header {
+    .app-layout__header__btn.app-layout__header__btn--icon { width: 42px; }
+    .app-layout__header__btn.app-layout__header__btn--menu { width: 44px; }
+  }
+}
+
+// Le contenu d'une page de facturation ne doit pas s'élargir avec son tableau.
+.billing-content { min-width: 0; max-width: 100%; }
+@media (max-width: 960px) {
+  // Prioritaire sur les « max-width: 100% !important » des styles tablette.
+  .app-layout .billing-content.app-content.app-content--default { max-width: calc(100vw - 1.25rem) !important; }
+}
+
 // ── Breakpoint tablette (600px – 960px) ──────────────────────────────────────
 // Sur tablette, on passe en mode header horizontal (comme mobile) pour libérer
 // la largeur maximale du contenu.

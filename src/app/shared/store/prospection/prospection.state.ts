@@ -5,7 +5,7 @@ import { ProspectionService } from "./prospection.service"
 import { TranslateService } from "@ngx-translate/core"
 import { ProspectionAction } from "./prospection.action"
 import { tap, catchError } from "rxjs/operators"
-import { of } from "rxjs"
+import { throwError } from "rxjs"
 
 export class ProspectionStateModel {
     loadingProspection:boolean
@@ -57,7 +57,8 @@ export class ProspectionState{
             ),
             catchError((error)=>{
                     ctx.patchState({ loadingProspection: false });
-                    return of(null);
+                    // Transmise : sinon la fenêtre se ferme comme après un succès.
+                    return throwError(() => error);
             })
         )
     }

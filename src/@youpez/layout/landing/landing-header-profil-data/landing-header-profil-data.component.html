@@ -14,7 +14,7 @@
           </div>
           <div class="app-list__item__content mr-4">
             <div>
-              <div class="app-helper-text-01">Connecté en tant que</div>
+              <div class="app-helper-text-01">{{ 'HEADER.LOGGED_IN_AS' | translate }}</div>
               <div class="app-expressive-heading-02" *ngIf="userProfil$ | async as userProfil">{{userProfil.name}}</div>
             </div>
           </div>
@@ -22,23 +22,23 @@
         <div class="app-list__divider"></div>
         <div class="app-list__item" ngbDropdownItem [routerLink]="'/' + currentLang + '/app/welcome'">
           <div class="app-list__item__content">
-            Espace membre
+            {{ 'HEADER.MEMBER_AREA' | translate }}
           </div>
         </div>
         <div class="app-list__item" ngbDropdownItem [routerLink]="'/' + currentLang + '/app/profile'">
             <div class="app-list__item__content">
-                Profil
+                {{ 'HEADER.PROFILE' | translate }}
             </div>
           </div>
-        <div class="app-list__item" ngbDropdownItem [routerLink]="'/' + currentLang + '/app/user/settings'">
+        <div class="app-list__item" ngbDropdownItem [routerLink]="'/' + currentLang + '/app/profile'" [queryParams]="{ tab: 'localization' }">
           <div class="app-list__item__content">
-            Paramètres
+            {{ 'HEADER.SETTINGS' | translate }}
           </div>
         </div>
         <div class="app-list__divider"></div>
         <div class="app-list__item mb-2" ngbDropdownItem (click)="logout()">
           <div class="app-list__item__content">
-            Deconnexion
+            {{ 'HEADER.LOGOUT' | translate }}
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { APP_INITIALIZER, ErrorHandler, LOCALE_ID, NgModule, PLATFORM_ID } from '@angular/core';
 import localeFr from '@angular/common/locales/fr';
 import localeEn from '@angular/common/locales/en';
+import localeEnGb from '@angular/common/locales/en-GB';
 import { HttpClient, HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 import { ServiceWorkerModule } from '@angular/service-worker';
 
@@ -31,6 +32,7 @@ import { ConfigTranslateParser } from './shared/services/public-config/config-tr
 
 registerLocaleData(localeFr);
 registerLocaleData(localeEn);
+registerLocaleData(localeEnGb);
 
 /** Coordonnées, moyens de paiement et identifiants publics réglés dans l'administration. */
 export function loadPublicConfig(config: PublicConfigService): () => Promise<void> {

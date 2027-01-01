@@ -1,3 +1,5 @@
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Store, Select } from '@ngxs/store';
@@ -15,7 +17,7 @@ import { NgIf, NgFor } from '@angular/common';
   templateUrl: './plan-list.component.html',
   styleUrls: ['./plan-list.component.css'],
   standalone: true,
-  imports: [NgIf, NgFor]
+  imports: [NgIf, NgFor, TranslatePipe]
 })
 export class PlanListComponent implements OnInit, OnDestroy {
   trackByFn = trackByFn;
@@ -34,7 +36,7 @@ export class PlanListComponent implements OnInit, OnDestroy {
   currentPage = 1;
   readonly pageSize = 10;
 
-  constructor(
+  constructor(private translate: TranslateService, 
     private store: Store,
     private paymentSessionService: PaymentSessionService,
     private invoiceDownloadService: InvoiceDownloadService
@@ -74,7 +76,7 @@ export class PlanListComponent implements OnInit, OnDestroy {
       amount: period.amount,
       amountEditable: false,
       currency: 'XAF',
-      description: `Abonnement Ndewa360 — ${period.billingRef}`,
+      description: this.translate.instant('BILLING.HISTORY.NDEWA360_SUBSCRIPTION', { p0: period.billingRef }),
       reference: period.id,
       userId: profile?._id,
       userEmail: profile?.email,
@@ -86,10 +88,10 @@ export class PlanListComponent implements OnInit, OnDestroy {
 
   getPeriodStatusLabel(status: string): string {
     const labels: Record<string, string> = {
-      payed:            'Payé',
-      waiting:          'En attente',
-      unpaid:           'En retard',
-      should_not_payed: 'Gratuit'
+      payed:            this.translate.instant('BILLING.HISTORY.PAID_2'),
+      waiting:          this.translate.instant('BILLING.HISTORY.PENDING'),
+      unpaid:           this.translate.instant('BILLING.HISTORY.OVERDUE'),
+      should_not_payed: this.translate.instant('BILLING.HISTORY.FREE')
     };
     return labels[status] || status;
   }
@@ -117,14 +119,14 @@ export class PlanListComponent implements OnInit, OnDestroy {
   get paidCount(): number    { return this.countByStatus('payed'); }
 
   formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('fr-FR', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency', currency: 'XAF', minimumFractionDigits: 0
     }).format(amount || 0);
   }
 
   formatDate(date: any): string {
     if (!date) return 'N/A';
-    return new Date(date).toLocaleDateString('fr-FR');
+    return new Date(date).toLocaleDateString(appLocale());
   }
 
   get totalPages(): number {

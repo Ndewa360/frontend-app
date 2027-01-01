@@ -1,10 +1,12 @@
+import { monthName } from 'src/app/shared/utils/local-date';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, OnDestroy } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { takeUntil } from 'rxjs/operators';
 import { Subject } from 'rxjs';
 import { ExportData } from '../../property-finances.component';
 import { PropertyFinancialManagerService, MonthlyFinancialData } from 'src/app/main/properties/services/property-financial-manager.service';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ExtendedModule } from '@angular/flex-layout/extended';
 import { NgIf, NgClass, NgFor, DecimalPipe, CurrencyPipe } from '@angular/common';
 
@@ -55,7 +57,7 @@ export class MonthlyRevenueAnalysisComponent implements OnInit, OnChanges, OnDes
     worstMonth: { month: 0, rate: 0 }
   };
 
-  constructor(
+  constructor(private translate: TranslateService, 
     private store: Store,
     private propertyFinancialManager: PropertyFinancialManagerService
   ) {}
@@ -150,11 +152,11 @@ export class MonthlyRevenueAnalysisComponent implements OnInit, OnChanges, OnDes
 
   onExportMonthlyAnalysis(): void {
     const exportData = this.monthlyData.map(month => ({
-      'Mois': month.month,
-      'Revenus attendus': month.expected,
-      'Revenus reçus': month.received,
-      'Taux de recouvrement': month.rate,
-      'Écart': month.expected - month.received
+      [this.translate.instant('PROPERTY_FINANCES.MONTH')]: month.month,
+      [this.translate.instant('PROPERTY_FINANCES.EXPECTED_INCOME')]: month.expected,
+      [this.translate.instant('PROPERTY_FINANCES.INCOME_RECEIVED')]: month.received,
+      [this.translate.instant('PROPERTY_FINANCES.COLLECTION_RATE')]: month.rate,
+      [this.translate.instant('PROPERTY_FINANCES.DIFFERENCE')]: month.expected - month.received
     }));
 
     this.exportData.emit({
@@ -169,11 +171,11 @@ export class MonthlyRevenueAnalysisComponent implements OnInit, OnChanges, OnDes
     if (!selectedMonth) return;
 
     const exportData = [{
-      'Mois': selectedMonth.month,
-      'Revenus attendus': selectedMonth.expected,
-      'Revenus reçus': selectedMonth.received,
-      'Taux': selectedMonth.rate,
-      'Profit': selectedMonth.profit
+      [this.translate.instant('PROPERTY_FINANCES.MONTH')]: selectedMonth.month,
+      [this.translate.instant('PROPERTY_FINANCES.EXPECTED_INCOME')]: selectedMonth.expected,
+      [this.translate.instant('PROPERTY_FINANCES.INCOME_RECEIVED')]: selectedMonth.received,
+      [this.translate.instant('PROPERTY_FINANCES.RATE')]: selectedMonth.rate,
+      [this.translate.instant('PROPERTY_FINANCES.PROFIT')]: selectedMonth.profit
     }];
 
     this.exportData.emit({
@@ -187,7 +189,7 @@ export class MonthlyRevenueAnalysisComponent implements OnInit, OnChanges, OnDes
 
   formatPrice(price: number | null | undefined): string {
     if (!price) return '0 FCFA';
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0
@@ -200,16 +202,11 @@ export class MonthlyRevenueAnalysisComponent implements OnInit, OnChanges, OnDes
   }
 
   getMonthName(monthIndex: number): string {
-    const months = [
-      'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
-      'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
-    ];
-    return months[monthIndex] || 'Mois inconnu';
+    return monthName(monthIndex);
   }
 
   getMonthShortName(monthIndex: number): string {
-    const months = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
-    return months[monthIndex] || 'N/A';
+    return monthName(monthIndex, 'short');
   }
 
   getCollectionRateColor(rate: number): string {
@@ -284,12 +281,12 @@ export class MonthlyRevenueAnalysisComponent implements OnInit, OnChanges, OnDes
 
   private prepareExportData(): any[] {
     return this.monthlyData.map(month => ({
-      'Mois': month.month,
-      'Année': this.selectedYear,
-      'Revenus totaux': month.received,
-      'Revenus attendus': month.expected,
-      'Taux de collecte': month.rate,
-      'Profit': month.profit
+      [this.translate.instant('PROPERTY_FINANCES.MONTH')]: month.month,
+      [this.translate.instant('PROPERTY_FINANCES.YEAR')]: this.selectedYear,
+      [this.translate.instant('PROPERTY_FINANCES.TOTAL_INCOME')]: month.received,
+      [this.translate.instant('PROPERTY_FINANCES.EXPECTED_INCOME')]: month.expected,
+      [this.translate.instant('PROPERTY_FINANCES.COLLECTION_RATE_2')]: month.rate,
+      [this.translate.instant('PROPERTY_FINANCES.PROFIT')]: month.profit
     }));
   }
 }

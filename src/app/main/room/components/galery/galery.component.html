@@ -6,9 +6,9 @@
             <div class="header-left">
                 <h2 class="gallery-title">
                     <i class="fa fa-images mr-2"></i>
-                    Galerie Média
+                    {{ 'MEDIA_GALLERY.MEDIA_GALLERY' | translate }}
                 </h2>
-                <p class="gallery-subtitle">{{ data.room.code }} - Gestion des médias</p>
+                <p class="gallery-subtitle">{{ 'MEDIA_GALLERY.MEDIA_MANAGEMENT' | translate : { p0: data.room.code } }}</p>
             </div>
 
             <!-- Navigation des vues -->
@@ -18,14 +18,14 @@
                     [class.active]="currentView === 'gallery'"
                     (click)="switchView('gallery')">
                     <i class="fa fa-th-large"></i>
-                    <span>Galerie</span>
+                    <span>{{ 'MEDIA_GALLERY.GALLERY' | translate }}</span>
                 </button>
                 <button
                     class="view-btn"
                     [class.active]="currentView === 'upload'"
                     (click)="switchView('upload')">
                     <i class="fa fa-cloud-upload-alt"></i>
-                    <span>Importer</span>
+                    <span>{{ 'MEDIA_GALLERY.IMPORT' | translate }}</span>
                 </button>
             </div>
 
@@ -54,7 +54,7 @@
                     [class.active]="selectedTab === 'videos'"
                     (click)="switchTab('videos')">
                     <i class="fa fa-video"></i>
-                    <span>Vidéos</span>
+                    <span>{{ 'MEDIA_GALLERY.VIDEOS' | translate }}</span>
                     <span class="count">{{ roomSelectedVideos.length }}</span>
                 </button>
                 <button
@@ -72,16 +72,16 @@
                 <!-- État de chargement -->
                 <div *ngIf="isLoadingMedia" class="loading-state">
                     <i class="fa fa-spinner fa-spin fa-3x"></i>
-                    <p>Chargement des médias...</p>
+                    <p>{{ 'MEDIA_GALLERY.LOADING_MEDIA' | translate }}</p>
                 </div>
                 
                 <!-- Affichage des images -->
                 <div *ngIf="!isLoadingMedia && selectedTab === 'images'" class="media-grid">
                     <div *ngIf="roomSelectedImages.length === 0" class="empty-state">
                         <i class="fa fa-image fa-3x"></i>
-                        <p>Aucune image disponible</p>
+                        <p>{{ 'MEDIA_GALLERY.NO_IMAGE_AVAILABLE' | translate }}</p>
                         <button class="add-media-btn" (click)="switchView('upload')">
-                            <i class="fa fa-plus"></i> Ajouter des images
+                            <i class="fa fa-plus"></i> {{ 'MEDIA_GALLERY.ADD_IMAGES' | translate }}
                         </button>
                     </div>
 
@@ -90,13 +90,13 @@
                             <div class="media-preview">
                                 <img loading="lazy" [src]="imageUrl" alt="Image" class="preview-image">
                                 <div class="media-overlay">
-                                    <button class="action-btn view-btn" title="Voir en plein écran">
+                                    <button class="action-btn view-btn" [title]="'MEDIA_GALLERY.VIEW_FULL_SCREEN' | translate">
                                         <i class="fa fa-search-plus"></i>
                                     </button>
                                     <button class="action-btn delete-btn" 
                                             (click)="deleteFile(imageUrl)" 
                                             [disabled]="isDeleting(imageUrl)"
-                                            [title]="isDeleting(imageUrl) ? 'Suppression en cours...' : 'Supprimer'">
+                                            [title]="isDeleting(imageUrl) ? ('MEDIA_GALLERY.DELETING' | translate) : ('MEDIA_GALLERY.DELETE' | translate)">
                                         <i class="fa" [class.fa-trash]="!isDeleting(imageUrl)" [class.fa-spinner]="isDeleting(imageUrl)" [class.fa-spin]="isDeleting(imageUrl)"></i>
                                     </button>
                                 </div>
@@ -109,9 +109,9 @@
                 <div *ngIf="!isLoadingMedia && selectedTab === 'videos'" class="media-grid">
                     <div *ngIf="roomSelectedVideos.length === 0" class="empty-state">
                         <i class="fa fa-video fa-3x"></i>
-                        <p>Aucune vidéo disponible</p>
+                        <p>{{ 'MEDIA_GALLERY.NO_VIDEO_AVAILABLE' | translate }}</p>
                         <button class="add-media-btn" (click)="switchView('upload')">
-                            <i class="fa fa-plus"></i> Ajouter des vidéos
+                            <i class="fa fa-plus"></i> {{ 'MEDIA_GALLERY.ADD_VIDEOS' | translate }}
                         </button>
                     </div>
 
@@ -123,7 +123,7 @@
                                     <button class="action-btn delete-btn" 
                                             (click)="deleteFile(videoUrl)" 
                                             [disabled]="isDeleting(videoUrl)"
-                                            [title]="isDeleting(videoUrl) ? 'Suppression en cours...' : 'Supprimer'">
+                                            [title]="isDeleting(videoUrl) ? ('MEDIA_GALLERY.DELETING' | translate) : ('MEDIA_GALLERY.DELETE' | translate)">
                                         <i class="fa" [class.fa-trash]="!isDeleting(videoUrl)" [class.fa-spinner]="isDeleting(videoUrl)" [class.fa-spin]="isDeleting(videoUrl)"></i>
                                     </button>
                                 </div>
@@ -136,9 +136,9 @@
                 <div *ngIf="!isLoadingMedia && selectedTab === '360'" class="media-grid">
                     <div *ngIf="roomSelectedImages360.length === 0" class="empty-state">
                         <i class="fa fa-globe fa-3x"></i>
-                        <p>Aucune image 360° disponible</p>
+                        <p>{{ 'MEDIA_GALLERY.NO_360_IMAGE_AVAILABLE' | translate }}</p>
                         <button class="add-media-btn" (click)="switchView('upload')">
-                            <i class="fa fa-plus"></i> Ajouter des images 360°
+                            <i class="fa fa-plus"></i> {{ 'MEDIA_GALLERY.ADD_360_IMAGES' | translate }}
                         </button>
                     </div>
 
@@ -158,7 +158,7 @@
             <div class="upload-container">
                 <h3 class="upload-title">
                     <i class="fa fa-cloud-upload-alt mr-2"></i>
-                    Importer des médias
+                    {{ 'MEDIA_GALLERY.IMPORT_MEDIA' | translate }}
                 </h3>
 
                 <app-file-upload
@@ -172,7 +172,7 @@
                 <div class="upload-queue" *ngIf="uploadQueue.length > 0">
                     <h4 class="queue-title">
                         <i class="fa fa-list mr-2"></i>
-                        Files à télécharger ({{ uploadQueue.length }})
+                        {{ 'MEDIA_GALLERY.FILES_TO_UPLOAD' | translate : { p0: uploadQueue.length } }}
                     </h4>
 
                     <div class="queue-items">
@@ -188,7 +188,7 @@
                             </div>
 
                             <div class="item-status">
-                                <div *ngIf="item.status === 'pending'" class="status pending">En attente</div>
+                                <div *ngIf="item.status === 'pending'" class="status pending">{{ 'MEDIA_GALLERY.PENDING' | translate }}</div>
                                 <div *ngIf="item.status === 'uploading'" class="status uploading">
                                     <div class="progress-bar">
                                         <div class="progress" [style.width.%]="item.progress"></div>
@@ -196,16 +196,16 @@
                                     <span>{{ item.progress }}%</span>
                                 </div>
                                 <div *ngIf="item.status === 'success'" class="status success">
-                                    <i class="fa fa-check-circle"></i> Terminé
+                                    <i class="fa fa-check-circle"></i> {{ 'MEDIA_GALLERY.DONE' | translate }}
                                 </div>
                                 <div *ngIf="item.status === 'error'" class="status error">
-                                    <i class="fa fa-exclamation-circle"></i> Erreur
+                                    <i class="fa fa-exclamation-circle"></i> {{ 'MEDIA_GALLERY.ERROR' | translate }}
                                     <button class="retry-btn" (click)="retryUpload(item)">
-                                        <i class="fa fa-redo"></i> Réessayer
+                                        <i class="fa fa-redo"></i> {{ 'MEDIA_GALLERY.RETRY' | translate }}
                                     </button>
                                 </div>
                                 <div *ngIf="item.status === 'retrying'" class="status retrying">
-                                    <i class="fa fa-sync fa-spin"></i> Nouvelle tentative...
+                                    <i class="fa fa-sync fa-spin"></i> {{ 'MEDIA_GALLERY.RETRYING' | translate }}
                                 </div>
 
                                 <button *ngIf="item.status === 'pending'" class="remove-btn" (click)="removeFromQueue(item)">
@@ -222,7 +222,7 @@
                         class="cancel-btn"
                         (click)="switchView('gallery')">
                         <i class="fa fa-arrow-left mr-2"></i>
-                        Retour à la galerie
+                        {{ 'MEDIA_GALLERY.BACK_TO_THE_GALLERY' | translate }}
                     </button>
 
                     <button
@@ -230,7 +230,7 @@
                         [disabled]="files.length === 0 || isUploading"
                         (click)="uploadFiles()">
                         <i class="fa fa-cloud-upload-alt mr-2"></i>
-                        {{ isUploading ? 'Téléchargement en cours...' : 'Télécharger les fichiers' }}
+                        {{ isUploading ? ('MEDIA_GALLERY.UPLOADING' | translate) : ('MEDIA_GALLERY.UPLOAD_THE_FILES' | translate) }}
                     </button>
                 </div>
             </div>
@@ -242,11 +242,11 @@
         <div class="footer-stats">
             <div class="stat-item">
                 <i class="fa fa-image"></i>
-                <span>{{ roomSelectedImages.length }} Images</span>
+                <span>{{ 'MEDIA_GALLERY.IMAGES' | translate : { p0: roomSelectedImages.length } }}</span>
             </div>
             <div class="stat-item">
                 <i class="fa fa-video"></i>
-                <span>{{ roomSelectedVideos.length }} Vidéos</span>
+                <span>{{ 'MEDIA_GALLERY.VIDEOS_2' | translate : { p0: roomSelectedVideos.length } }}</span>
             </div>
             <div class="stat-item">
                 <i class="fa fa-globe"></i>
@@ -257,7 +257,7 @@
         <div class="footer-actions">
             <button class="footer-btn secondary" (click)="close()">
                 <i class="fa fa-times mr-2"></i>
-                Fermer
+                {{ 'MEDIA_GALLERY.CLOSE' | translate }}
             </button>
         </div>
     </div>

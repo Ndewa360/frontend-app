@@ -6,6 +6,12 @@
   height: 100vh;
   z-index: 1000;
 
+  // Téléphone et tablette : la barre du haut (48px) reste visible au-dessus
+  @media (max-width: 960px) {
+    top: 48px;
+    height: calc(100vh - 48px);
+  }
+
   // Styles pour le panneau latéral moderne
   box-shadow: -8px 0 32px rgba(0, 0, 0, 0.12);
   backdrop-filter: blur(8px);

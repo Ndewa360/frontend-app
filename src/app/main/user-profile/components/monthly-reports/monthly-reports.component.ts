@@ -1,20 +1,18 @@
-import { TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { Component, OnInit } from '@angular/core';
 import { MonthlyReportService, MonthlyReportSummary } from './monthly-reports.service';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
 import { ExtendedModule } from '@angular/flex-layout/extended';
 import { NgIf, NgFor, NgClass, DatePipe } from '@angular/common';
-
-const MONTHS_FR = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
-  'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 
 @Component({
   selector: 'app-monthly-reports',
   templateUrl: './monthly-reports.component.html',
   styleUrls: ['./monthly-reports.component.scss'],
   standalone: true,
-  imports: [NgIf, NgFor, NgClass, ExtendedModule, DatePipe]
+  imports: [NgIf, NgFor, NgClass, ExtendedModule, DatePipe, TranslatePipe]
 })
 export class MonthlyReportsComponent implements OnInit {
   trackByFn = trackByFn;
@@ -45,12 +43,8 @@ export class MonthlyReportsComponent implements OnInit {
   }
 
   getMonthName(month: number): string {
-    return MONTHS_FR[month] || '';
-  }
-
-  getStatusLabel(status: string): string {
-    const map = { SENT: 'Envoyé', GENERATED: 'Généré', PENDING: 'En attente', FAILED: 'Échec', SKIPPED: 'Ignoré' };
-    return map[status] || status;
+    const name = new Intl.DateTimeFormat(appLocale(), { month: 'long' }).format(new Date(2026, month - 1, 1));
+    return name.charAt(0).toUpperCase() + name.slice(1);
   }
 
   getStatusClass(status: string): string {

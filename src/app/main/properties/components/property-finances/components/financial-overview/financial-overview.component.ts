@@ -1,3 +1,6 @@
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
+import { monthName } from 'src/app/shared/utils/local-date';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, OnDestroy } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { takeUntil } from 'rxjs/operators';
@@ -12,7 +15,7 @@ import { NgClass, NgFor, NgIf } from '@angular/common';
   templateUrl: './financial-overview.component.html',
   styleUrls: ['./financial-overview.component.scss'],
   standalone: true,
-  imports: [NgClass, ExtendedModule, NgFor, NgIf]
+  imports: [NgClass, ExtendedModule, NgFor, NgIf, TranslatePipe]
 })
 export class FinancialOverviewComponent implements OnInit, OnChanges, OnDestroy {
   @Input() selectedYear: number = new Date().getFullYear();
@@ -28,7 +31,7 @@ export class FinancialOverviewComponent implements OnInit, OnChanges, OnDestroy 
   // Exposer Math pour le template
   Math = Math;
 
-  constructor(
+  constructor(private translate: TranslateService, 
     private store: Store,
     private propertyFinancialManager: PropertyFinancialManagerService
   ) {}
@@ -94,9 +97,9 @@ export class FinancialOverviewComponent implements OnInit, OnChanges, OnDestroy 
   }
   
   getHealthScoreLabel(score: number): string {
-    if (score >= 80) return 'Excellente';
-    if (score >= 60) return 'Bonne';
-    if (score >= 40) return 'Moyenne';
+    if (score >= 80) return this.translate.instant('PROPERTY_FINANCES.EXCELLENT');
+    if (score >= 60) return this.translate.instant('PROPERTY_FINANCES.GOOD');
+    if (score >= 40) return this.translate.instant('PROPERTY_FINANCES.AVERAGE');
     return 'Faible';
   }
   
@@ -111,15 +114,15 @@ export class FinancialOverviewComponent implements OnInit, OnChanges, OnDestroy 
     if (!this.propertyMetrics) return;
     
     const exportData = [
-      { 'Métrique': 'Revenus totaux reçus', 'Valeur': this.formatPrice(this.propertyMetrics.totalRevenue), 'Valeur numérique': this.propertyMetrics.totalRevenue },
-      { 'Métrique': 'Revenus attendus', 'Valeur': this.formatPrice(this.propertyMetrics.totalExpected), 'Valeur numérique': this.propertyMetrics.totalExpected },
-      { 'Métrique': 'Taux de recouvrement', 'Valeur': this.formatPercentage(this.propertyMetrics.collectionRate), 'Valeur numérique': this.propertyMetrics.collectionRate },
-      { 'Métrique': 'Nombre total de chambres', 'Valeur': this.propertyMetrics.totalRooms, 'Valeur numérique': this.propertyMetrics.totalRooms },
-      { 'Métrique': 'Chambres occupées', 'Valeur': this.propertyMetrics.occupiedRooms, 'Valeur numérique': this.propertyMetrics.occupiedRooms },
-      { 'Métrique': 'Taux d\'occupation', 'Valeur': this.formatPercentage(this.propertyMetrics.occupancyRate), 'Valeur numérique': this.propertyMetrics.occupancyRate },
-      { 'Métrique': 'Loyer moyen', 'Valeur': this.formatPrice(this.propertyMetrics.averageRent), 'Valeur numérique': this.propertyMetrics.averageRent },
-      { 'Métrique': 'Total avances', 'Valeur': this.formatPrice(this.propertyMetrics.totalAdvances), 'Valeur numérique': this.propertyMetrics.totalAdvances },
-      { 'Métrique': 'Total dettes', 'Valeur': this.formatPrice(this.propertyMetrics.totalDebts), 'Valeur numérique': this.propertyMetrics.totalDebts }
+      { [this.translate.instant('PROPERTY_FINANCES.METRIC')]: this.translate.instant('PROPERTY_FINANCES.TOTAL_INCOME_RECEIVED'), [this.translate.instant('PROPERTY_FINANCES.VALUE')]: this.formatPrice(this.propertyMetrics.totalRevenue), [this.translate.instant('PROPERTY_FINANCES.NUMERIC_VALUE')]: this.propertyMetrics.totalRevenue },
+      { [this.translate.instant('PROPERTY_FINANCES.METRIC')]: this.translate.instant('PROPERTY_FINANCES.EXPECTED_INCOME'), [this.translate.instant('PROPERTY_FINANCES.VALUE')]: this.formatPrice(this.propertyMetrics.totalExpected), [this.translate.instant('PROPERTY_FINANCES.NUMERIC_VALUE')]: this.propertyMetrics.totalExpected },
+      { [this.translate.instant('PROPERTY_FINANCES.METRIC')]: this.translate.instant('PROPERTY_FINANCES.COLLECTION_RATE'), [this.translate.instant('PROPERTY_FINANCES.VALUE')]: this.formatPercentage(this.propertyMetrics.collectionRate), [this.translate.instant('PROPERTY_FINANCES.NUMERIC_VALUE')]: this.propertyMetrics.collectionRate },
+      { [this.translate.instant('PROPERTY_FINANCES.METRIC')]: this.translate.instant('PROPERTY_FINANCES.TOTAL_NUMBER_OF_UNITS'), [this.translate.instant('PROPERTY_FINANCES.VALUE')]: this.propertyMetrics.totalRooms, [this.translate.instant('PROPERTY_FINANCES.NUMERIC_VALUE')]: this.propertyMetrics.totalRooms },
+      { [this.translate.instant('PROPERTY_FINANCES.METRIC')]: this.translate.instant('PROPERTY_FINANCES.OCCUPIED_UNITS'), [this.translate.instant('PROPERTY_FINANCES.VALUE')]: this.propertyMetrics.occupiedRooms, [this.translate.instant('PROPERTY_FINANCES.NUMERIC_VALUE')]: this.propertyMetrics.occupiedRooms },
+      { [this.translate.instant('PROPERTY_FINANCES.METRIC')]: this.translate.instant('PROPERTY_FINANCES.OCCUPANCY_RATE'), [this.translate.instant('PROPERTY_FINANCES.VALUE')]: this.formatPercentage(this.propertyMetrics.occupancyRate), [this.translate.instant('PROPERTY_FINANCES.NUMERIC_VALUE')]: this.propertyMetrics.occupancyRate },
+      { [this.translate.instant('PROPERTY_FINANCES.METRIC')]: this.translate.instant('PROPERTY_FINANCES.AVERAGE_RENT'), [this.translate.instant('PROPERTY_FINANCES.VALUE')]: this.formatPrice(this.propertyMetrics.averageRent), [this.translate.instant('PROPERTY_FINANCES.NUMERIC_VALUE')]: this.propertyMetrics.averageRent },
+      { [this.translate.instant('PROPERTY_FINANCES.METRIC')]: this.translate.instant('PROPERTY_FINANCES.TOTAL_ADVANCES'), [this.translate.instant('PROPERTY_FINANCES.VALUE')]: this.formatPrice(this.propertyMetrics.totalAdvances), [this.translate.instant('PROPERTY_FINANCES.NUMERIC_VALUE')]: this.propertyMetrics.totalAdvances },
+      { [this.translate.instant('PROPERTY_FINANCES.METRIC')]: this.translate.instant('PROPERTY_FINANCES.TOTAL_ARREARS'), [this.translate.instant('PROPERTY_FINANCES.VALUE')]: this.formatPrice(this.propertyMetrics.totalDebts), [this.translate.instant('PROPERTY_FINANCES.NUMERIC_VALUE')]: this.propertyMetrics.totalDebts }
     ];
 
     this.exportData.emit({
@@ -131,10 +134,10 @@ export class FinancialOverviewComponent implements OnInit, OnChanges, OnDestroy 
 
   onExportMonthlyData(): void {
     const exportData = this.monthlyData.map(month => ({
-      'Mois': month.month,
-      'Revenus attendus': month.expected,
-      'Revenus reçus': month.received,
-      'Taux de recouvrement': month.rate
+      [this.translate.instant('PROPERTY_FINANCES.MONTH')]: month.month,
+      [this.translate.instant('PROPERTY_FINANCES.EXPECTED_INCOME')]: month.expected,
+      [this.translate.instant('PROPERTY_FINANCES.INCOME_RECEIVED')]: month.received,
+      [this.translate.instant('PROPERTY_FINANCES.COLLECTION_RATE')]: month.rate
     }));
 
     this.exportData.emit({
@@ -146,7 +149,7 @@ export class FinancialOverviewComponent implements OnInit, OnChanges, OnDestroy 
 
   formatPrice(price: number | null | undefined): string {
     if (price === null || price === undefined || isNaN(price as number)) return '0 FCFA';
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0
@@ -202,11 +205,7 @@ export class FinancialOverviewComponent implements OnInit, OnChanges, OnDestroy 
   }
 
   getMonthName(monthIndex: number): string {
-    const months = [
-      'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
-      'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
-    ];
-    return months[monthIndex] || 'Mois inconnu';
+    return monthName(monthIndex);
   }
 
   getMetricIcon(metric: string): string {

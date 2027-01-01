@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, FormControl, FormsModule, ReactiveFormsModule }
 import { Router, ActivatedRoute } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { Select, Store } from '@ngxs/store';
+import { ToastrService } from 'ngx-toastr';
 import { Observable, Subject, debounceTime, distinctUntilChanged, shareReplay, of } from 'rxjs';
 import { takeUntil, map, filter, take, switchMap, catchError } from 'rxjs/operators';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
@@ -17,7 +18,6 @@ import { MediaUtil } from 'src/app/shared/utils/media-utils';
 import { GeolocationService, LocationInfo } from 'src/app/shared/services/geolocation/geolocation.service';
 import { TranslationService } from 'src/app/shared/services/localization/translation.service';
 import { CityResolverService } from 'src/app/shared/services/city-resolver.service';
-import { SmartFiltersService } from 'src/app/shared/services/smart-filters.service';
 import { FavoritesService } from 'src/app/shared/services/favorites.service';
 import { UnitDetailDialogComponent } from '../components/unit-detail-dialog/unit-detail-dialog.component';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -156,10 +156,10 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     private translationService: TranslationService,
     private dialog: MatDialog,
     private cityResolver: CityResolverService,
-    private smartFiltersService: SmartFiltersService,
     private overlay: Overlay,
     private viewContainerRef: ViewContainerRef,
-    private favoritesService: FavoritesService
+    private favoritesService: FavoritesService,
+    private toastr: ToastrService
   ) {
     this.initializeForm();
     this.initializeQuickFilters();
@@ -168,7 +168,6 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.initializeSmartFilters();
     this.setupFormAutoApply();       // UN seul abonnement valueChanges
     this.setupSearchSubscriptions();
     this.setupSearchPipeline();
@@ -187,27 +186,18 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.closeFilters();
   }
 
+  /** Formulaire vide : prix et surface sans valeur (un « 0 » s'affichait à la place de l'exemple). */
+  private static readonly EMPTY_FORM = {
+    city: '', district: '', roomType: '',
+    priceMin: null as number | null, priceMax: null as number | null, minArea: null as number | null,
+    hasKitchen: false, isInternalKitchen: false, hasPrivateShower: false,
+    numberOfBathroom: '', numberOfLivingRoom: '', numberOfShower: '',
+    hasParking: false, hasClosure: false, furnished: false,
+    sortBy: 'createdAt', sortOrder: 'desc'
+  };
+
   private initializeForm(): void {
-    this.searchForm = this.fb.group({
-      searchText: [''],
-      city: [''],
-      district: [''],
-      roomType: [''],
-      priceMin: [0],
-      priceMax: [0],
-      minArea: [0],
-      hasKitchen: [false],
-      isInternalKitchen: [false],
-      hasPrivateShower: [false],
-      numberOfBathroom: [''],
-      numberOfLivingRoom: [''],
-      numberOfShower: [''],
-      hasParking: [false],
-      hasClosure: [false],
-      furnished: [false],
-      sortBy: ['createdAt'],
-      sortOrder: ['desc']
-    });
+    this.searchForm = this.fb.group(SearchPageComponent.EMPTY_FORM);
   }
 
   /**
@@ -229,15 +219,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
           this.syncLocationDisplayWithCity(formValues?.city || '');
         }
 
-        // Mettre à jour currentFilters ET smartFilters en une seule passe
         this.currentFilters = { ...this.currentFilters, ...formValues };
-
-        Object.keys(formValues).forEach(key => {
-          this.smartFiltersService.updateFilter(key, formValues[key]);
-          if (formValues[key] !== null && formValues[key] !== undefined && formValues[key] !== '') {
-            this.smartFiltersService.markFieldAsModified(key);
-          }
-        });
 
         this.hasSearched = true;
         this.currentPage = 1;
@@ -293,10 +275,10 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       city: cityId,
       district: params['district'] || '',
       roomType: params['roomType'] || '',
-      priceMin: params['priceMin'] ? parseInt(params['priceMin']) : 0,
+      priceMin: params['priceMin'] ? parseInt(params['priceMin']) : null,
       // Pas de plafond implicite : sans priceMax, tous les prix (500 000 FCFA cachait villas et grands appartements).
-      priceMax: params['priceMax'] ? parseInt(params['priceMax']) : 0,
-      minArea: params['minArea'] ? parseInt(params['minArea']) : 0,
+      priceMax: params['priceMax'] ? parseInt(params['priceMax']) : null,
+      minArea: params['minArea'] ? parseInt(params['minArea']) : null,
       hasKitchen: params['hasKitchen'] === 'true',
       isInternalKitchen: params['isInternalKitchen'] === 'true',
       hasPrivateShower: params['hasPrivateShower'] === 'true',
@@ -312,10 +294,6 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     const text = params['search'] || params['q'] || '';
     if (text) this.searchControl.setValue(text, { emitEvent: false });
 
-    // Charger les filtres dans le service intelligent
-    this.smartFiltersService.loadFiltersFromUrl(urlFilters);
-
-    // Mettre à jour les filtres actuels pour compatibilité
     this.currentFilters = { ...this.currentFilters, ...urlFilters, q: text || undefined };
 
     // Mettre à jour la pagination
@@ -337,29 +315,6 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     
     // S'assurer que le sélecteur affiche la bonne ville après chargement
     this.ensureCitySelectorSync();
-  }
-
-  /**
-   * Initialiser les filtres intelligents — sans second abonnement à valueChanges
-   */
-  private initializeSmartFilters(): void {
-    const defaultFilters = {
-      city: '',
-      district: '',
-      roomType: '',
-      priceMin: 0,
-      priceMax: 0,
-      minArea: 0,
-      hasKitchen: false,
-      isInternalKitchen: false,
-      hasPrivateShower: false,
-      hasParking: false,
-      furnished: false,
-      sortBy: 'createdAt',
-      sortOrder: 'desc'
-    };
-
-    this.smartFiltersService.initializeFilters(defaultFilters);
   }
 
   private initializeQuickFilters(): void {
@@ -512,7 +467,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.cities$$.pipe(filter(cities => cities && cities.length > 0), take(1)).subscribe(cities => {
       const selectedCity = cities.find(city => city._id === cityId);
       if (selectedCity) {
-        this.userLocation = { city: selectedCity.fullName, country: 'Cameroun', region: '', latitude: 0, longitude: 0 };
+        this.userLocation = { city: selectedCity.fullName, country: selectedCity.country?.fullName || '', region: '', latitude: 0, longitude: 0 };
         this.locationDetected = false;
         this.isFromUrl = true;
       }
@@ -595,8 +550,8 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       this.favoritesOnly = false;
       this.currentPage = 1;
       
-      // Synchroniser l'affichage de géolocalisation
       this.syncLocationDisplayWithCity(suggestion.value._id);
+      this.updateUrl();
       
       // Forcer la détection de changement
       this.cdr.detectChanges();
@@ -616,8 +571,8 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.currentFilters = {
       city: cityId || '',
       roomType: filters.roomType || '',
-      priceMin: filters.priceMin || 0,
-      priceMax: filters.priceMax || 0,
+      priceMin: filters.priceMin || null,
+      priceMax: filters.priceMax || null,
       hasKitchen: filters.hasKitchen || false,
       hasParking: filters.hasParking || false,
       hasPrivateShower: filters.hasPrivateShower || false,
@@ -627,15 +582,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     };
 
     // Mettre à jour le formulaire sans déclencher valueChanges
-    this.searchForm.patchValue(this.currentFilters, { emitEvent: false });
-
-    // Mettre à jour les filtres intelligents
-    Object.keys(this.currentFilters).forEach(key => {
-      this.smartFiltersService.updateFilter(key, this.currentFilters[key]);
-      if (this.currentFilters[key]) {
-        this.smartFiltersService.markFieldAsModified(key);
-      }
-    });
+    this.searchForm.reset({ ...SearchPageComponent.EMPTY_FORM, ...this.currentFilters }, { emitEvent: false });
 
     // Synchroniser l'affichage de la ville
     if (cityId) {
@@ -686,20 +633,14 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.currentView = this.currentView === 'grid' ? 'list' : 'grid';
   }
 
+  /** Efface le texte saisi ; les filtres et la ville choisis restent. */
   clearSearch(): void {
     this.searchControl.setValue('');
-    this.favoritesOnly = false;
-    this.searchForm.reset();
-    this.quickFilters.forEach(f => f.active = false);
-    this.currentFilters = {};
-    this.allResults = [];
-    this.searchResults = [];
-    this.paginatedResults = [];
+    this.showSuggestions = false;
+    this.currentFilters = { ...this.currentFilters, q: undefined };
     this.currentPage = 1;
-    this.totalPages = 1;
-    this.totalResults = 0;
-    this.hasSearched = false;
-    this.mediasCache.clear();
+    this.performSearch();
+    this.updateUrl();
   }
 
   /**
@@ -708,8 +649,12 @@ export class SearchPageComponent implements OnInit, OnDestroy {
    * et la page montrait des résultats ne correspondant plus aux filtres).
    */
   private performSearch(): void {
-    const activeFilters = this.smartFiltersService.getActiveFilters();
-    const filtersToUse: any = Object.keys(activeFilters).length > 0 ? { ...activeFilters } : { ...this.currentFilters };
+    // Une seule source : ville, filtres rapides et formulaire ensemble. La
+    // ville disparaissait de la demande dès qu'un autre filtre était actif.
+    const filtersToUse: any = { ...this.currentFilters };
+    this.quickFilters.forEach((f) => {
+      f.active = f.key === 'favoritesOnly' ? this.favoritesOnly : !!filtersToUse[f.key];
+    });
     // Le texte libre part sous `q` (recherche serveur sur bien, quartier, code).
     delete filtersToUse.searchText;
     const q = (this.currentFilters.q || '').trim();
@@ -862,14 +807,10 @@ export class SearchPageComponent implements OnInit, OnDestroy {
         return;
       }
       this.updateCurrentCityName(cityId);
-      this.currentFilters = { city: cityId, page: 1, limit: this.ITEMS_PER_PAGE };
+      this.currentFilters = { city: cityId };
 
       // Mettre à jour le formulaire SANS déclencher les événements
       this.searchForm.patchValue({ city: cityId }, { emitEvent: false });
-
-      // Mettre à jour les filtres intelligents
-      this.smartFiltersService.updateFilter('city', cityId);
-      this.smartFiltersService.markFieldAsModified('city');
 
       this.currentPage = 1;
       this.performSearch();
@@ -887,7 +828,8 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   /** Recherche sans filtre de ville (position inconnue ou ville non couverte). */
   private searchAllCities(): void {
     this.updateCurrentCityName('');
-    this.currentFilters = { page: 1, limit: this.ITEMS_PER_PAGE };
+    this.currentFilters = {};
+    this.searchForm.patchValue({ city: '' }, { emitEvent: false });
     this.currentPage = 1;
     this.performSearch();
   }
@@ -918,24 +860,13 @@ export class SearchPageComponent implements OnInit, OnDestroy {
    * Réinitialise tous les filtres
    */
   resetFilters(): void {
-    this.smartFiltersService.resetFilters();
-    const defaultValues = this.smartFiltersService.getAllFilters();
-    this.searchForm.patchValue(defaultValues, { emitEvent: false });
-    this.quickFilters.forEach(f => f.active = false);
-    this.currentFilters = {};
-    this.currentPage = 1;
-    this.allResults = [];
-    this.searchResults = [];
-    this.paginatedResults = [];
-    this.totalResults = 0;
-    this.totalPages = 1;
-    this.hasSearched = false;
+    this.searchForm.reset(SearchPageComponent.EMPTY_FORM, { emitEvent: false });
+    this.searchControl.setValue('', { emitEvent: false });
+    this.favoritesOnly = false;
     this.userLocation = null;
-    this.userChoseCity = false;
-    this.updateCurrentCityName('');
-    this.mediasCache.clear();
-    this.cdr.markForCheck();
+    this.userChoseCity = true;
     this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    this.searchAllCities();
   }
 
   /**
@@ -952,34 +883,10 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Mettre à jour le filtre intelligent
-    this.smartFiltersService.updateFilter(filter.key, filter.active);
-
-    // Marquer le champ comme modifié
-    this.smartFiltersService.markFieldAsModified(filter.key);
-
-    // Mettre à jour le formulaire
+    this.favoritesOnly = false;
     this.searchForm.patchValue({ [filter.key]: filter.active }, { emitEvent: false });
-
-    // Appliquer le filtre selon son type (pour compatibilité)
-    switch (filter.key) {
-    case 'hasKitchen':
-      this.currentFilters.hasKitchen = filter.active;
-      break;
-    case 'hasParking':
-      this.currentFilters.hasParking = filter.active;
-      break;
-    case 'hasPrivateShower':
-      this.currentFilters.hasPrivateShower = filter.active;
-      break;
-    case 'furnished':
-      // Envoyer furnished (boolean) — le backend accepte les deux formats
-      this.currentFilters.furnished = filter.active;
-      break;
-    default:
-      break;
-    }
-
+    this.currentFilters = { ...this.currentFilters, [filter.key]: filter.active };
+    this.currentPage = 1;
     this.performSearch();
     this.updateUrl();
   }
@@ -1001,7 +908,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     // titre affichait « ville sélectionnée » ou l'ancienne ville.
     this.cities$$.pipe(filter(cities => !!cities && cities.length > 0), take(1)).subscribe(cities => {
       const city = cities?.find(c => c._id === cityId);
-      this.currentCityName = city ? city.fullName : this.translationService.instant('SEARCH_MODULE.FILTERS.SELECTED_CITY');
+      this.currentCityName = city ? [city.fullName, city.country?.fullName].filter(Boolean).join(', ') : this.translationService.instant('SEARCH_MODULE.FILTERS.SELECTED_CITY');
       this.cdr.markForCheck();
     });
   }
@@ -1046,11 +953,11 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     if (formValues.roomType) count++;
 
     // Filtres de prix
-    if (formValues.priceMin && formValues.priceMin > 0) count++;
-    if (formValues.priceMax && formValues.priceMax > 0) count++;
+    if (formValues.priceMin > 0) count++;
+    if (formValues.priceMax > 0) count++;
 
     // Filtres de superficie
-    if (formValues.minArea && formValues.minArea > 0) count++;
+    if (formValues.minArea > 0) count++;
 
     // Spécificités de la chambre (RoomSpecificity)
     if (formValues.hasKitchen) count++;
@@ -1063,6 +970,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     // Équipements de la propriété
     if (formValues.hasParking) count++;
     if (formValues.hasClosure) count++;
+    if (formValues.furnished) count++;
 
     // Tri personnalisé
     if (formValues.sortBy && formValues.sortBy !== 'createdAt') count++;
@@ -1345,6 +1253,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     if (page < 1 || page > this.totalPages || page === this.currentPage) return;
     this.currentPage = page;
     this.performSearch();
+    this.updateUrl();
     const resultsElement = document.querySelector('.search-results-section');
     if (resultsElement) resultsElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -1405,22 +1314,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     const translationKey = `ROOM_TYPES.${normalizedType}`;
     const translated = this.translationService.instant(translationKey);
 
-    // Si la traduction n'existe pas, retourner le type original ou un fallback
-    if (translated === translationKey) {
-      // Fallback pour les types courants
-      const fallbacks: { [key: string]: string } = {
-        'ROOM': 'Chambre',
-        'STUDIO': 'Studio',
-        'APARTMENT': 'Appartement',
-        'SIMPLE_APARTMENT': 'Appartement',
-        'FURNISHED_APARTMENT': 'Appartement meublé',
-        'HOUSE': 'Maison',
-        'VILLA': 'Villa'
-      };
-      return fallbacks[normalizedType] || type;
-    }
-
-    return translated;
+    return translated === translationKey ? type : translated;
   }
 
   /**
@@ -1606,32 +1500,21 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       ? { ownerId: params['ownerId'] || '', visitorId: params['visitorId'] || '' }
       : null;
 
-    if (this.allResults && this.allResults.length > 0) {
-      const unit = this.allResults.find(u => u._id === unitId);
-      if (unit) {
-        setTimeout(() => this.openUnitDetail(unit, premiumReturn), 100);
-      }
-    } else {
-      this.waitForSearchResultsAndOpenUnit(unitId, premiumReturn);
-    }
+    // Lecture directe de l'annonce : elle ne s'ouvrait que si elle figurait
+    // dans les 20 premiers résultats de la page.
+    this.searchService.getSearchByIdRoom(unitId)
+      .pipe(take(1), takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          if (response?.data) this.openUnitDetail(response.data, premiumReturn);
+          else this.unitUnavailable();
+        },
+        error: () => this.unitUnavailable()
+      });
   }
 
-  /**
-   * Attend que les résultats locaux soient chargés puis ouvre l'unité.
-   * Surveille this.allResults via un polling léger (interval 200ms, max 10s).
-   */
-  private waitForSearchResultsAndOpenUnit(unitId: string, premiumReturn: { ownerId: string; visitorId: string } | null): void {
-    let attempts = 0;
-    const maxAttempts = 50; // 50 × 200ms = 10s
-    const interval = setInterval(() => {
-      attempts++;
-      const unit = this.allResults?.find(u => u._id === unitId);
-      if (unit) {
-        clearInterval(interval);
-        this.openUnitDetail(unit, premiumReturn);
-      } else if (attempts >= maxAttempts) {
-        clearInterval(interval);
-      }
-    }, 200);
+  /** Lien partagé vers un logement loué, retiré ou supprimé. */
+  private unitUnavailable(): void {
+    this.toastr.info(this.translationService.instant('SEARCH_MODULE.RESULTS.UNIT_UNAVAILABLE'), 'Ndewa360°');
   }
 }

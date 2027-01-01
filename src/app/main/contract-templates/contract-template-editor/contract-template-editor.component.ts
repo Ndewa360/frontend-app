@@ -1,3 +1,4 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { trackByFn } from '../../../shared/utils/track-by.util';
 import { Component, OnInit, OnDestroy, HostListener, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -79,19 +80,19 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
     {
       value: 'html',
       label: 'HTML',
-      description: 'Format web standard avec styles',
+      description: this.translate.instant('CONTRACT_EDITOR.STANDARD_WEB_FORMAT_WITH_STYLES'),
       icon: 'fab fa-html5'
     },
     {
       value: 'pdf',
       label: 'PDF',
-      description: 'Document portable pour impression',
+      description: this.translate.instant('CONTRACT_EDITOR.PORTABLE_DOCUMENT_FOR_PRINTING'),
       icon: 'fas fa-file-pdf'
     },
     {
       value: 'docx',
       label: 'Word',
-      description: 'Document Microsoft Word éditable',
+      description: this.translate.instant('CONTRACT_EDITOR.EDITABLE_MICROSOFT_WORD_DOCUMENT'),
       icon: 'fas fa-file-word'
     }
   ];
@@ -123,47 +124,18 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
       'insertdatetime | preview fullscreen help',
 
       // Configuration des couleurs
+      // Valeur, libellé affiché au survol : le code convient aux deux langues
       color_map: [
-        '000000', 'Noir',
-        '993300', 'Marron foncé',
-        '333300', 'Vert olive foncé',
-        '003300', 'Vert foncé',
-        '003366', 'Bleu marine foncé',
-        '000080', 'Bleu marine',
-        '333399', 'Indigo',
-        '333333', 'Gris très foncé',
-        '800000', 'Marron',
-        'FF6600', 'Orange',
-        '808000', 'Olive',
-        '008000', 'Vert',
-        '008080', 'Sarcelle',
-        '0000FF', 'Bleu',
-        '666699', 'Gris bleu',
-        '808080', 'Gris',
-        'FF0000', 'Rouge',
-        'FF9900', 'Ambre',
-        '99CC00', 'Vert jaune',
-        '339966', 'Vert de mer',
-        '33CCCC', 'Turquoise',
-        '3366FF', 'Bleu royal',
-        '800080', 'Violet',
-        '999999', 'Gris moyen',
-        'FF00FF', 'Magenta',
-        'FFCC00', 'Or',
-        'FFFF00', 'Jaune',
-        '00FF00', 'Lime',
-        '00FFFF', 'Aqua',
-        '00CCFF', 'Bleu ciel',
-        '993366', 'Rouge brun',
-        'C0C0C0', 'Argent',
-        'FF99CC', 'Rose',
-        'FFCC99', 'Pêche',
-        'FFFF99', 'Jaune clair',
-        'CCFFCC', 'Vert clair',
-        'CCFFFF', 'Cyan clair',
-        '99CCFF', 'Bleu clair',
-        'CC99FF', 'Lavande',
-        'FFFFFF', 'Blanc'
+        '000000', '#000000', '993300', '#993300', '333300', '#333300', '003300', '#003300',
+        '003366', '#003366', '000080', '#000080', '333399', '#333399', '333333', '#333333',
+        '800000', '#800000', 'FF6600', '#FF6600', '808000', '#808000', '008000', '#008000',
+        '008080', '#008080', '0000FF', '#0000FF', '666699', '#666699', '808080', '#808080',
+        'FF0000', '#FF0000', 'FF9900', '#FF9900', '99CC00', '#99CC00', '339966', '#339966',
+        '33CCCC', '#33CCCC', '3366FF', '#3366FF', '800080', '#800080', '999999', '#999999',
+        'FF00FF', '#FF00FF', 'FFCC00', '#FFCC00', 'FFFF00', '#FFFF00', '00FF00', '#00FF00',
+        '00FFFF', '#00FFFF', '00CCFF', '#00CCFF', '993366', '#993366', 'C0C0C0', '#C0C0C0',
+        'FF99CC', '#FF99CC', 'FFCC99', '#FFCC99', 'FFFF99', '#FFFF99', 'CCFFCC', '#CCFFCC',
+        'CCFFFF', '#CCFFFF', '99CCFF', '#99CCFF', 'CC99FF', '#CC99FF', 'FFFFFF', '#FFFFFF'
       ],
 
       // Configuration avancée - permettre l'interprétation des styles
@@ -176,27 +148,28 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
 
       // Configuration des styles
       style_formats: [
-        { title: 'En-têtes', items: [
-          { title: 'Titre principal', format: 'h1' },
-          { title: 'Titre secondaire', format: 'h2' },
-          { title: 'Sous-titre', format: 'h3' }
+        { title: this.translate.instant('CONTRACT_EDITOR.HEADINGS'), items: [
+          { title: this.translate.instant('CONTRACT_EDITOR.MAIN_HEADING'), format: 'h1' },
+          { title: this.translate.instant('CONTRACT_EDITOR.SECONDARY_HEADING'), format: 'h2' },
+          { title: this.translate.instant('CONTRACT_EDITOR.SUBHEADING'), format: 'h3' }
         ]},
-        { title: 'Styles de contrat', items: [
-          { title: 'En-tête de contrat', block: 'div', classes: 'contract-header' },
-          { title: 'Section de contrat', block: 'div', classes: 'contract-section' },
-          { title: 'Bloc de signature', block: 'div', classes: 'signature-block' },
-          { title: 'Texte surligné', inline: 'span', classes: 'highlight' }
+        { title: this.translate.instant('CONTRACT_EDITOR.CONTRACT_STYLES'), items: [
+          { title: this.translate.instant('CONTRACT_EDITOR.CONTRACT_HEADER'), block: 'div', classes: 'contract-header' },
+          { title: this.translate.instant('CONTRACT_EDITOR.CONTRACT_SECTION'), block: 'div', classes: 'contract-section' },
+          { title: this.translate.instant('CONTRACT_EDITOR.SIGNATURE_BLOCK'), block: 'div', classes: 'signature-block' },
+          { title: this.translate.instant('CONTRACT_EDITOR.HIGHLIGHTED_TEXT'), inline: 'span', classes: 'highlight' }
         ]},
-        { title: 'Formatage', items: [
-          { title: 'Gras', inline: 'strong' },
-          { title: 'Italique', inline: 'em' },
+        { title: this.translate.instant('CONTRACT_EDITOR.FORMATTING'), items: [
+          { title: this.translate.instant('CONTRACT_EDITOR.BOLD'), inline: 'strong' },
+          { title: this.translate.instant('CONTRACT_EDITOR.ITALIC'), inline: 'em' },
           { title: 'Code', inline: 'code' },
-          { title: 'Citation', block: 'blockquote' }
+          { title: this.translate.instant('CONTRACT_EDITOR.QUOTE'), block: 'blockquote' }
         ]}
       ],
 
       directionality: 'ltr' as const,
-      language: 'fr_FR',
+      // Anglais : langue d'origine de l'éditeur ; français : fichier du projet
+      ...(this.translate.currentLang === 'en' ? {} : { language: 'fr_FR', language_url: '/assets/tinymce/fr_FR.js' }),
       branding: false,
       resize: true,
       statusbar: true,
@@ -245,8 +218,8 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
       image_title: true,
       image_class_list: [
         { title: 'Logo', value: 'logo' },
-        { title: 'Image responsive', value: 'img-responsive' },
-        { title: 'Image centrée', value: 'img-center' }
+        { title: this.translate.instant('CONTRACT_EDITOR.RESPONSIVE_IMAGE'), value: 'img-responsive' },
+        { title: this.translate.instant('CONTRACT_EDITOR.CENTRED_IMAGE'), value: 'img-center' }
       ],
 
       // Configuration des tableaux
@@ -284,7 +257,7 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
       // Configuration du drag and drop - sera configuré dans ngAfterViewInit
 
       // Désactiver les services cloud et requêtes externes
-      images_upload_handler: () => Promise.reject('Upload disabled'),
+      images_upload_handler: () => Promise.reject(this.translate.instant('CONTRACT_EDITOR.IMAGE_UPLOAD_DISABLED')),
       automatic_uploads: false
     };
   }
@@ -336,53 +309,53 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
 
   // Options for dropdowns — valeurs alignées sur les enums backend
   templateTypeOptions = [
-    { content: 'Personnalisé', value: ContractTemplateType.CUSTOM, selected: true },
-    { content: 'Dupliqué', value: ContractTemplateType.DUPLICATED, selected: false }
+    { content: this.translate.instant('CONTRACT_EDITOR.CUSTOM'), value: ContractTemplateType.CUSTOM, selected: true },
+    { content: this.translate.instant('CONTRACT_EDITOR.DUPLICATED'), value: ContractTemplateType.DUPLICATED, selected: false }
   ];
 
   statusOptions = [
-    { content: 'Actif', value: ContractTemplateStatus.ACTIVE, selected: true },
-    { content: 'Inactif', value: ContractTemplateStatus.INACTIVE, selected: false },
-    { content: 'Archivé', value: ContractTemplateStatus.ARCHIVED, selected: false }
+    { content: this.translate.instant('CONTRACT_EDITOR.ACTIVE'), value: ContractTemplateStatus.ACTIVE, selected: true },
+    { content: this.translate.instant('CONTRACT_EDITOR.INACTIVE'), value: ContractTemplateStatus.INACTIVE, selected: false },
+    { content: this.translate.instant('CONTRACT_EDITOR.ARCHIVED'), value: ContractTemplateStatus.ARCHIVED, selected: false }
   ];
 
   // Variable categories for template
   variableCategories = [
     {
-      name: 'Informations du locataire',
+      name: this.translate.instant('CONTRACT_EDITOR.TENANT_INFORMATION'),
       variables: [
-        { name: 'Nom du locataire', label: 'Nom complet du locataire', code: '{{TENANT_NAME}}', description: 'Nom et prénom du locataire' },
-        { name: 'Adresse du locataire', label: 'Adresse du locataire', code: '{{TENANT_ADDRESS}}', description: 'Adresse complète du locataire' },
-        { name: 'Téléphone du locataire', label: 'Téléphone du locataire', code: '{{TENANT_PHONE}}', description: 'Numéro de téléphone du locataire' },
-        { name: 'Email du locataire', label: 'Email du locataire', code: '{{TENANT_EMAIL}}', description: 'Adresse email du locataire' }
+        { name: this.translate.instant('CONTRACT_EDITOR.TENANT_NAME'), label: this.translate.instant('CONTRACT_EDITOR.TENANT_FULL_NAME'), code: '{{TENANT_NAME}}', description: this.translate.instant('CONTRACT_EDITOR.TENANT_FIRST_AND_LAST_NAME') },
+        { name: this.translate.instant('CONTRACT_EDITOR.TENANT_ADDRESS'), label: this.translate.instant('CONTRACT_EDITOR.TENANT_ADDRESS'), code: '{{TENANT_ADDRESS}}', description: this.translate.instant('CONTRACT_EDITOR.TENANT_FULL_ADDRESS') },
+        { name: this.translate.instant('CONTRACT_EDITOR.TENANT_PHONE'), label: this.translate.instant('CONTRACT_EDITOR.TENANT_PHONE'), code: '{{TENANT_PHONE}}', description: this.translate.instant('CONTRACT_EDITOR.TENANT_PHONE_NUMBER') },
+        { name: this.translate.instant('CONTRACT_EDITOR.TENANT_EMAIL'), label: this.translate.instant('CONTRACT_EDITOR.TENANT_EMAIL'), code: '{{TENANT_EMAIL}}', description: this.translate.instant('CONTRACT_EDITOR.TENANT_EMAIL_ADDRESS') }
       ]
     },
     {
-      name: 'Informations du propriétaire',
+      name: this.translate.instant('CONTRACT_EDITOR.OWNER_INFORMATION'),
       variables: [
-        { name: 'Nom du propriétaire', label: 'Nom complet du propriétaire', code: '{{OWNER_NAME}}', description: 'Nom et prénom du propriétaire' },
-        { name: 'Adresse du propriétaire', label: 'Adresse du propriétaire', code: '{{OWNER_ADDRESS}}', description: 'Adresse complète du propriétaire' },
-        { name: 'Téléphone du propriétaire', label: 'Téléphone du propriétaire', code: '{{OWNER_PHONE}}', description: 'Numéro de téléphone du propriétaire' },
-        { name: 'Email du propriétaire', label: 'Email du propriétaire', code: '{{OWNER_EMAIL}}', description: 'Adresse email du propriétaire' }
+        { name: this.translate.instant('CONTRACT_EDITOR.OWNER_NAME'), label: this.translate.instant('CONTRACT_EDITOR.OWNER_FULL_NAME'), code: '{{OWNER_NAME}}', description: this.translate.instant('CONTRACT_EDITOR.OWNER_FIRST_AND_LAST_NAME') },
+        { name: this.translate.instant('CONTRACT_EDITOR.OWNER_ADDRESS'), label: this.translate.instant('CONTRACT_EDITOR.OWNER_ADDRESS'), code: '{{OWNER_ADDRESS}}', description: this.translate.instant('CONTRACT_EDITOR.OWNER_FULL_ADDRESS') },
+        { name: this.translate.instant('CONTRACT_EDITOR.OWNER_PHONE'), label: this.translate.instant('CONTRACT_EDITOR.OWNER_PHONE'), code: '{{OWNER_PHONE}}', description: this.translate.instant('CONTRACT_EDITOR.OWNER_PHONE_NUMBER') },
+        { name: this.translate.instant('CONTRACT_EDITOR.OWNER_EMAIL'), label: this.translate.instant('CONTRACT_EDITOR.OWNER_EMAIL'), code: '{{OWNER_EMAIL}}', description: this.translate.instant('CONTRACT_EDITOR.OWNER_EMAIL_ADDRESS') }
       ]
     },
     {
-      name: 'Informations du bien',
+      name: this.translate.instant('CONTRACT_EDITOR.PROPERTY_INFORMATION'),
       variables: [
-        { name: 'Adresse du bien', label: 'Adresse du bien', code: '{{PROPERTY_ADDRESS}}', description: 'Adresse complète du bien immobilier' },
-        { name: 'Type de bien', label: 'Type de bien', code: '{{PROPERTY_TYPE}}', description: 'Type de bien (appartement, maison, etc.)' },
-        { name: 'Nombre de pièces', label: 'Nombre de pièces', code: '{{PROPERTY_ROOMS}}', description: "Nombre de chambres de l'unité" },
-        { name: 'Loyer mensuel', label: 'Loyer mensuel', code: '{{MONTHLY_RENT}}', description: 'Montant du loyer mensuel' },
-        { name: 'Dépôt de garantie', label: 'Dépôt de garantie', code: '{{SECURITY_DEPOSIT}}', description: 'Montant du dépôt de garantie' }
+        { name: this.translate.instant('CONTRACT_EDITOR.PROPERTY_ADDRESS'), label: this.translate.instant('CONTRACT_EDITOR.PROPERTY_ADDRESS'), code: '{{PROPERTY_ADDRESS}}', description: this.translate.instant('CONTRACT_EDITOR.FULL_ADDRESS_OF_THE_PROPERTY') },
+        { name: this.translate.instant('CONTRACT_EDITOR.PROPERTY_TYPE'), label: this.translate.instant('CONTRACT_EDITOR.PROPERTY_TYPE'), code: '{{PROPERTY_TYPE}}', description: this.translate.instant('CONTRACT_EDITOR.PROPERTY_TYPE_APARTMENT_HOUSE_ETC') },
+        { name: this.translate.instant('CONTRACT_EDITOR.NUMBER_OF_ROOMS'), label: this.translate.instant('CONTRACT_EDITOR.NUMBER_OF_ROOMS'), code: '{{PROPERTY_ROOMS}}', description: this.translate.instant('CONTRACT_EDITOR.NUMBER_OF_BEDROOMS_IN_THE_UNIT') },
+        { name: this.translate.instant('CONTRACT_EDITOR.MONTHLY_RENT'), label: this.translate.instant('CONTRACT_EDITOR.MONTHLY_RENT'), code: '{{MONTHLY_RENT}}', description: this.translate.instant('CONTRACT_EDITOR.MONTHLY_RENT_AMOUNT') },
+        { name: this.translate.instant('CONTRACT_EDITOR.SECURITY_DEPOSIT'), label: this.translate.instant('CONTRACT_EDITOR.SECURITY_DEPOSIT'), code: '{{SECURITY_DEPOSIT}}', description: this.translate.instant('CONTRACT_EDITOR.SECURITY_DEPOSIT_AMOUNT') }
       ]
     },
     {
       name: 'Dates',
       variables: [
-        { name: 'Date du jour', label: 'Date du jour', code: '{{CURRENT_DATE}}', description: 'Date actuelle' },
-        { name: 'Date de début', label: 'Date de début', code: '{{START_DATE}}', description: 'Date de début du contrat' },
-        { name: 'Date de fin', label: 'Date de fin', code: '{{END_DATE}}', description: 'Date de fin du contrat' },
-        { name: 'Date de signature', label: 'Date de signature', code: '{{SIGNATURE_DATE}}', description: 'Date de signature du contrat' }
+        { name: this.translate.instant('CONTRACT_EDITOR.TODAY_DATE'), label: this.translate.instant('CONTRACT_EDITOR.TODAY_DATE'), code: '{{CURRENT_DATE}}', description: this.translate.instant('CONTRACT_EDITOR.CURRENT_DATE') },
+        { name: this.translate.instant('CONTRACT_EDITOR.START_DATE'), label: this.translate.instant('CONTRACT_EDITOR.START_DATE'), code: '{{START_DATE}}', description: this.translate.instant('CONTRACT_EDITOR.CONTRACT_START_DATE') },
+        { name: this.translate.instant('CONTRACT_EDITOR.END_DATE'), label: this.translate.instant('CONTRACT_EDITOR.END_DATE'), code: '{{END_DATE}}', description: this.translate.instant('CONTRACT_EDITOR.CONTRACT_END_DATE') },
+        { name: this.translate.instant('CONTRACT_EDITOR.SIGNING_DATE'), label: this.translate.instant('CONTRACT_EDITOR.SIGNING_DATE'), code: '{{SIGNATURE_DATE}}', description: this.translate.instant('CONTRACT_EDITOR.CONTRACT_SIGNING_DATE') }
       ]
     }
   ];
@@ -416,9 +389,9 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
       this.loadTemplate();
     } else {
       // Pour un nouveau template, initialiser avec des valeurs par défaut
-      this.templateName = 'Nouveau modèle de contrat';
+      this.templateName = this.translate.instant('CONTRACT_EDITOR.NEW_CONTRACT_TEMPLATE');
       this.templateDescription = '';
-      this.templateContent = '<p>Commencez à rédiger votre modèle de contrat...</p>';
+      this.templateContent = `<p>${this.translate.instant('CONTRACT_EDITOR.START_WRITING')}</p>`;
 
       // Initialiser l'éditeur après un délai
       setTimeout(() => {
@@ -449,7 +422,7 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
         // Charger le contenu du template
         this.contractTemplateService.getTemplateContent(this.templateId!).subscribe({
           next: (response) => {
-            const fullContent = response.content || '<p>Commencez à rédiger votre contrat...</p>';
+            const fullContent = response.content || `<p>${this.translate.instant('CONTRACT_EDITOR.START_WRITING')}</p>`;
 
             // Extraire les styles et le contenu du body
             const { styles, bodyContent } = this.extractStylesFromHtml(fullContent);
@@ -467,7 +440,7 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
             }, 100);
           },
           error: (error) => {
-            this.templateContent = '<p>Erreur lors du chargement du contenu. Veuillez réessayer.</p>';
+            this.templateContent = `<p>${this.translate.instant('CONTRACT_EDITOR.CONTENT_ERROR')}</p>`;
             this.isContentLoading = false;
             this.loadingError = this.translate.instant('APP_ERRORS.TEMPLATE_CONTENT_LOAD');
           }
@@ -476,7 +449,7 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
       error: (error) => {
         this.templateName = this.translate.instant('APP_ERRORS.LOADING');
         this.templateDescription = '';
-        this.templateContent = '<p>Erreur lors du chargement du modèle. Veuillez réessayer.</p>';
+        this.templateContent = `<p>${this.translate.instant('CONTRACT_EDITOR.CONTENT_ERROR')}</p>`;
         this.isLoading = false;
         this.isContentLoading = false;
         this.loadingError = this.translate.instant('APP_ERRORS.TEMPLATE_LOAD');
@@ -489,7 +462,7 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
    */
   private updateEditorContent(): void {
     // Transformer les variables en composants visuels
-    const contentWithComponents = this.transformVariablesToComponents(this.templateContent || '<p>Commencez à rédiger...</p>');
+    const contentWithComponents = this.transformVariablesToComponents(this.templateContent || `<p>${this.translate.instant('CONTRACT_EDITOR.START_WRITING')}</p>`);
 
     // Méthode plus robuste pour mettre à jour TinyMCE avec les styles
     const updateEditor = () => {
@@ -549,8 +522,8 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
 
   getSaveStatusText(): string {
     if (this.isSaving) return 'Sauvegarde...';
-    if (!this.hasChanges()) return 'Sauvegardé';
-    return 'Non sauvegardé';
+    if (!this.hasChanges()) return this.translate.instant('CONTRACT_EDITOR.SAVED');
+    return this.translate.instant('CONTRACT_EDITOR.NOT_SAVED');
   }
 
   ngOnDestroy(): void {
@@ -563,7 +536,8 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
   }
 
   // Template actions
-  saveTemplate(triggeredByShortcut: boolean = false): void {
+  /** [afterSave] : suite à donner une fois le modèle réellement enregistré. */
+  saveTemplate(triggeredByShortcut: boolean = false, afterSave?: () => void): void {
     if (!this.templateName.trim()) {
       this.notification.warning('TEMPLATE.VALIDATION.NAME_REQUIRED', 'TEMPLATE.VALIDATION.TITLE');
       return;
@@ -587,8 +561,8 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
       // Mise à jour d'un template existant - séparer les métadonnées du contenu
       const metadataUpdate = {
         name: this.templateName,
-        description: this.templateDescription,
-        status: ContractTemplateStatus.ACTIVE
+        description: this.templateDescription
+        // Statut inchangé : enregistrer un modèle archivé le réactivait.
       };
 
       // Préparer le contenu pour la sauvegarde - recombiner styles et contenu
@@ -608,6 +582,7 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
               // Sauvegarder les nouvelles valeurs comme valeurs originales
               this.saveOriginalValues();
               this.notification.success('TEMPLATE.SAVE.SUCCESS', 'TEMPLATE.SAVE.TITLE');
+              afterSave?.();
             },
             error: (error) => {
               this.isSaving = false;
@@ -647,6 +622,7 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
           // Sauvegarder les nouvelles valeurs comme valeurs originales
           this.saveOriginalValues();
           this.notification.success('TEMPLATE.CREATE.SUCCESS', 'TEMPLATE.CREATE.TITLE');
+          if (afterSave) { afterSave(); return; }
           // Rediriger vers la vue du template créé
           const currentLang = this.languageUrlService.getCurrentLanguage();
           this.router.navigate([`/${currentLang}/app/contract-templates/view`, response._id]);
@@ -681,9 +657,9 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
   hasChanges(): boolean {
     if (!this.isEditMode) {
       // Nouveau template - vérifier si du contenu a été ajouté
-      return this.templateName !== 'Nouveau modèle de contrat' ||
+      return this.templateName !== this.translate.instant('CONTRACT_EDITOR.NEW_CONTRACT_TEMPLATE') ||
              this.templateDescription !== '' ||
-             this.templateContent !== '<p>Commencez à rédiger votre modèle de contrat...</p>';
+             this.templateContent !== `<p>${this.translate.instant('CONTRACT_EDITOR.START_WRITING')}</p>`;
     }
 
     // Mode édition - comparer avec les valeurs originales
@@ -723,7 +699,7 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
   getPreviewContent(): string {
     // Cette méthode retourne un HTML complet pour les exports et l'impression
     if (!this.templateContent) {
-      return this.combineContentWithStyles('<p>Aucun contenu à prévisualiser</p>', this.extractedStyles);
+      return this.combineContentWithStyles(`<p>${this.translate.instant('CONTRACT_EDITOR.NOTHING_TO_PREVIEW')}</p>`, this.extractedStyles);
     }
 
     const previewBodyContent = this.getPreviewBodyContent();
@@ -758,13 +734,13 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
    */
   getPreviewBodyContent(): string {
     if (!this.templateContent) {
-      return '<p>Aucun contenu à prévisualiser</p>';
+      return `<p>${this.translate.instant('CONTRACT_EDITOR.NOTHING_TO_PREVIEW')}</p>`;
     }
 
     // Exemples pour l'aperçu : variables de l'éditeur ({{TENANT_NAME}}…) et
     // celles du modèle par défaut ({{nomPrenomLocataire}}…), toutes deux
     // remplies à la génération du contrat (backend, contract.service.ts).
-    const today = new Date().toLocaleDateString('fr-FR');
+    const today = new Date().toLocaleDateString(appLocale());
     const samples: Record<string, string> = {
       TENANT_NAME: 'Marie NGO', TENANT_FIRSTNAME: '', TENANT_ADDRESS: 'Bonamoussadi, Douala',
       TENANT_PHONE: '+237 6 90 00 00 00', TENANT_EMAIL: 'locataire@exemple.cm',
@@ -819,7 +795,7 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
    * Insérer du code HTML directement dans l'éditeur
    */
   insertHtmlCode(): void {
-    const htmlCode = prompt('Entrez votre code HTML:');
+    const htmlCode = prompt(this.translate.instant('CONTRACT_EDITOR.ENTER_YOUR_HTML_CODE'));
     if (htmlCode && (window as any).tinymce) {
       const editor = (window as any).tinymce.activeEditor;
       if (editor) {
@@ -915,24 +891,12 @@ export class ContractTemplateEditorComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Sauvegarder le template
-    this.saveTemplate();
-
-    // Attendre la fin de la sauvegarde pour naviguer
-    const checkSaveComplete = () => {
-      if (!this.isSaving) {
-        this.showUnsavedChangesModal = false;
-        if (this.pendingNavigation) {
-          this.pendingNavigation();
-          this.pendingNavigation = null;
-        }
-      } else {
-        // Vérifier à nouveau dans 100ms
-        setTimeout(checkSaveComplete, 100);
-      }
-    };
-
-    setTimeout(checkSaveComplete, 100);
+    // En cas d'échec, on reste sur la page avec le contenu saisi.
+    this.saveTemplate(false, () => {
+      this.showUnsavedChangesModal = false;
+      this.pendingNavigation?.();
+      this.pendingNavigation = null;
+    });
   }
 
   /**
@@ -1133,12 +1097,12 @@ ${this.sanitizeHtml(bodyContent)}
 
     // Patterns exacts du backend
     const dangerousPatterns = [
-      { pattern: /<script[^>]*>/gi, message: 'Les balises <script> ne sont pas autorisées' },
-      { pattern: /javascript:/gi, message: 'Le code JavaScript n\'est pas autorisé' },
-      { pattern: /on\w+\s*=/gi, message: 'Les gestionnaires d\'événements ne sont pas autorisés' },
-      { pattern: /<iframe[^>]*>/gi, message: 'Les balises <iframe> ne sont pas autorisées' },
-      { pattern: /<object[^>]*>/gi, message: 'Les balises <object> ne sont pas autorisées' },
-      { pattern: /<embed[^>]*>/gi, message: 'Les balises <embed> ne sont pas autorisées' }
+      { pattern: /<script[^>]*>/gi, message: this.translate.instant('CONTRACT_EDITOR.SCRIPT_TAGS_ARE_NOT_ALLOWED') },
+      { pattern: /javascript:/gi, message: this.translate.instant('CONTRACT_EDITOR.JAVASCRIPT_CODE_IS_NOT_ALLOWED') },
+      { pattern: /on\w+\s*=/gi, message: this.translate.instant('CONTRACT_EDITOR.EVENT_HANDLERS_ARE_NOT_ALLOWED') },
+      { pattern: /<iframe[^>]*>/gi, message: this.translate.instant('CONTRACT_EDITOR.IFRAME_TAGS_ARE_NOT_ALLOWED') },
+      { pattern: /<object[^>]*>/gi, message: this.translate.instant('CONTRACT_EDITOR.OBJECT_TAGS_ARE_NOT_ALLOWED') },
+      { pattern: /<embed[^>]*>/gi, message: this.translate.instant('CONTRACT_EDITOR.EMBED_TAGS_ARE_NOT_ALLOWED') }
     ];
 
     dangerousPatterns.forEach(({ pattern, message }) => {
@@ -1287,7 +1251,7 @@ ${this.sanitizeHtml(bodyContent)}
    */
   getLastSaveTime(): string {
     if (!this.lastSaveTime) return 'Jamais';
-    return this.lastSaveTime.toLocaleTimeString('fr-FR', {
+    return this.lastSaveTime.toLocaleTimeString(appLocale(), {
       hour: '2-digit',
       minute: '2-digit'
     });

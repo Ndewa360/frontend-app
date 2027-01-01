@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Subject, Observable } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -12,12 +13,15 @@ import { AppLoaderComponent } from '../../../../@youpez/components/app-loader/ap
 import { ExtendedModule } from '@angular/flex-layout/extended';
 import { NgClass, NgIf, DecimalPipe, DatePipe } from '@angular/common';
 
+/** Durée de l'essai, identique à celle du serveur (TRIAL_DURATION_DAYS). */
+const TRIAL_DURATION_DAYS = 30;
+
 @Component({
   selector: 'app-subscription-status-widget',
   templateUrl: './subscription-status-widget.component.html',
   styleUrls: ['./subscription-status-widget.component.scss'],
   standalone: true,
-  imports: [NgClass, ExtendedModule, NgIf, AppLoaderComponent, IbmIconComponent, DecimalPipe, DatePipe]
+  imports: [NgClass, ExtendedModule, NgIf, AppLoaderComponent, IbmIconComponent, DecimalPipe, DatePipe, TranslatePipe]
 })
 export class SubscriptionStatusWidgetComponent implements OnInit, OnDestroy {
 
@@ -33,7 +37,7 @@ export class SubscriptionStatusWidgetComponent implements OnInit, OnDestroy {
   loading = true;
   error = false;
 
-  constructor(
+  constructor(private translate: TranslateService, 
     private store: Store,
     private dialog: MatDialog
   ) { }
@@ -137,14 +141,14 @@ export class SubscriptionStatusWidgetComponent implements OnInit, OnDestroy {
     if (!this.subscriptionStatus) return 'Chargement...';
     
     if (this.subscriptionStatus.accountStatus === 'suspended') {
-      return 'Compte suspendu';
+      return this.translate.instant('BILLING.WIDGET.ACCOUNT_SUSPENDED');
     } else if (this.subscriptionStatus.plan === 'premium') {
       return `Forfait ${this.tierLabel(this.subscriptionStatus.tier)}`;
     } else if (this.subscriptionStatus.plan === 'trial') {
       const days = this.subscriptionStatus.trialInfo?.daysRemaining || 0;
-      return `Essai gratuit (${days}j)`;
+      return this.translate.instant('BILLING.WIDGET.FREE_TRIAL_D', { p0: days });
     } else {
-      return 'Forfait Gratuit';
+      return this.translate.instant('BILLING.WIDGET.FREE_PLAN');
     }
   }
 
@@ -189,6 +193,6 @@ export class SubscriptionStatusWidgetComponent implements OnInit, OnDestroy {
   getTrialProgressPercentage(): number {
     if (!this.subscriptionStatus?.trialInfo) return 0;
     const daysRemaining = this.subscriptionStatus.trialInfo.daysRemaining;
-    return Math.max(0, Math.min(100, (daysRemaining / 60) * 100));
+    return Math.max(0, Math.min(100, (daysRemaining / TRIAL_DURATION_DAYS) * 100));
   }
 }

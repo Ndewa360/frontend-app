@@ -37,6 +37,8 @@ export interface LocationPaymentModel {
 
     // Nouveaux champs
     paymentMethod?: PaymentMethod;
+    /** Présente pour un paiement encaissé en ligne : ni modifiable ni supprimable. */
+    paymentTransactionRef?: string;
     notes?: string;
 
     createdAt?: Date;

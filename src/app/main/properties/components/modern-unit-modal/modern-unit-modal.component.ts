@@ -1,12 +1,12 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Component, Inject, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
 import { Store, Actions, ofActionSuccessful, ofActionCompleted } from '@ngxs/store';
-import { Subject, lastValueFrom } from 'rxjs';
+import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
-import { FormUtils } from 'src/app/shared/utils';
 
 import { 
   RoomModel, 
@@ -14,11 +14,6 @@ import {
   RoomType,
   PropertyModel 
 } from 'src/app/shared/store';
-import {
-  UploadFilesAction,
-  FileUploadContentType,
-  ContentUploadRoomType
-} from 'src/app/shared/store/files-upload';
 import {
   SubscriptionLimitAction,
   SubscriptionLimitState
@@ -45,11 +40,6 @@ export interface UnitModalData {
 export class ModernUnitModalComponent implements OnInit, OnDestroy {
   formGroup: FormGroup;
   isLoading = false;
-  
-  // Images upload
-  selectedImages: File[] = [];
-  imagePreviews: string[] = [];
-  isUploadingImages = false;
   
   // Room types
   roomTypes = [
@@ -182,9 +172,9 @@ export class ModernUnitModalComponent implements OnInit, OnDestroy {
         type: unit.type || RoomType.ROOM,
         price: unit.price || 0,
         description: unit.description || '',
-        numberOfBathroom: unit.specifity?.numberOfBathroom || 1,
+        numberOfBathroom: unit.specifity?.numberOfBathroom ?? 1,
         numberOfLivingRoom: unit.specifity?.numberOfLivingRoom || 0,
-        numberOfShower: unit.specifity?.numberOfShower || 1,
+        numberOfShower: unit.specifity?.numberOfShower ?? 1,
         isInternalShower: unit.specifity?.isInternalShower ?? true,
         hasKitchen: unit.specifity?.hasKitchen ?? false,
         isInternalKitchen: unit.specifity?.isInternalKitchen ?? false,
@@ -204,10 +194,6 @@ export class ModernUnitModalComponent implements OnInit, OnDestroy {
       // Le code est toujours désactivé (généré automatiquement)
       this.formGroup.get('code')?.disable();
 
-      // Charger les images existantes
-      if (unit.medias && unit.medias.length > 0) {
-        this.imagePreviews = [...unit.medias];
-      }
     }
   }
 
@@ -269,12 +255,8 @@ export class ModernUnitModalComponent implements OnInit, OnDestroy {
         } else if (errorCode === 'RoomLimit/Exceeded') {
           const status = this.store.selectSnapshot(SubscriptionLimitState.selectSubscriptionStatus);
           this.showRoomLimitModal(status?.unitsPerPropertyLimit ?? 8);
-        } else {
-          this.toastr.error(
-            this.translate.instant('NOTIFICATIONS.UNIT_CREATE_ERROR'),
-            'Ndewa360°'
-          );
         }
+        // Autres erreurs : message du serveur déjà affiché ; la saisie reste en place.
       }
     });
 
@@ -284,96 +266,10 @@ export class ModernUnitModalComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe((completion) => {
       if (!completion.result.successful) {
+        // Message du serveur déjà affiché ; la saisie reste en place.
         this.isLoading = false;
-        this.toastr.error(
-          this.translate.instant('NOTIFICATIONS.UNIT_UPDATE_ERROR'),
-          'Ndewa360°'
-        );
       }
     });
-  }
-
-  // Gestion des images
-  onImagesSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files) {
-      const files = Array.from(input.files);
-      
-      // Validation
-      const validFiles = files.filter(file => {
-        if (!file.type.startsWith('image/')) {
-          this.toastr.error(
-            this.translate.instant('ERRORS.INVALID_FILE_TYPE', { fileName: file.name }),
-            'Ndewa360°'
-          );
-          return false;
-        }
-        if (file.size > 5 * 1024 * 1024) { // 5MB
-          this.toastr.error(
-            this.translate.instant('ERRORS.FILE_TOO_LARGE', { fileName: file.name }),
-            'Ndewa360°'
-          );
-          return false;
-        }
-        return true;
-      });
-
-      if (validFiles.length > 0) {
-        this.selectedImages = [...this.selectedImages, ...validFiles];
-        
-        // Prévisualisation
-        validFiles.forEach(file => {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            this.imagePreviews.push(e.target?.result as string);
-          };
-          reader.readAsDataURL(file);
-        });
-      }
-    }
-  }
-
-  removeImage(index: number): void {
-    this.imagePreviews.splice(index, 1);
-    if (index < this.selectedImages.length) {
-      this.selectedImages.splice(index, 1);
-    }
-  }
-
-  private async uploadImages(): Promise<string[]> {
-    if (this.selectedImages.length === 0) {
-      return this.data.unit?.medias || [];
-    }
-    
-    this.isUploadingImages = true;
-    const uploadedUrls: string[] = [];
-    
-    try {
-      for (const file of this.selectedImages) {
-        const uploadAction = new UploadFilesAction.UploadFiles({
-          file,
-          contentID: this.data.unit?._id || 'new-unit',
-          contentType: FileUploadContentType.FOR_ROOM_FILE,
-          contentRoomType: ContentUploadRoomType.FOR_ROOM
-        });
-        
-        await lastValueFrom(this.store.dispatch(uploadAction), { defaultValue: undefined });
-        uploadedUrls.push(file.name); // Adapter selon votre API
-      }
-      
-      // Conserver les images existantes
-      const existingImages = this.data.unit?.medias || [];
-      return [...existingImages, ...uploadedUrls];
-      
-    } catch (error) {
-      this.toastr.error(
-        this.translate.instant('ERRORS.UPLOAD_FAILED'),
-        'Ndewa360°'
-      );
-      return this.data.unit?.medias || [];
-    } finally {
-      this.isUploadingImages = false;
-    }
   }
 
   async onSubmit(): Promise<void> {
@@ -431,14 +327,12 @@ export class ModernUnitModalComponent implements OnInit, OnDestroy {
     this.isLoading = true;
 
     try {
-      // Upload des images si nécessaire
-      const mediaUrls = await this.uploadImages();
-
       // Récupérer les données du formulaire, y compris les champs désactivés
       const formData = this.formGroup.getRawValue(); // getRawValue() inclut les champs désactivés
-      const unitData = {
+      // Les photos se gèrent dans la galerie de l'unité : les renvoyer d'ici
+      // remplaçait la liste à jour par celle connue à l'ouverture.
+      const unitData: any = {
         ...formData,
-        medias: mediaUrls,
         specifity: {
           numberOfBathroom: formData.numberOfBathroom,
           numberOfLivingRoom: formData.numberOfLivingRoom,
@@ -540,7 +434,7 @@ export class ModernUnitModalComponent implements OnInit, OnDestroy {
   }
 
   formatPrice(price: number): string {
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0

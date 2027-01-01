@@ -39,6 +39,11 @@ export function saveAppLanguage(lang: string): void {
   } catch {}
 }
 
+/** Locale des dates et des nombres, selon la langue affichée. */
+export function appLocale(): string {
+  return currentAppLanguage() === 'en' ? 'en-GB' : 'fr-FR';
+}
+
 /**
  * Valeur de LOCALE_ID qui suit la langue courante. Angular fige LOCALE_ID au
  * démarrage ; cet objet résout la locale à chaque utilisation (DatePipe,
@@ -47,7 +52,7 @@ export function saveAppLanguage(lang: string): void {
  */
 export class DynamicLocaleId extends String {
   override toString(): string {
-    return currentAppLanguage() === 'en' ? 'en-US' : 'fr-FR';
+    return appLocale();
   }
 
   override valueOf(): string {

@@ -270,7 +270,7 @@ export class ContractTemplateState {
                     templates: [...state.templates, newTemplate],
                     currentTemplate: newTemplate
                 });
-                this.toastrService.success(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_CREATED_SUCCESS'), 'Succès');
+                this.toastrService.success(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_CREATED_SUCCESS'));
             }),
             catchError(error => {
                 ctx.patchState({
@@ -303,7 +303,7 @@ export class ContractTemplateState {
                     templates: updatedTemplates,
                     currentTemplate: state.currentTemplate?._id === templateId ? updatedTemplate : state.currentTemplate
                 });
-                this.toastrService.success(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_UPDATED_SUCCESS'), 'Succès');
+                this.toastrService.success(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_UPDATED_SUCCESS'));
             }),
             catchError(error => {
                 ctx.patchState({
@@ -332,8 +332,7 @@ export class ContractTemplateState {
                     currentTemplate: state.currentTemplate?._id === templateId ? null : state.currentTemplate
                 });
                 this.toastrService.success(
-                    this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_DELETED_SUCCESS'),
-                    'Succès'
+                    this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_DELETED_SUCCESS')
                 );
             }),
             catchError(error => {
@@ -381,8 +380,7 @@ export class ContractTemplateState {
                     currentTemplate: state.currentTemplate?._id === templateId ? updatedTemplate : state.currentTemplate
                 });
                 this.toastrService.success(
-                    this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_DEFAULT_SET_SUCCESS'),
-                    'Succès'
+                    this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_DEFAULT_SET_SUCCESS')
                 );
             }),
             catchError(error => {
@@ -422,8 +420,7 @@ export class ContractTemplateState {
                     currentTemplate: state.currentTemplate?._id === templateId ? updatedTemplate : state.currentTemplate
                 });
                 this.toastrService.success(
-                    this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_STATUS_TOGGLED'),
-                    'Succès'
+                    this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_STATUS_TOGGLED')
                 );
             }),
             catchError(error => {
@@ -481,7 +478,7 @@ export class ContractTemplateState {
                     templates: [newTemplate, ...state.templates],
                     currentTemplate: newTemplate
                 });
-                this.toastrService.success(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_DUPLICATED_SUCCESS'), 'Succès');
+                this.toastrService.success(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_DUPLICATED_SUCCESS'));
             }),
             catchError(error => {
                 ctx.patchState({
@@ -520,39 +517,6 @@ export class ContractTemplateState {
         );
     }
 
-    @Action(ContractTemplateAction.ReindexUserTemplates)
-    reindexUserTemplates(ctx: StateContext<ContractTemplateStateModel>) {
-        ctx.patchState({
-            loading: true,
-            error: null
-        });
-
-        return this.contractTemplateService.reindexUserTemplates().pipe(
-            tap(result => {
-                ctx.patchState({
-                    loading: false
-                });
-
-                // Afficher le résultat de la réindexation
-                this.toastrService.success(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_REINDEX_SUCCESS', { indexed: result.indexed, updated: result.updated }), 'Ndewa360°');
-
-                if (result.errors.length > 0) {
-                    this.toastrService.warning(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_REINDEX_WARNING', { errors: result.errors.length }), 'Ndewa360°');
-                }
-
-                // Recharger la liste des templates
-                ctx.dispatch(new ContractTemplateAction.FetchTemplates({}));
-            }),
-            catchError(error => {
-                ctx.patchState({
-                    loading: false,
-                    error: this.translateService.instant('APP_ERRORS.TEMPLATE_REINDEX')
-                });
-                this.toastrService.error(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_REINDEX_ERROR'), 'Ndewa360°');
-                return throwError(error);
-            })
-        );
-    }
 
     @Action(ContractTemplateAction.UpdateTemplateContent)
     updateTemplateContent(ctx: StateContext<ContractTemplateStateModel>, { templateId, uploadDto }: ContractTemplateAction.UpdateTemplateContent) {
@@ -574,7 +538,7 @@ export class ContractTemplateState {
                     templates: updatedTemplates,
                     currentTemplate: updatedTemplate
                 });
-                this.toastrService.success(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_CONTENT_UPDATED_SUCCESS'), 'Succès');
+                this.toastrService.success(this.translateService.instant('NOTIFICATIONS.CONTRACT_TEMPLATE_CONTENT_UPDATED_SUCCESS'));
             }),
             catchError(error => {
                 ctx.patchState({

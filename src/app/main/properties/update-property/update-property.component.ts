@@ -245,7 +245,7 @@ export class UpdatePropertyComponent implements OnInit, OnDestroy {
     const { geolocation, ...cleanFormValue } = formValue;
 
     this._store.dispatch(new PropertyAction.UpdateProperty({
-      ...FormUtils.removeNullAttribut(cleanFormValue),
+      ...FormUtils.emptyToNull(cleanFormValue),
       geolocationCity: typeof location.city === 'string' ? location.city : location.city._id,
       geolocationCountry: typeof location.country === 'string' ? location.country : location.country._id,
       

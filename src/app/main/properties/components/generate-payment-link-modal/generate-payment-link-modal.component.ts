@@ -1,3 +1,4 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { currentRent } from 'src/app/shared/utils/lease-rent';
 import { Component, Inject, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -126,7 +127,7 @@ export class GeneratePaymentLinkModalComponent implements OnInit {
   }
 
   formatAmount(amount: number): string {
-    return new Intl.NumberFormat('fr-FR', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0

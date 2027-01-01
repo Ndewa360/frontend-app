@@ -7,6 +7,7 @@ import { ContractService } from "./contract.service";
 import { of, throwError } from "rxjs";
 import { catchError, tap } from "rxjs/operators";
 import { UtilsString } from "../../utils";
+import { TranslateService } from "@ngx-translate/core";
 import { ToastrService } from "ngx-toastr";
 
 export class ContractStateModel {
@@ -30,6 +31,7 @@ export class ContractState{
     constructor(
         private _contractsService:ContractService,
         private _toastrService:ToastrService,
+        private _translate:TranslateService,
     ){}
 
     @Selector()
@@ -99,6 +101,9 @@ export class ContractState{
         return this._contractsService.getContract(locationId).pipe(
             tap(
                 result => {
+                    if ((result as { templateUnavailable?: boolean }).templateUnavailable) {
+                        this._toastrService.warning(this._translate.instant('CONTRACT_VIEWER.TEMPLATE_UNAVAILABLE'), 'Ndewa360°', { timeOut: 10000 });
+                    }
                     ctx.patchState({
                         loadingContract:false,
                         contracts:[...state.contracts, {pdf:result.data,locationId}]

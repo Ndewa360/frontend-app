@@ -1,4 +1,6 @@
-import { currentRent } from 'src/app/shared/utils/lease-rent';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
+import { currentRent, openLeaseOfRoom } from 'src/app/shared/utils/lease-rent';
+import { ScheduledLeaseEndComponent } from '../scheduled-lease-end/scheduled-lease-end.component';
 import { UpcomingRentComponent } from '../upcoming-rent/upcoming-rent.component';
 import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges, HostListener } from '@angular/core';
 import { Store } from '@ngxs/store';
@@ -12,24 +14,25 @@ import {
   RoomModel,
   LocataireModel,
   LocataireState,
+  LocationModel,
+  LocationState,
   RoomType,
   RoomState,
   UserProfileState
 } from 'src/app/shared/store';
 import { UtilsString } from 'src/app/shared/utils';
 import { UnitDetailsService, UnitDetailsData } from '../../services/unit-details.service';
-import { PaymentAction } from './components/unit-payments-tab/unit-payments-tab.component';
 import { ModernPaymentModalComponent } from '../modern-payment-modal/modern-payment-modal.component';
 import { ModernDeletePaymentModalComponent } from '../modern-delete-payment-modal/modern-delete-payment-modal.component';
 import { PaymentReceiptModalComponent } from '../payment-receipt-modal/payment-receipt-modal.component';
+import { PaymentDetailsModalComponent } from '../payment-details-modal/payment-details-modal.component';
 import { PropertyAccessService } from 'src/app/shared/services/property-access.service';
 import { MonthlyReportService } from 'src/app/main/user-profile/components/monthly-reports/monthly-reports.service';
-import { AddPaymentModalComponent } from './components/add-payment-modal/add-payment-modal.component';
 import { NgIf, NgFor } from '@angular/common';
 
 export interface UnitPanelAction {
   type: 'edit' | 'assign_tenant' | 'terminate_lease' | 'add_payment' | 'view_contract' | 'view_image' | 'edit_tenant' |
-        'view_payment' | 'edit_payment' | 'delete_payment' | 'generate_payment_link' | 'edit_gallery' | 'view_media' | 'delete_media';
+        'edit_payment' | 'delete_payment' | 'generate_payment_link' | 'edit_gallery' | 'view_media' | 'delete_media';
   room: RoomModel;
   data?: any;
 }
@@ -69,7 +72,7 @@ export interface UnitPanelAction {
     ])
   ],
   standalone: true,
-  imports: [UpcomingRentComponent, NgIf, NgFor, AddPaymentModalComponent, TranslatePipe]
+  imports: [ScheduledLeaseEndComponent, UpcomingRentComponent, NgIf, NgFor, TranslatePipe]
 })
 export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
   @Input() room: RoomModel | null = null;
@@ -80,7 +83,6 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
 
   unitData: UnitDetailsData | null = null;
   activeTabIndex: number = 0;
-  showAddPaymentModal: boolean = false;
   isContentVisible: boolean = true;
   exportingSituation = false;
   private previousRoomId: string | null = null;
@@ -328,7 +330,7 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   formatPrice(price: number): string {
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0
@@ -337,7 +339,7 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
 
   formatDate(date: Date | string | undefined | null): string {
     if (!date) return 'N/A';
-    return new Date(date).toLocaleDateString('fr-FR', {
+    return new Date(date).toLocaleDateString(appLocale(), {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -398,16 +400,6 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
     if (this.room) {
       this.action.emit({
         type: 'terminate_lease',
-        room: this.room,
-        data: event
-      });
-    }
-  }
-
-  onViewPayment(event: any): void {
-    if (this.room) {
-      this.action.emit({
-        type: 'view_payment',
         room: this.room,
         data: event
       });
@@ -487,7 +479,7 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
       || (typeof payment.locataire === 'object' ? payment.locataire : null);
 
     if (!tenant) {
-      throw new Error('Aucun locataire trouvé pour ce paiement');
+      throw new Error(this.translate.instant('PROPERTY_PANELS.NO_TENANT_FOUND_FOR_THIS_PAYMENT'));
     }
 
     // Construire l'objet history avec les données nécessaires
@@ -503,6 +495,27 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
       transaction: payment,
       history
     };
+  }
+
+  /**
+   * Ouvre les détails d'un paiement (avec accès au reçu)
+   */
+  onViewPayment(payment: any): void {
+    if (!payment) return;
+    const transaction = payment.transaction || payment;
+    const history = this.getHistoryForPayment(transaction);
+    this.dialog.open(PaymentDetailsModalComponent, {
+      width: '520px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
+      data: {
+        payment: transaction,
+        tenantName: (history?.locataire || this.unitData?.tenant)?.fullName,
+        roomName: (history?.room || this.room)?.code
+      }
+    }).afterClosed().subscribe(result => {
+      if (result === 'receipt') this.onViewReceipt(payment);
+    });
   }
 
   /**
@@ -528,7 +541,7 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
       maxHeight: '90vh',
       data: {
         payment: transaction,
-        tenant: tenant ? { fullName: tenant.fullName, email: tenant.email || tenant.emailRef, phoneNumber: tenant.phoneNumber || tenant.phoneNumberRef } : null,
+        tenant: tenant ? { fullName: tenant.fullName, email: tenant.email, phoneNumber: tenant.phoneNumber } : null,
         room: roomForReceipt ? { code: roomForReceipt.code, price: roomForReceipt.price, type: roomForReceipt.type } : null,
         owner: owner ? { name: owner.name || owner.fullName, email: owner.email, phoneNumber: owner.phoneNumber } : null,
         location: history?.location || this.unitData?.location || null,
@@ -671,34 +684,6 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   // Nouvelle méthode pour gérer les actions de paiement
-  onPaymentAction(paymentAction: PaymentAction): void {
-    switch (paymentAction.type) {
-    case 'add':
-      this.showAddPaymentModal = true;
-      break;
-    case 'receipt':
-      this.onViewReceipt(paymentAction.data);
-      break;
-    case 'edit':
-      this.onEditPayment(paymentAction.data);
-      break;
-    case 'delete':
-      this.onDeletePaymentModal(paymentAction.data);
-      break;
-    }
-  }
-
-  onPaymentAdded(payment: any): void {
-    // Recharger les données de l'unité
-    if (this.room && this.propertyId) {
-      this.loadUnitData();
-    }
-  }
-
-  closeAddPaymentModal(): void {
-    this.showAddPaymentModal = false;
-  }
-
   // Nouvelles méthodes pour les 4 sections
 
   // === SECTION PAIEMENTS ===
@@ -797,7 +782,7 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   formatPaymentDate(date: string | Date): string {
-    return new Date(date).toLocaleDateString('fr-FR', {
+    return new Date(date).toLocaleDateString(appLocale(), {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric'
@@ -805,7 +790,7 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   formatPaymentTime(date: string | Date): string {
-    return new Date(date).toLocaleTimeString('fr-FR', {
+    return new Date(date).toLocaleTimeString(appLocale(), {
       hour: '2-digit',
       minute: '2-digit'
     });
@@ -1112,6 +1097,11 @@ export class UnitDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   // === ACTIONS SUPPLÉMENTAIRES ===
+  /** Bail ouvert de l'unité, lu dans l'état (à jour après une programmation ou une annulation de fin). */
+  get openLease(): LocationModel | null {
+    return openLeaseOfRoom(this.room?._id, this.store.selectSnapshot(LocationState.selectStateLocations) as LocationModel[]);
+  }
+
   onTerminateLease(): void {
     this.action.emit({
       type: 'terminate_lease',

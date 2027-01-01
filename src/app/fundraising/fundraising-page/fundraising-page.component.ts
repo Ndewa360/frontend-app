@@ -1,3 +1,4 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Component, OnInit, OnDestroy, AfterViewInit, ElementRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { finalize, Subject, takeUntil } from 'rxjs';
@@ -322,7 +323,7 @@ export class FundraisingPageComponent implements OnInit, OnDestroy, AfterViewIni
   }
 
   formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('fr-FR', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0

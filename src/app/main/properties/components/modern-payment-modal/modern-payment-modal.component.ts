@@ -1,3 +1,4 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { currentRent } from 'src/app/shared/utils/lease-rent';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { Component, Inject, OnInit, OnDestroy } from '@angular/core';
@@ -45,11 +46,11 @@ export class ModernPaymentModalComponent implements OnInit, OnDestroy {
   formGroup: FormGroup;
   isLoading = false;
   paymentMethods: { value: string; label: string; icon: string }[] = [
-    { value: 'CASH',          label: 'Espèces',           icon: 'money' },
-    { value: 'BANK_TRANSFER', label: 'Virement bancaire', icon: 'bank'  },
+    { value: 'CASH',          label: this.translate.instant('PROPERTY_PANELS.CASH'),           icon: 'money' },
+    { value: 'BANK_TRANSFER', label: this.translate.instant('PROPERTY_PANELS.BANK_TRANSFER'), icon: 'bank'  },
     { value: 'MOBILE_MONEY',  label: 'Mobile Money',      icon: 'phone' },
-    { value: 'CHECK',         label: 'Chèque',            icon: 'check' },
-    { value: 'CARD',          label: 'Carte bancaire',    icon: 'card'  }
+    { value: 'CHECK',         label: this.translate.instant('PROPERTY_PANELS.CHEQUE'),            icon: 'check' },
+    { value: 'CARD',          label: this.translate.instant('PROPERTY_PANELS.BANK_CARD'),    icon: 'card'  }
   ];
   
   // Payment types
@@ -116,11 +117,11 @@ export class ModernPaymentModalComponent implements OnInit, OnDestroy {
     // paymentMethods est déjà initialisé dans la déclaration de classe avec les labels i18n
     // On met à jour les labels une fois les traductions disponibles
     this.paymentMethods = [
-      { value: 'CASH',          label: this.translate.instant('FINANCES.PAYMENT_METHODS.CASH')          || 'Espèces',           icon: 'money' },
-      { value: 'BANK_TRANSFER', label: this.translate.instant('FINANCES.PAYMENT_METHODS.BANK_TRANSFER') || 'Virement bancaire', icon: 'bank'  },
+      { value: 'CASH',          label: this.translate.instant('FINANCES.PAYMENT_METHODS.CASH')          || this.translate.instant('PROPERTY_PANELS.CASH'),           icon: 'money' },
+      { value: 'BANK_TRANSFER', label: this.translate.instant('FINANCES.PAYMENT_METHODS.BANK_TRANSFER') || this.translate.instant('PROPERTY_PANELS.BANK_TRANSFER'), icon: 'bank'  },
       { value: 'MOBILE_MONEY',  label: this.translate.instant('FINANCES.PAYMENT_METHODS.MOBILE_MONEY')  || 'Mobile Money',      icon: 'phone' },
-      { value: 'CHECK',         label: this.translate.instant('FINANCES.PAYMENT_METHODS.CHECK')         || 'Chèque',            icon: 'check' },
-      { value: 'CARD',          label: this.translate.instant('FINANCES.PAYMENT_METHODS.CREDIT_CARD')   || 'Carte bancaire',    icon: 'card'  }
+      { value: 'CHECK',         label: this.translate.instant('FINANCES.PAYMENT_METHODS.CHECK')         || this.translate.instant('PROPERTY_PANELS.CHEQUE'),            icon: 'check' },
+      { value: 'CARD',          label: this.translate.instant('FINANCES.PAYMENT_METHODS.CREDIT_CARD')   || this.translate.instant('PROPERTY_PANELS.BANK_CARD'),    icon: 'card'  }
     ];
   }
 
@@ -248,43 +249,19 @@ export class ModernPaymentModalComponent implements OnInit, OnDestroy {
     this.actions.pipe(
       ofActionErrored(LocationPaymentAction.AddLocationPayment),
       takeUntil(this.destroy$)
-    ).subscribe((ctx) => {
+    ).subscribe(() => {
       this.isLoading = false;
-      const errorMessage = this.getErrorMessage(ctx);
-      this.toastr.error(
-        errorMessage,
-        this.translate.instant('NOTIFICATIONS.PAYMENT_CREATE_ERROR')
-      );
+      // Message du serveur déjà affiché ; la saisie reste en place.
     });
 
     // Erreurs de modification
     this.actions.pipe(
       ofActionErrored(LocationPaymentAction.UpdateLocationPayment),
       takeUntil(this.destroy$)
-    ).subscribe((ctx) => {
+    ).subscribe(() => {
       this.isLoading = false;
-      const errorMessage = this.getErrorMessage(ctx);
-      this.toastr.error(
-        errorMessage,
-        this.translate.instant('NOTIFICATIONS.PAYMENT_UPDATE_ERROR')
-      );
+      // Message du serveur déjà affiché ; la saisie reste en place.
     });
-  }
-
-  /**
-   * Extrait un message d'erreur lisible
-   */
-  private getErrorMessage(error: any): string {
-    if (error?.error?.message) {
-      return error.error.message;
-    }
-    if (error?.message) {
-      return error.message;
-    }
-    if (typeof error === 'string') {
-      return error;
-    }
-    return this.translate.instant('APP_ERRORS.UNEXPECTED');
   }
 
   onSubmit(): void {
@@ -308,7 +285,9 @@ export class ModernPaymentModalComponent implements OnInit, OnDestroy {
     const safetyTimeout = setTimeout(() => { this.isLoading = false; }, 15000);
 
     try {
-      const formData = FormUtils.removeNullAttribut({ ...this.formGroup.value });
+      const formData = this.data.mode === 'edit'
+        ? FormUtils.emptyToNull(this.formGroup.value)
+        : FormUtils.removeNullAttribut(this.formGroup.value);
 
       // Gérer la date selon le format (string ou array)
       let datePayment = formData.datePayment;
@@ -319,7 +298,7 @@ export class ModernPaymentModalComponent implements OnInit, OnDestroy {
       } else if (typeof datePayment === 'string') {
         const date = new Date(datePayment);
         if (isNaN(date.getTime())) {
-          throw new Error('Date de paiement invalide');
+          throw new Error(this.translate.instant('PROPERTY_PANELS.INVALID_PAYMENT_DATE'));
         }
         date.setHours(6);
         datePayment = date.toISOString().split('T')[0];
@@ -481,7 +460,7 @@ export class ModernPaymentModalComponent implements OnInit, OnDestroy {
   }
 
   formatPrice(price: number): string {
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0

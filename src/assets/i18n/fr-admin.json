@@ -1756,6 +1756,18 @@
         "WHATSAPP_ADMIN_NUMBERS": {
           "LABEL": "Numéros de l'équipe",
           "HELP": "Reçoivent les alertes d'administration. Exemple : +237 6XX XX XX XX."
+        },
+        "COMPANY_NAME": {
+          "LABEL": "Nom de la société",
+          "HELP": "Imprimé en tête des factures d'abonnement."
+        },
+        "COMPANY_ADDRESS": {
+          "LABEL": "Adresse de la société",
+          "HELP": "Imprimée sur les factures. Vide : aucune adresse n'apparaît."
+        },
+        "COMPANY_LEGAL_NOTICE": {
+          "LABEL": "Mentions légales des factures",
+          "HELP": "RCCM, numéro de contribuable… Imprimées en bas des factures si elles sont remplies."
         }
       }
     },

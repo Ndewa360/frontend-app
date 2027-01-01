@@ -1,3 +1,4 @@
+import { monthName } from 'src/app/shared/utils/local-date';
 import {
   Component,
   ViewEncapsulation,
@@ -155,7 +156,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   // Données illustration Hero
   readonly heroBarHeights = [40, 55, 45, 70, 60, 80, 95];
-  readonly heroMonths = ['Juin','Juil','Août','Sep','Oct','Nov','Déc'];
+  get heroMonths(): string[] { return [5, 6, 7, 8, 9, 10, 11].map((i) => monthName(i, 'short')); }
   readonly heroPayments = [
     { initials: 'JD', name: 'Jean Dupont',    unit: 'Studio A2', amount: '85 000 FCFA', paid: true,  color: 'gold'  },
     { initials: 'MT', name: 'Mbamba Junior', unit: 'Appt B1',   amount: '120 000 FCFA', paid: true,  color: 'green' },

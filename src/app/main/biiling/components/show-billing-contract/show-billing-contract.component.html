@@ -4,7 +4,7 @@
 <div fxFill fxLayout="column" class="app-bg-container">
     <div class="px-4 py-4 flex">
         <!-- <div class="app-productive-heading-03 font-bold">Ajouter un bien</div> -->
-        <h1 class="text-2xl font-bold ">Conditions d’abonnement « Loyers sous contrôle »</h1>
+        <h1 class="text-2xl font-bold ">{{ 'BILLING_TERMS.SUBSCRIPTION_TERMS_RENTS_UNDER_CONTROL' | translate }}</h1>
 
         <div class="flex-1 flex justify-end">
             <button (click)="onClose()" ibmButton="ghost" size="sm" class="cds--btn--icon-only custom-ghost-close">
@@ -16,82 +16,63 @@
         <div class="inset-0 bg-opacity-75 flex justify-center items-center z-50">
             <div class=" shadow-lg p-6 ">
                 <p class="text-gray-600 mb-6">
-                    Bienvenue sur Ndewa360. Notre offre « Loyers sous contrôle » vous permet de savoir exactement ce que votre
-                    gardien, votre agent ou votre proche encaisse pour vous, mois par mois. Le prix est fixe, connu à l’avance,
-                    et ne dépend que des loyers des logements réellement occupés.
+                    {{ 'BILLING_TERMS.WELCOME_TO_NDEWA360_OUR_RENTS_UNDER' | translate }}
                 </p>
 
-                <h2 class="text-xl font-semibold mb-3">1. Forfaits</h2>
+                <h2 class="text-xl font-semibold mb-3">{{ 'BILLING_TERMS.1_PLANS' | translate }}</h2>
                 <p class="text-gray-600 mb-4">
-                    <span class="font-semibold">Gratuit :</span> un seul bien et jusqu’à 4 logements occupés, quel que soit le
-                    montant des loyers. Toutes les fonctionnalités de suivi sont incluses.
+                    <span class="font-semibold">{{ 'BILLING_TERMS.FREE' | translate }}</span> {{ 'BILLING_TERMS.A_SINGLE_PROPERTY_AND_UP_TO' | translate }}
                 </p>
                 <p class="text-gray-600 mb-4">
-                    <span class="font-semibold">Pro :</span> le compte passe automatiquement au forfait Pro dès le 2e bien
-                    (quel que soit le nombre de logements) ou dès le 5e logement occupé. Le prix mensuel est fixe et dépend
-                    du total des loyers des logements occupés :
+                    <span class="font-semibold">{{ 'BILLING_TERMS.PRO' | translate }}</span> {{ 'BILLING_TERMS.YOUR_ACCOUNT_AUTOMATICALLY_MOVES_TO_THE' | translate }}
                 </p>
                 <ul class="text-gray-600 mb-4 list-disc pl-6">
-                    <li>jusqu’à 250 000 FCFA de loyers : <span class="font-bold">3 000 FCFA / mois</span></li>
-                    <li>de 250 001 à 500 000 FCFA : <span class="font-bold">6 000 FCFA / mois</span></li>
-                    <li>de 500 001 à 1 000 000 FCFA : <span class="font-bold">10 000 FCFA / mois</span></li>
-                    <li>de 1 000 001 à 2 500 000 FCFA : <span class="font-bold">20 000 FCFA / mois</span></li>
+                    <li>{{ 'BILLING_TERMS.UP_TO_250_000_FCFA_IN' | translate }} <span class="font-bold">{{ 'BILLING_TERMS.3_000_FCFA_MONTH' | translate }}</span></li>
+                    <li>{{ 'BILLING_TERMS.FROM_250_001_TO_500_000' | translate }} <span class="font-bold">{{ 'BILLING_TERMS.6_000_FCFA_MONTH' | translate }}</span></li>
+                    <li>{{ 'BILLING_TERMS.FROM_500_001_TO_1_000' | translate }} <span class="font-bold">{{ 'BILLING_TERMS.10_000_FCFA_MONTH' | translate }}</span></li>
+                    <li>{{ 'BILLING_TERMS.FROM_1_000_001_TO_2' | translate }} <span class="font-bold">{{ 'BILLING_TERMS.20_000_FCFA_MONTH' | translate }}</span></li>
                 </ul>
                 <p class="text-gray-600 mb-4">
-                    <span class="font-semibold">Gold :</span> au-delà de 2 500 000 FCFA de loyers par mois, un tarif adapté est
-                    convenu avec vous. Contactez-nous à <a class="underline" [href]="'mailto:' + siteContact.email">{{ siteContact.email }}</a>
-                    ou sur WhatsApp au <a class="underline" [href]="siteContact.whatsappLink" target="_blank" rel="noopener">{{ siteContact.whatsapp }}</a>.
-                    En attendant, le tarif de 20 000 FCFA / mois s’applique.
+                    <span class="font-semibold">{{ 'BILLING_TERMS.GOLD' | translate }}</span> {{ 'BILLING_TERMS.ABOVE_2_500_000_FCFA_IN' | translate }} <a class="underline" [href]="'mailto:' + siteContact.email">{{ siteContact.email }}</a>
+                    {{ 'BILLING_TERMS.OR_ON_WHATSAPP_AT' | translate }} <a class="underline" [href]="siteContact.whatsappLink" target="_blank" rel="noopener">{{ siteContact.whatsapp }}</a>{{ 'BILLING_TERMS.UNTIL_THEN_THE_PRICE_OF_20' | translate }}
                 </p>
 
-                <h2 class="text-xl font-semibold mb-3">2. Logements pris en compte</h2>
+                <h2 class="text-xl font-semibold mb-3">{{ 'BILLING_TERMS.2_UNITS_TAKEN_INTO_ACCOUNT' | translate }}</h2>
                 <p class="text-gray-600 mb-4">
-                    Seuls les logements réellement occupés comptent. Un logement occupé au moins 15 jours dans le mois est
-                    considéré comme occupé pour tout le mois. Un bien vide ou un logement libre ne vous coûte rien.
+                    {{ 'BILLING_TERMS.ONLY_UNITS_ACTUALLY_OCCUPIED_COUNT_A' | translate }}
                 </p>
 
-                <h2 class="text-xl font-semibold mb-3">3. Vérification chaque mois</h2>
+                <h2 class="text-xl font-semibold mb-3">{{ 'BILLING_TERMS.3_MONTHLY_CHECK' | translate }}</h2>
                 <p class="text-gray-600 mb-4">
-                    Votre palier est vérifié chaque mois et à chaque changement (nouveau bien, nouvelle occupation, départ d’un
-                    locataire). Lorsque vous changez de palier, vous êtes prévenu par email et par notification. Une facture déjà
-                    payée n’est jamais modifiée : le nouveau palier s’applique au mois suivant.
+                    {{ 'BILLING_TERMS.YOUR_TIER_IS_CHECKED_EVERY_MONTH' | translate }}
                 </p>
 
-                <h2 class="text-xl font-semibold mb-3">4. Essai gratuit</h2>
+                <h2 class="text-xl font-semibold mb-3">{{ 'BILLING_TERMS.4_FREE_TRIAL' | translate }}</h2>
                 <p class="text-gray-600 mb-4">
-                    Les nouveaux comptes bénéficient de 30 jours d’essai : toutes les fonctionnalités sont disponibles et rien
-                    n’est facturé. À la fin de l’essai, le forfait correspondant à votre situation s’applique automatiquement.
+                    {{ 'BILLING_TERMS.NEW_ACCOUNTS_GET_A_30_DAY' | translate }}
                 </p>
 
-                <h2 class="text-xl font-semibold mb-3">5. Paiement et retraits</h2>
+                <h2 class="text-xl font-semibold mb-3">{{ 'BILLING_TERMS.5_PAYMENT_AND_WITHDRAWALS' | translate }}</h2>
                 <p class="text-gray-600 mb-4">
-                    La facture du mois est payable depuis votre espace (Mobile Money ou portefeuille Ndewa360). En cas de
-                    non-paiement dans les 15 jours, certaines fonctionnalités peuvent être suspendues jusqu’au règlement.
-                    Les frais Mobile Money des retraits sont refacturés au coût, sans marge, et affichés avant chaque retrait.
+                    {{ 'BILLING_TERMS.THE_MONTHLY_INVOICE_CAN_BE_PAID' | translate }}
                 </p>
 
-                <h2 class="text-xl font-semibold mb-3">6. Confidentialité</h2>
+                <h2 class="text-xl font-semibold mb-3">{{ 'BILLING_TERMS.6_PRIVACY' | translate }}</h2>
                 <p class="text-gray-600 mb-4">
-                    Vos données restent les vôtres : elles ne sont ni vendues ni partagées. Vous pouvez les exporter à tout moment.
+                    {{ 'BILLING_TERMS.YOUR_DATA_REMAINS_YOURS_IT_IS' | translate }}
                 </p>
 
-                <h2 class="text-xl font-semibold mb-3">7. Mise à jour des conditions</h2>
+                <h2 class="text-xl font-semibold mb-3">{{ 'BILLING_TERMS.7_CHANGES_TO_THESE_TERMS' | translate }}</h2>
                 <p class="text-gray-600 mb-4">
-                    Toute évolution des tarifs est annoncée au moins un mois à l’avance par email et dans l’application.
+                    {{ 'BILLING_TERMS.ANY_PRICE_CHANGE_IS_ANNOUNCED_AT' | translate }}
                 </p>
 
-                <h2 class="text-xl font-semibold mb-3">Exemple</h2>
+                <h2 class="text-xl font-semibold mb-3">{{ 'BILLING_TERMS.EXAMPLE' | translate }}</h2>
                 <p class="text-gray-600 mb-6">
-                    - 2 biens, 6 logements occupés pour un total de 420 000 FCFA de loyers : <span class="font-bold">6 000 FCFA / mois</span><br/>
-                    - 1 bien, 3 logements occupés : <span class="font-bold">Gratuit</span>
+                    {{ 'BILLING_TERMS.2_PROPERTIES_6_OCCUPIED_UNITS_WITH' | translate }} <span class="font-bold">{{ 'BILLING_TERMS.6_000_FCFA_MONTH' | translate }}</span><br/>
+                    {{ 'BILLING_TERMS.1_PROPERTY_3_OCCUPIED_UNITS' | translate }} <span class="font-bold">{{ 'BILLING_TERMS.FREE_2' | translate }}</span>
                 </p>
 
-                <!-- <h2 class="text-xl font-semibold mb-3">Exemple de Calcul :</h2>
-                <p class="text-gray-600 mb-4">
-                    - Studio 1 : Loyer 45 000 FCFA, Tarif abonnement = 900 FCFA/mois <br/>
-                    - Studio 2 : Loyer 35 000 FCFA, Tarif abonnement = 700 FCFA/mois <br/>
-                    <span class="font-bold">Total mensuel d'abonnement pour les deux studios : 1600 FCFA</span>
-                </p> -->
 
         
             </div>
@@ -110,7 +91,7 @@
             [disabled]="waittingResponse || !isButtonEnabled" type="submit">
             <ibm-loading *ngIf="waittingResponse; else noWaitingResponse"></ibm-loading>
             <ng-template #noWaitingResponse>
-                <span>J'ai compris</span>
+                <span>{{ 'BILLING_TERMS.GOT_IT' | translate }}</span>
             </ng-template>
         </button>
     </div>

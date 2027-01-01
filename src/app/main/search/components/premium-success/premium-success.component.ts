@@ -1,6 +1,7 @@
-import { TranslateService } from '@ngx-translate/core';
+import { currentAppLanguage } from 'src/app/shared/services/localization/app-locale';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { Store } from '@ngxs/store';
@@ -14,12 +15,16 @@ import { NgIf, DatePipe } from '@angular/common';
   templateUrl: './premium-success.component.html',
   styleUrls: ['./premium-success.component.scss'],
   standalone: true,
-  imports: [NgIf, DatePipe]
+  imports: [NgIf, DatePipe, RouterLink, TranslatePipe]
 })
 export class PremiumSuccessComponent implements OnInit, OnDestroy {
   loading = true;
   error: string | null = null;
   accessConfirmed = false;
+  expiryDate: Date | null = null;
+  readonly year = new Date().getFullYear();
+  readonly lang = currentAppLanguage();
+  readonly price = this.premiumAccessService.getPremiumAccessPrice();
 
   private retryCount = 0;
   private readonly maxRetries = 5;
@@ -58,6 +63,9 @@ export class PremiumSuccessComponent implements OnInit, OnDestroy {
           this.loading = false;
           if (res.data.hasAccess) {
             this.accessConfirmed = true;
+            // Échéance réelle de l'accès, et non « maintenant + 1 jour »
+            const expiry = res.data.access?.expiryDate;
+            this.expiryDate = expiry ? new Date(expiry) : null;
             // NE PAS dispatcher Reset() ici — le store sera mis à jour
             // par handlePremiumReturn dans UnitDetailDialogComponent
           } else if (this.retryCount < this.maxRetries) {
@@ -97,12 +105,6 @@ export class PremiumSuccessComponent implements OnInit, OnDestroy {
   backToSearch(): void {
     const lang = window.location.pathname.split('/')[1] || 'fr';
     this.router.navigate([`/${lang}/search/index`]);
-  }
-
-  getExpiryDate(): Date {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d;
   }
 
   formatAmount(amount: number): string {

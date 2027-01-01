@@ -161,23 +161,23 @@ export class LayoutComponent implements OnInit, OnDestroy {
             url: `/${currentLang}/app/properties/home`
           },
           {
-            name: 'Liste des biens',
+            name: this.translate.instant('NAVIGATION.PROPERTY_LIST'),
             prefix: { type: 'ibm-icon', name: 'list' },
             url: `/${currentLang}/app/properties/list`
           }
         ]
       },
       {
-        groupName: 'Finances',
+        groupName: this.translate.instant('NAVIGATION.FINANCES'),
         opened: true,
         children: [
           {
-            name: 'Facturation',
+            name: this.translate.instant('NAVIGATION.BILLING'),
             prefix: { type: 'ibm-icon', name: 'receipt' },
             url: `/${currentLang}/app/facturation/plan/dashboard`
           },
           {
-            name: 'Mon Portefeuille',
+            name: this.translate.instant('NAVIGATION.WALLET'),
             prefix: { type: 'ibm-icon', name: 'money' },
             url: `/${currentLang}/app/portefeuille`
           }
@@ -188,7 +188,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
         opened: true,
         children: [
           {
-            name: 'Modèles de contrats',
+            name: this.translate.instant('NAVIGATION.CONTRACT_TEMPLATES'),
             prefix: { type: 'ibm-icon', name: 'document' },
             url: `/${currentLang}/app/contract-templates`
           },
@@ -211,7 +211,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
             opened: true,
             children: [
               {
-                name: 'Compléter mon profil',
+                name: this.translate.instant('NAVIGATION.COMPLETE_PROFILE'),
                 url: `/${currentLang}/app/agent/complete-profile`,
                 prefix: {
                   type: 'ibm-icon',
@@ -243,18 +243,18 @@ export class LayoutComponent implements OnInit, OnDestroy {
             opened: true,
             children: [
               {
-                name: 'Mes Biens Gérés',
+                name: this.translate.instant('NAVIGATION.MANAGED_PROPERTIES'),
                 prefix: { type: 'ibm-icon', name: 'home' },
                 url: `/${currentLang}/app/properties/home`
               }
             ]
           },
           {
-            groupName: 'Finances',
+            groupName: this.translate.instant('NAVIGATION.FINANCES'),
             opened: true,
             children: [
               {
-                name: 'Mon Portefeuille',
+                name: this.translate.instant('NAVIGATION.WALLET'),
                 prefix: { type: 'ibm-icon', name: 'money' },
                 url: `/${currentLang}/app/portefeuille`
               }

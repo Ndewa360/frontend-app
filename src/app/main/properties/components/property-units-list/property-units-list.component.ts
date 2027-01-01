@@ -1,3 +1,5 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
+import { formatDay } from 'src/app/shared/utils/local-date';
 import { currentRent, openLeaseOfRoom } from 'src/app/shared/utils/lease-rent';
 import { Component, Input, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
@@ -93,10 +95,10 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
 
   // Options de filtrage
   statusOptions = [
-    { value: 'all', label: 'Tous les statuts', count: 0 },
-    { value: 'available', label: 'Disponibles', count: 0 },
-    { value: 'occupied', label: 'Occupées', count: 0 },
-    { value: 'maintenance', label: 'En maintenance', count: 0 }
+    { value: 'all', label: this.translateService.instant('PROPERTY_PANELS.ALL_STATUSES'), count: 0 },
+    { value: 'available', label: this.translateService.instant('PROPERTY_PANELS.AVAILABLE'), count: 0 },
+    { value: 'occupied', label: this.translateService.instant('PROPERTY_PANELS.OCCUPIED'), count: 0 },
+    { value: 'maintenance', label: this.translateService.instant('PROPERTY_PANELS.UNDER_MAINTENANCE'), count: 0 }
   ];
 
   typeOptions: { value: string; label: string; count: number }[] = [];
@@ -195,7 +197,7 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
     // Mettre à jour les types disponibles
     const types = [...new Set(this.rooms.map(room => room.type))];
     this.typeOptions = [
-      { value: 'all', label: 'Tous les types', count: this.rooms.length },
+      { value: 'all', label: this.translateService.instant('PROPERTY_PANELS.ALL_TYPES'), count: this.rooms.length },
       ...types.map(type => ({
         value: type,
         label: this.getRoomTypeLabel(type),
@@ -254,6 +256,10 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
         aValue = a.type || '';
         bValue = b.type || '';
         break;
+      case 'status':
+        aValue = this.getRoomStatus(a);
+        bValue = this.getRoomStatus(b);
+        break;
       default:
         aValue = a.code || '';
         bValue = b.code || '';
@@ -299,7 +305,7 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
 
   // Méthodes utilitaires pour RoomModel
   getRoomName(room: RoomModel): string {
-    return room.code || `Unité ${room._id?.substring(0, 8)}`;
+    return room.code || this.translateService.instant('PROPERTY_PANELS.UNIT_2', { p0: room._id?.substring(0, 8) });
   }
 
   getRoomTypeLabel(type: RoomType): string {
@@ -317,13 +323,13 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
     // Utiliser des valeurs par défaut si les traductions ne sont pas encore chargées
     switch (status) {
     case 'occupied': 
-      return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.OCCUPIED') || 'Occupée';
+      return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.OCCUPIED');
     case 'available': 
-      return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.AVAILABLE') || 'Disponible';
+      return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.AVAILABLE');
     case 'maintenance': 
-      return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.MAINTENANCE') || 'En maintenance';
+      return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.MAINTENANCE');
     default: 
-      return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.AVAILABLE') || 'Disponible';
+      return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.AVAILABLE');
     }
   }
 
@@ -600,8 +606,14 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
     return null;
   }
 
+  /** Fin programmée du bail en cours, s'il y en a une. */
+  getScheduledEnd(room: RoomModel): string | null {
+    const end = room?.isFree ? null : openLeaseOfRoom(room?._id, this.locations)?.scheduledEndAt;
+    return end ? formatDay(end) : null;
+  }
+
   getVacantSince(room: RoomModel): string {
-    if (!room) return 'Date inconnue';
+    if (!room) return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.UNKNOWN_DATE');
 
     // Vérifier si l'unité est actuellement occupée
     if (!room.isFree) {
@@ -612,7 +624,7 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
 
       const location = roomLocations[0];
       if (location?.startedAt) {
-        return new Date(location.startedAt).toLocaleDateString('fr-FR');
+        return formatDay(location.startedAt);
       }
 
       return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.UNKNOWN_DATE');
@@ -624,7 +636,7 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
     if (roomLocations.length === 0) {
       // Jamais occupé - utiliser la date de création de l'unité
       if (room.createdAt) {
-        return new Date(room.createdAt).toLocaleDateString('fr-FR');
+        return formatDay(room.createdAt);
       }
       return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.UNKNOWN_DATE');
     }
@@ -638,14 +650,14 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
       // Utiliser la date de fin de la dernière location terminée
       const lastEndDate = terminatedLocations[0].endedAt;
       if (lastEndDate) {
-        return new Date(lastEndDate).toLocaleDateString('fr-FR');
+        return formatDay(lastEndDate);
       }
     }
 
     // Si pas de location terminée mais des locations existent,
     // utiliser la date de création de l'unité
     if (room.createdAt) {
-      return new Date(room.createdAt).toLocaleDateString('fr-FR');
+      return formatDay(room.createdAt);
     }
 
     return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.UNKNOWN_DATE');
@@ -666,7 +678,7 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
       .sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime())[0];
 
     if (location?.startedAt && new Date(location.startedAt) > new Date()) {
-      return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.ENTRY_PLANNED') || 'Entrée prévue le';
+      return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.ENTRY_PLANNED');
     }
     return this.translateService.instant('PROPERTY_DETAILS.UNIT_CARD.STATUS.OCCUPIED_SINCE');
   }
@@ -792,7 +804,6 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
       dialogRef.afterClosed().subscribe(result => {
         if (result) {
           this.reloadData();
-          this.toastr.success(this.translateService.instant('NOTIFICATIONS.CONTRACT_TERMINATED_SUCCESS'), this.translateService.instant('COMMON.SUCCESS'));
         }
       });
     } catch (error) {
@@ -907,7 +918,7 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
   private deleteUnitMedia(room: RoomModel, mediaUrl?: string): void {
     if (!mediaUrl) return;
     const message = this.translateService.instant('PROPERTY_DETAILS.UNIT_DETAILS.CONFIRM_DELETE_MEDIA')
-      || 'Supprimer définitivement ce média ?';
+      || this.translateService.instant('PROPERTY_PANELS.PERMANENTLY_DELETE_THIS_MEDIA_FILE');
     if (!window.confirm(message)) return;
     this.store.dispatch(new UploadFilesAction.RemoveUploadedFile({
       contentType: FileUploadContentType.FOR_ROOM_FILE,
@@ -927,7 +938,7 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
 
   // Méthodes utilitaires
   formatPrice(price: number): string {
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0
@@ -1020,7 +1031,8 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
       return {
         ...room,
         statusLabel: this.getRoomStatusLabel(room),
-        tenantName: this.getTenantName(room) || 'Libre',
+        occupied: this.getRoomStatus(room) === 'occupied',
+        tenantName: this.getTenantName(room) || this.translateService.instant('PROPERTY_PANELS.VACANT'),
         entryDate: currentLocation?.startedAt || null,
         leaseRent: currentRent(currentLocation as LocationModel, room)
       };
@@ -1030,20 +1042,20 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
   private getUnitsExportColumns(): ExportColumn[] {
     return [
       { key: 'code', label: 'Code', width: 12 },
-      { key: 'type', label: 'Type', formatter: (value) => this.getRoomTypeLabel(value), width: 18 },
-      { key: 'price', label: 'Loyer unité', formatter: ExportService.formatters.currency, total: true, width: 16 },
-      { key: 'leaseRent', label: 'Loyer du bail', formatter: ExportService.formatters.currency, width: 16 },
-      { key: 'statusLabel', label: 'Statut', width: 14 },
-      { key: 'tenantName', label: 'Locataire actuel', width: 24 },
-      { key: 'entryDate', label: 'Date d\'entrée', formatter: ExportService.formatters.date, width: 14 },
+      { key: 'type', label: this.translateService.instant('PROPERTY_PANELS.TYPE'), formatter: (value) => this.getRoomTypeLabel(value), width: 18 },
+      { key: 'price', label: this.translateService.instant('PROPERTY_PANELS.UNIT_RENT'), formatter: ExportService.formatters.currency, total: true, width: 16 },
+      { key: 'leaseRent', label: this.translateService.instant('PROPERTY_PANELS.LEASE_RENT'), formatter: ExportService.formatters.currency, width: 16 },
+      { key: 'statusLabel', label: this.translateService.instant('PROPERTY_PANELS.STATUS'), width: 14 },
+      { key: 'tenantName', label: this.translateService.instant('PROPERTY_PANELS.CURRENT_TENANT'), width: 24 },
+      { key: 'entryDate', label: this.translateService.instant('PROPERTY_PANELS.MOVE_IN_DATE'), formatter: ExportService.formatters.date, width: 14 },
       { key: 'description', label: 'Description', width: 28 },
-      { key: 'cautionPrice', label: 'Caution', formatter: ExportService.formatters.currency, width: 14 },
-      { key: 'specifity.numberOfBathroom', label: 'Salles de bain', width: 14 },
-      { key: 'specifity.numberOfShower', label: 'Douches', width: 12 },
-      { key: 'specifity.hasKitchen', label: 'Cuisine', formatter: ExportService.formatters.boolean, width: 10 },
-      { key: 'isActiveForSouscription', label: 'Actif pour location', formatter: ExportService.formatters.boolean, width: 16 },
-      { key: 'isShowToPublic', label: 'Visible au public', formatter: ExportService.formatters.boolean, width: 14 },
-      { key: 'createdAt', label: 'Date de création', formatter: ExportService.formatters.date, width: 14 }
+      { key: 'cautionPrice', label: this.translateService.instant('PROPERTY_PANELS.DEPOSIT'), formatter: ExportService.formatters.currency, width: 14 },
+      { key: 'specifity.numberOfBathroom', label: this.translateService.instant('PROPERTY_PANELS.BATHROOMS'), width: 14 },
+      { key: 'specifity.numberOfShower', label: this.translateService.instant('PROPERTY_PANELS.SHOWERS'), width: 12 },
+      { key: 'specifity.hasKitchen', label: this.translateService.instant('PROPERTY_PANELS.KITCHEN'), formatter: ExportService.formatters.boolean, width: 10 },
+      { key: 'isActiveForSouscription', label: this.translateService.instant('PROPERTY_PANELS.ACTIVE_FOR_RENTAL'), formatter: ExportService.formatters.boolean, width: 16 },
+      { key: 'isShowToPublic', label: this.translateService.instant('PROPERTY_PANELS.VISIBLE_TO_THE_PUBLIC'), formatter: ExportService.formatters.boolean, width: 14 },
+      { key: 'createdAt', label: this.translateService.instant('PROPERTY_PANELS.CREATED_ON'), formatter: ExportService.formatters.date, width: 14 }
     ];
   }
 
@@ -1056,12 +1068,12 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
     this.exportService.exportToCSV({
       filename: 'Unites',
       propertyName,
-      title: 'Liste des unités',
-      subtitle: `Bien : ${propertyName}`,
+      title: this.translateService.instant('PROPERTY_PANELS.UNIT_LIST'),
+      subtitle: this.translateService.instant('PROPERTY_PANELS.PROPERTY', { p0: propertyName }),
       metadata: [
-        { label: 'Unités exportées', value: data.length },
-        { label: 'Unités occupées', value: data.filter(row => row.statusLabel === 'Occupée').length },
-        { label: 'Loyer mensuel total', value: ExportService.formatters.currency(data.reduce((sum, row) => sum + (Number(row.price) || 0), 0)) }
+        { label: this.translateService.instant('PROPERTY_PANELS.EXPORTED_UNITS'), value: data.length },
+        { label: this.translateService.instant('PROPERTY_PANELS.OCCUPIED_UNITS'), value: data.filter(row => row.occupied).length },
+        { label: this.translateService.instant('PROPERTY_PANELS.TOTAL_MONTHLY_RENT'), value: ExportService.formatters.currency(data.reduce((sum, row) => sum + (Number(row.price) || 0), 0)) }
       ],
       columns: this.getUnitsExportColumns(),
       data
@@ -1076,14 +1088,14 @@ export class PropertyUnitsListComponent implements OnInit, OnDestroy {
     const propertyName = this.property?.name || `Propriete_${this.propertyId}`;
     this.exportService.exportToExcel({
       filename: 'Unites',
-      sheetName: 'Unités',
+      sheetName: this.translateService.instant('PROPERTY_PANELS.UNITS'),
       propertyName,
-      title: 'Liste des unités',
-      subtitle: `Bien : ${propertyName}`,
+      title: this.translateService.instant('PROPERTY_PANELS.UNIT_LIST'),
+      subtitle: this.translateService.instant('PROPERTY_PANELS.PROPERTY', { p0: propertyName }),
       metadata: [
-        { label: 'Unités exportées', value: data.length },
-        { label: 'Unités occupées', value: data.filter(row => row.statusLabel === 'Occupée').length },
-        { label: 'Loyer mensuel total', value: ExportService.formatters.currency(data.reduce((sum, row) => sum + (Number(row.price) || 0), 0)) }
+        { label: this.translateService.instant('PROPERTY_PANELS.EXPORTED_UNITS'), value: data.length },
+        { label: this.translateService.instant('PROPERTY_PANELS.OCCUPIED_UNITS'), value: data.filter(row => row.occupied).length },
+        { label: this.translateService.instant('PROPERTY_PANELS.TOTAL_MONTHLY_RENT'), value: ExportService.formatters.currency(data.reduce((sum, row) => sum + (Number(row.price) || 0), 0)) }
       ],
       columns: this.getUnitsExportColumns(),
       data

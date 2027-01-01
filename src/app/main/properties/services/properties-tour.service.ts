@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
 
 interface TourStep {
   id: string;
@@ -19,167 +20,22 @@ export class PropertiesTourService {
   private currentTour: any = null;
   private tourSteps: TourStep[] = [];
 
-  constructor() {}
+  constructor(private translate: TranslateService) {}
 
   // Tour principal du module propriétés
   startPropertiesMainTour(): void {
     if (this.hasTourBeenSeen('properties_main')) {
       return;
     }
+    const text = (key: string) => this.translate.instant(`PROPERTIES_TOUR.${key}`);
     this.tourSteps = [
-      {
-        id: 'welcome',
-        title: '✨ Bienvenue dans votre Tableau de Bord',
-        text: 'Découvrez une gestion immobilière simplifiée et puissante. Ce guide vous accompagnera dans la découverte des fonctionnalités essentielles de Ndewa360.',
-        element: 'body',
-        position: 'center',
-        showSkip: true,
-        showNext: true
-      },
-      {
-        id: 'metrics',
-        title: '📈 Tableau de Bord Analytique',
-        text: 'Visualisez instantanément vos performances : portfolio immobilier, taux d\'occupation, revenus mensuels et tendances. Ces métriques vous donnent une vue d\'ensemble de votre activité.',
-        element: '.grid.grid-cols-2.md\\:grid-cols-4',
-        position: 'bottom',
-        showSkip: true,
-        showPrevious: true,
-        showNext: true
-      },
-      {
-        id: 'properties-grid',
-        title: '🏢 Portfolio de Propriétés',
-        text: 'Chaque propriété est présentée avec ses indicateurs clés : statut d\'occupation, revenus générés, alertes importantes et actions rapides. Une vue synthétique pour une gestion optimale.',
-        element: '.grid.grid-cols-1.md\\:grid-cols-2',
-        position: 'top',
-        showSkip: true,
-        showPrevious: true,
-        showNext: true
-      },
-      {
-        id: 'property-card',
-        title: '🎯 Gestion Détaillée',
-        text: 'Cliquez sur n\'importe quelle propriété pour accéder à sa gestion complète : locataires, paiements, maintenance, historique. Tout est centralisé pour votre efficacité.',
-        element: 'app-property-overview-card:first-child',
-        position: 'right',
-        showSkip: true,
-        showPrevious: true,
-        showNext: true
-      },
-      {
-        id: 'completion',
-        title: '🚀 Prêt à Démarrer !',
-        text: 'Félicitations ! Vous maîtrisez maintenant les bases de votre tableau de bord. Explorez, expérimentez et optimisez votre gestion immobilière avec confiance.',
-        element: 'body',
-        position: 'center',
-        showPrevious: true,
-        isLast: true
-      }
+      { id: 'welcome', title: text('WELCOME_TITLE'), text: text('WELCOME_TEXT'), element: 'body', position: 'center', showSkip: true, showNext: true },
+      { id: 'metrics', title: text('METRICS_TITLE'), text: text('METRICS_TEXT'), element: '.lp-stats-bar', position: 'bottom', showSkip: true, showPrevious: true, showNext: true },
+      { id: 'property-card', title: text('CARD_TITLE'), text: text('CARD_TEXT'), element: '.lp-grid > *', position: 'right', showSkip: true, showPrevious: true, showNext: true },
+      { id: 'completion', title: text('DONE_TITLE'), text: text('DONE_TEXT'), element: 'body', position: 'center', showPrevious: true, isLast: true }
     ];
 
     this.startTour('properties_main');
-  }
-
-  // Tour pour les détails d'une propriété
-  startPropertyDetailsTour(): void {
-    if (this.hasTourBeenSeen('property_details')) {
-      return;
-    }
-
-    this.tourSteps = [
-      {
-        id: 'property-header',
-        title: '🏛️ Centre de Contrôle',
-        text: 'Voici le centre de contrôle de votre propriété. Accédez rapidement aux informations essentielles : identité, localisation, statut global et actions prioritaires.',
-        element: '.property-header',
-        position: 'bottom',
-        showSkip: true,
-        showNext: true
-      },
-      {
-        id: 'tabs-navigation',
-        title: '🗂️ Navigation Intelligente',
-        text: 'Organisez votre gestion avec ces onglets spécialisés : Vue d\'ensemble pour la synthèse, Unités pour la gestion locative, Locataires pour les relations, Finances pour la rentabilité.',
-        element: '.tabs-container',
-        position: 'bottom',
-        showSkip: true,
-        showPrevious: true,
-        showNext: true
-      },
-      {
-        id: 'units-list',
-        title: '🏘️ Gestion Locative Avancée',
-        text: 'Maîtrisez chaque unité de votre propriété : création, modification, attribution aux locataires, suivi des loyers et gestion des incidents. Tout est centralisé ici.',
-        element: '.units-grid',
-        position: 'top',
-        showSkip: true,
-        showPrevious: true,
-        showNext: true
-      },
-      {
-        id: 'financial-dashboard',
-        title: '💎 Intelligence Financière',
-        text: 'Transformez vos données en insights : analyse des revenus, suivi des dépenses, calcul de rentabilité, prévisions et rapports détaillés. Votre cockpit financier personnel.',
-        element: '.financial-dashboard',
-        position: 'top',
-        showSkip: true,
-        showPrevious: true,
-        isLast: true
-      }
-    ];
-
-    this.startTour('property_details');
-  }
-
-  // Tour pour l'ajout d'une propriété
-  startAddPropertyTour(): void {
-    if (this.hasTourBeenSeen('add_property')) {
-      return;
-    }
-
-    this.tourSteps = [
-      {
-        id: 'form-intro',
-        title: '🎯 Création de Propriété',
-        text: 'Bienvenue dans l\'assistant de création ! En quelques étapes simples, vous allez enrichir votre portfolio immobilier. Chaque information compte pour optimiser votre gestion.',
-        element: '.add-property-form',
-        position: 'top',
-        showSkip: true,
-        showNext: true
-      },
-      {
-        id: 'basic-info',
-        title: '🏗️ Fondations de la Propriété',
-        text: 'Établissez l\'identité de votre bien : nom distinctif, adresse précise, type de propriété. Ces informations formeront la base de toute votre gestion future.',
-        element: '.basic-info-section',
-        position: 'right',
-        showSkip: true,
-        showPrevious: true,
-        showNext: true
-      },
-      {
-        id: 'units-config',
-        title: '🏠 Architecture Locative',
-        text: 'Structurez votre propriété en unités locatives : nombre de logements, caractéristiques (chambres, superficie), tarification. Cette configuration déterminera votre potentiel de revenus.',
-        element: '.units-config-section',
-        position: 'left',
-        showSkip: true,
-        showPrevious: true,
-        showNext: true
-      },
-      {
-        id: 'save-property',
-        title: '✅ Finalisation & Activation',
-        text: 'Dernière étape ! Vérifiez soigneusement toutes vos informations puis activez votre propriété. Elle rejoindra immédiatement votre portfolio et sera prête pour la gestion locative.',
-        element: '.save-button',
-        position: 'top',
-        showSkip: true,
-        showPrevious: true,
-        isLast: true
-      }
-    ];
-
-    this.startTour('add_property');
   }
 
   private startTour(tourId: string): void {
@@ -204,10 +60,19 @@ export class PropertiesTourService {
     this.createTourOverlay(step, stepIndex, tourId);
   }
 
+  /** Étape précédente dont l'élément est affiché (liste de biens vide : on la saute). */
+  private previousVisibleStep(currentIndex: number): number {
+    for (let i = currentIndex - 1; i > 0; i--) {
+      if (this.tourSteps[i].element === 'body' || document.querySelector(this.tourSteps[i].element)) return i;
+    }
+    return 0;
+  }
+
   private createTourOverlay(step: TourStep, stepIndex: number, tourId: string): void {
     // Supprimer l'overlay existant
     this.removeTourOverlay();
 
+    const label = (key: string) => this.translate.instant(`PROPERTIES_TOUR.${key}`);
     // Créer l'overlay
     const overlay = document.createElement('div');
     overlay.className = 'tour-overlay';
@@ -216,7 +81,7 @@ export class PropertiesTourService {
       <div class="tour-popup" id="tour-popup">
         <div class="tour-header">
           <h3 class="tour-title">${step.title}</h3>
-          <button class="tour-close" onclick="window.tourService.skipTour('${tourId}')" title="Fermer le guide">
+          <button class="tour-close" onclick="window.tourService.skipTour('${tourId}')" title="${label('CLOSE')}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -231,10 +96,10 @@ export class PropertiesTourService {
             <span class="tour-step-counter">${stepIndex + 1} / ${this.tourSteps.length}</span>
           </div>
           <div class="tour-buttons">
-            ${step.showSkip ? `<button class="tour-btn tour-btn-skip" onclick="window.tourService.skipTour('${tourId}')">Ignorer</button>` : ''}
-            ${step.showPrevious ? `<button class="tour-btn tour-btn-prev" onclick="window.tourService.previousStep(${stepIndex}, '${tourId}')">Précédent</button>` : ''}
-            ${step.showNext ? `<button class="tour-btn tour-btn-next" onclick="window.tourService.nextStep(${stepIndex}, '${tourId}')">${step.isLast ? 'Terminer' : 'Suivant'}</button>` : ''}
-            ${step.isLast ? `<button class="tour-btn tour-btn-finish" onclick="window.tourService.completeTour('${tourId}')">Terminer</button>` : ''}
+            ${step.showSkip ? `<button class="tour-btn tour-btn-skip" onclick="window.tourService.skipTour('${tourId}')">${label('SKIP')}</button>` : ''}
+            ${step.showPrevious ? `<button class="tour-btn tour-btn-prev" onclick="window.tourService.previousStep(${stepIndex}, '${tourId}')">${label('PREVIOUS')}</button>` : ''}
+            ${step.showNext ? `<button class="tour-btn tour-btn-next" onclick="window.tourService.nextStep(${stepIndex}, '${tourId}')">${label('NEXT')}</button>` : ''}
+            ${step.isLast ? `<button class="tour-btn tour-btn-finish" onclick="window.tourService.completeTour('${tourId}')">${label('FINISH')}</button>` : ''}
           </div>
         </div>
       </div>
@@ -252,7 +117,7 @@ export class PropertiesTourService {
     // Exposer les méthodes globalement pour les boutons
     (window as any).tourService = {
       nextStep: (currentIndex: number, tourId: string) => this.showTourStep(currentIndex + 1, tourId),
-      previousStep: (currentIndex: number, tourId: string) => this.showTourStep(currentIndex - 1, tourId),
+      previousStep: (currentIndex: number, tourId: string) => this.showTourStep(this.previousVisibleStep(currentIndex), tourId),
       skipTour: (tourId: string) => this.skipTour(tourId),
       completeTour: (tourId: string) => this.completeTour(tourId)
     };
@@ -297,6 +162,13 @@ export class PropertiesTourService {
         popup.style.top = '50%';
         popup.style.left = '50%';
         popup.style.transform = 'translate(-50%, -50%)';
+    }
+
+    // Le cadre reste entièrement visible, y compris sur téléphone
+    if (popup.style.transform !== 'translate(-50%, -50%)') {
+      const clamp = (value: number, size: number, max: number) => Math.max(10, Math.min(value, max - size - 10));
+      popup.style.top = `${clamp(parseFloat(popup.style.top), popup.offsetHeight, window.innerHeight)}px`;
+      popup.style.left = `${clamp(parseFloat(popup.style.left), popup.offsetWidth, window.innerWidth)}px`;
     }
 
     // Highlight de l'élément

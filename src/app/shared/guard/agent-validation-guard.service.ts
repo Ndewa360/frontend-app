@@ -1,6 +1,6 @@
 import { lastValueFrom } from 'rxjs';
 import { Injectable } from '@angular/core';
-import { CanActivate, Router, ActivatedRouteSnapshot } from '@angular/router';
+import { CanActivate, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { Store } from '@ngxs/store';
 import { filter, take, timeout } from 'rxjs/operators';
@@ -20,22 +20,17 @@ export class AgentValidationGuard implements CanActivate {
     private store: Store
   ) {}
 
-  async canActivate(route: ActivatedRouteSnapshot): Promise<boolean> {
+  async canActivate(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot): Promise<boolean> {
     const user = await this.resolveUser();
     
     if (!user || user.userType !== 'AGENT') {
       return true; // Not an agent, allow access
     }
 
-    // Allow access to agent-specific pages
-    const currentUrl = this.router.url;
-    const allowedPaths = [
-      '/app/agent/complete-profile',
-      '/app/agent/pending-approval',
-      '/app/auth/logout'
-    ];
-
-    if (allowedPaths.some(path => currentUrl.startsWith(path))) {
+    // Pages ouvertes à un agent non validé (adresse demandée, avec ou sans la
+    // langue). L'adresse courante était comparée, sans la langue : la
+    // redirection se répétait.
+    if (/^(\/(fr|en))?\/app\/(agent\/(complete-profile|pending-approval)|auth\/logout)/.test(state.url)) {
       return true;
     }
     try {

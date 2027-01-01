@@ -1,217 +1,182 @@
-import { lastValueFrom } from 'rxjs';
+import { NgClass, NgFor, NgIf } from '@angular/common';
+import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { HttpClient, HttpEventType } from '@angular/common/http';
-import { environment } from 'src/environments/environment';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Store } from '@ngxs/store';
-import { UserProfileState } from 'src/app/shared/store/user-profile/user-profile.state';
-import { UserProfileModel } from 'src/app/shared/store/user-profile/user-profile.model';
-import { UserProfileAction } from 'src/app/shared/store/user-profile/user-profile.actions';
-import { SelectModule } from 'carbon-components-angular';
-import { NgIf } from '@angular/common';
+import { lastValueFrom, tap } from 'rxjs';
+import { silentHttp } from 'src/app/shared/http/http-error-context';
+import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
+import { UserProfileAction, UserProfileModel, UserProfileState } from 'src/app/shared/store';
+import { environment } from 'src/environments/environment';
 
+interface AgentDocument {
+  key: 'identity' | 'card' | 'license' | 'logo';
+  /** Champ du profil agent et dossier de rangement sur le serveur. */
+  field: string;
+  storage: string;
+  accept: string;
+  maxMb: number;
+  required?: boolean;
+  file?: File;
+  /** Document déjà envoyé (profil complété une première fois). */
+  url?: string;
+  progress?: number;
+  error?: string;
+}
+
+/** Profil d'agence et pièces justificatives, soumis à la validation de l'administration. */
 @Component({
   selector: 'app-agent-profile-completion',
   templateUrl: './agent-profile-completion.component.html',
-  styleUrls: ['./agent-profile-completion.component.scss'],
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, NgIf, SelectModule]
+  imports: [NgClass, NgFor, NgIf, ReactiveFormsModule, TranslatePipe],
 })
 export class AgentProfileCompletionComponent implements OnInit {
-  profileForm: FormGroup;
-  isSubmitting = false;
-  selectedFiles: { [key: string]: File } = {};
-  uploadProgress: { [key: string]: number } = {};
-  uploadedFiles: { [key: string]: string } = {};
-  logoPreview: string | null = null;
-  currentUser: UserProfileModel | null = null;
+  readonly form = this.fb.nonNullable.group({
+    businessName: ['', [Validators.required, Validators.minLength(2)]],
+    businessAddress: ['', [Validators.required, Validators.minLength(10)]],
+    businessDescription: [''],
+    verificationType: ['NATIONAL_ID', Validators.required],
+    verificationNumber: ['', Validators.required],
+  });
+
+  readonly documents: AgentDocument[] = [
+    { key: 'identity', field: 'verificationDocumentUrl', storage: 'verification_document', accept: '.pdf,.jpg,.jpeg,.png', maxMb: 5, required: true },
+    { key: 'card', field: 'professionalCardUrl', storage: 'professional_card', accept: '.pdf,.jpg,.jpeg,.png', maxMb: 5 },
+    { key: 'license', field: 'businessLicenseUrl', storage: 'business_license', accept: '.pdf,.jpg,.jpeg,.png', maxMb: 5 },
+    { key: 'logo', field: 'businessLogoUrl', storage: 'business_logo', accept: '.jpg,.jpeg,.png', maxMb: 2 },
+  ];
+
+  submitting = false;
+  /** Agent déjà validé : seule la présentation de l'agence est modifiable. */
+  approved = false;
+  error = '';
 
   constructor(
     private fb: FormBuilder,
     private router: Router,
     private http: HttpClient,
-    private store: Store
-  ) {
-    // Charger le profil utilisateur si pas encore chargé
-    const userProfile = this.store.selectSnapshot(UserProfileState.selectStateUserProfile);
-    if (!userProfile) {
-      this.store.dispatch(new UserProfileAction.FetchUserProfile());
-    }
+    private store: Store,
+    private translate: TranslateService,
+    private languageUrl: LanguageUrlService,
+  ) {}
+
+  async ngOnInit(): Promise<void> {
+    // Adresse et description saisies à l'inscription (onboarding agent).
+    const signup = (typeof history !== 'undefined' ? history.state : null) || {};
+    this.form.patchValue({ businessAddress: signup.businessAddress || '', businessDescription: signup.businessDescription || '' });
+    const user = await this.user().catch(() => null);
+    if (!user) return;
+    if (!this.form.value.businessName) this.form.patchValue({ businessName: user.businessName || '' });
+    await this.prefill(user._id);
   }
 
-  ngOnInit(): void {
-    // Initialiser le formulaire d'abord
-    this.profileForm = this.fb.group({
-      businessName: ['', [Validators.required, Validators.minLength(2)]],
-      businessAddress: ['', [Validators.required, Validators.minLength(10)]],
-      businessDescription: [''],
-      verificationType: ['NATIONAL_ID', Validators.required],
-      verificationNumber: ['', Validators.required],
-      verificationDocument: [null],
-      professionalCard: [null],
-      businessLicense: [null],
-      businessLogo: [null]
+  private async user(): Promise<UserProfileModel | null> {
+    const read = () => this.store.selectSnapshot(UserProfileState.selectStateUserProfile);
+    if (!read()) await lastValueFrom(this.store.dispatch(new UserProfileAction.FetchUserProfile()));
+    return read();
+  }
+
+  /** Demande refusée ou profil à modifier : reprendre ce qui a déjà été envoyé. */
+  private async prefill(userId: string): Promise<void> {
+    const response: any = await lastValueFrom(
+      this.http.get(`${environment.apiUrl}/agents/${userId}`, { context: silentHttp() }), { defaultValue: null },
+    ).catch(() => null);
+    const profile = response?.data || response;
+    if (!profile?.isProfileCompleted) return;
+    this.approved = profile.status === 'APPROVED';
+    this.form.patchValue({
+      businessName: profile.businessName || this.form.value.businessName,
+      businessAddress: profile.businessAddress || '',
+      businessDescription: profile.businessDescription || '',
+      verificationType: profile.verificationType || 'NATIONAL_ID',
+      verificationNumber: profile.verificationNumber || '',
     });
-    
-    // Charger les données utilisateur
-    this.loadUserData();
-  }
-  
-  private loadUserData(): void {
-    // Récupérer les données utilisateur depuis le store
-    this.currentUser = this.store.selectSnapshot(UserProfileState.selectStateUserProfile);
-    
-    // Adresse et description saisies à l'inscription (onboarding agent)
-    const fromOnboarding = (typeof history !== 'undefined' ? history.state : null) || {};
-    if (fromOnboarding.businessAddress || fromOnboarding.businessDescription) {
-      this.profileForm.patchValue({
-        businessAddress: fromOnboarding.businessAddress || '',
-        businessDescription: fromOnboarding.businessDescription || '',
-      });
-    }
-
-    if (this.currentUser?.businessName) {
-      this.profileForm.patchValue({
-        businessName: this.currentUser.businessName
-      });
-    } else {
-      // Si pas de données, essayer de les charger et réessayer
-      this.store.dispatch(new UserProfileAction.FetchUserProfile());
-      
-      // S'abonner aux changements du profil utilisateur
-      this.store.select(UserProfileState.selectStateUserProfile).subscribe(user => {
-        if (user?.businessName && !this.profileForm.get('businessName')?.value) {
-          this.profileForm.patchValue({
-            businessName: user.businessName
-          });
-        }
-      });
-    }
+    for (const document of this.documents) document.url = profile[document.field] || undefined;
   }
 
-  onFileSelect(event: any, documentType: string): void {
-    const file = event.target.files[0];
-    if (file) {
-      this.selectedFiles[documentType] = file;
-      // Reset upload progress and uploaded file for this type
-      this.uploadProgress[documentType] = 0;
-      delete this.uploadedFiles[documentType];
-      
-      // Prévisualisation pour le logo
-      if (documentType === 'business-logo' && file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          this.logoPreview = e.target?.result as string;
-        };
-        reader.readAsDataURL(file);
-      }
-    }
+  get visibleDocuments(): AgentDocument[] {
+    return this.approved ? this.documents.filter((d) => d.key === 'logo') : this.documents;
   }
 
-  async uploadFile(file: File, documentType: string): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const userId = this.currentUser?._id;
-      if (!userId) {
-        reject(new Error('Utilisateur non identifié'));
-        return;
-      }
-
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('contentType', 'for_agent_document');
-      formData.append('contentID', userId);
-      
-      const documentTypeMap = {
-        'verification': 'verification_document',
-        'professional-card': 'professional_card',
-        'business-license': 'business_license',
-        'business-logo': 'verification_document' // Utiliser un type valide pour le logo
-      };
-      
-      formData.append('agentDocumentType', documentTypeMap[documentType]);
-
-      // HttpClient (et non XMLHttpRequest) pour passer par l'intercepteur qui
-      // ajoute le jeton : l'upload exige désormais une authentification.
-      this.http.post<any>(`${environment.apiUrl}/upload/post`, formData, {
-        reportProgress: true,
-        observe: 'events',
-      }).subscribe({
-        next: (event) => {
-          if (event.type === HttpEventType.UploadProgress && event.total) {
-            this.uploadProgress[documentType] = Math.round((event.loaded / event.total) * 100);
-          } else if (event.type === HttpEventType.Response) {
-            const response = event.body;
-            const fileUrl = response?.data?.fileUrl || response?.data?.generatedUrl || response?.data;
-            this.uploadedFiles[documentType] = fileUrl;
-            resolve(fileUrl);
-          }
-        },
-        error: () => reject(new Error('Upload failed')),
-      });
-    });
+  invalid(field: string): boolean {
+    const control = this.form.get(field);
+    return !!control && control.invalid && control.touched;
   }
 
-  testClick(): void {
-    this.onSubmit();
-  }
-
-  async onSubmit(): Promise<void> {
-    // Vérifier les champs obligatoires manuellement
-    const requiredFields = ['businessName', 'businessAddress', 'verificationNumber'];
-    const missingFields = requiredFields.filter(field => !this.profileForm.get(field)?.value);
-    
-    if (missingFields.length > 0) {
-      this.profileForm.markAllAsTouched();
+  choose(event: Event, document: AgentDocument): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > document.maxMb * 1024 * 1024) {
+      document.error = this.translate.instant('AGENT_PROFILE.FILE_TOO_BIG', { max: document.maxMb });
       return;
     }
-    
-    // Vérifier qu'au moins le document de vérification est sélectionné
-    if (!this.selectedFiles['verification']) {
-      alert('Veuillez sélectionner un document d\'identité');
+    document.error = undefined;
+    document.progress = undefined;
+    document.file = file;
+  }
+
+  async submit(): Promise<void> {
+    if (this.submitting) return;
+    this.error = '';
+    this.form.markAllAsTouched();
+    for (const document of this.visibleDocuments) {
+      if (document.required && !document.file && !document.url) document.error = this.translate.instant('AGENT_PROFILE.FILE_REQUIRED');
+    }
+    if (this.form.invalid || this.visibleDocuments.some((d) => d.required && !d.file && !d.url)) {
+      this.error = this.translate.instant('AGENT_PROFILE.INCOMPLETE');
       return;
     }
 
-    this.isSubmitting = true;
-
+    this.submitting = true;
     try {
-      // Upload all selected files
-      const uploadPromises = [];
-      for (const [documentType, file] of Object.entries(this.selectedFiles)) {
-        uploadPromises.push(this.uploadFile(file, documentType));
-      }
-      
-      if (uploadPromises.length > 0) {
-        const uploadResults = await Promise.all(uploadPromises);
-      }
-
-      const userId = this.currentUser?._id;
-      if (!userId) {
-        throw new Error('Utilisateur non identifié');
-      }
-
-      // Forcer l'appel API même sans fichiers pour tester
-      const formData = {
-        businessName: this.profileForm.value.businessName,
-        businessAddress: this.profileForm.value.businessAddress,
-        businessDescription: this.profileForm.value.businessDescription || '',
-        verificationType: this.profileForm.value.verificationType,
-        verificationNumber: this.profileForm.value.verificationNumber,
-        verificationDocumentUrl: this.uploadedFiles['verification'] || '',
-        professionalCardUrl: this.uploadedFiles['professional-card'] || '',
-        businessLicenseUrl: this.uploadedFiles['business-license'] || '',
-        businessLogoUrl: this.uploadedFiles['business-logo'] || ''
-      };
-
-      const response = await lastValueFrom(this.http.post(
-        `${environment.apiUrl}/agents/${userId}/complete-profile`,
-        formData
-      ), { defaultValue: undefined });
-
-      this.router.navigate(['/app/agent/pending-approval']);
+      const user = await this.user();
+      if (!user) throw new Error();
+      // Un document déjà envoyé n'est pas renvoyé quand on réessaie.
+      await Promise.all(this.visibleDocuments.filter((d) => d.file).map((d) => this.upload(d, user._id)));
+      const urls = Object.fromEntries(this.documents.map((d) => [d.field, d.url || '']));
+      await lastValueFrom(this.http.post(`${environment.apiUrl}/agents/${user._id}/complete-profile`, { ...this.form.getRawValue(), ...urls }, { context: silentHttp() }));
+      const target = this.approved ? 'dashboard' : 'pending-approval';
+      await this.router.navigateByUrl(`/${this.languageUrl.getCurrentLanguage()}/app/agent/${target}`);
     } catch (error) {
+      this.error = this.messageOf(error);
     } finally {
-      this.isSubmitting = false;
+      this.submitting = false;
     }
+  }
+
+  private async upload(document: AgentDocument, userId: string): Promise<void> {
+    const body = new FormData();
+    body.append('file', document.file!);
+    body.append('contentType', 'for_agent_document');
+    body.append('contentID', userId);
+    body.append('agentDocumentType', document.storage);
+    try {
+      const done: any = await lastValueFrom(
+        this.http.post<any>(`${environment.apiUrl}/upload/post`, body, { reportProgress: true, observe: 'events', context: silentHttp() }).pipe(
+          tap((event) => {
+            if (event.type === HttpEventType.UploadProgress && event.total) document.progress = Math.round((event.loaded / event.total) * 100);
+          }),
+        ),
+      );
+      const url = done?.body?.data?.fileUrl || done?.body?.data?.generatedUrl;
+      if (!url) throw new Error();
+      document.url = url;
+      document.file = undefined;
+    } catch (error) {
+      document.error = this.translate.instant('AGENT_PROFILE.UPLOAD_FAILED');
+      throw error;
+    } finally {
+      document.progress = undefined;
+    }
+  }
+
+  private messageOf(error: unknown): string {
+    const message = error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500 ? error.error?.message : null;
+    return (Array.isArray(message) ? message[0] : message) || this.translate.instant('AGENT_PROFILE.SEND_FAILED');
   }
 }

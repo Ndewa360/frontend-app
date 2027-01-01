@@ -2,10 +2,11 @@ import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
 import { Title, Meta } from '@angular/platform-browser';
 import { DOCUMENT } from '@angular/common';
 import { Observable, of } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { catchError, map } from 'rxjs/operators';
 import { PublicConfigService } from '../public-config/public-config.service';
 import { RoomModel, RoomType } from '../../store/rooms/room.model';
-import { PropertyModel, PropertyService, RoomService } from '../../store';
+import { PropertyModel, PropertyService } from '../../store';
+import { SearchService } from '../../store/search/search.service';
 
 export interface PageMetaData {
   title: string;
@@ -40,7 +41,7 @@ export class SeoService {
   constructor(
     private titleService: Title,
     private meta: Meta,
-    private roomService: RoomService,
+    private searchService: SearchService,
     private propertyService: PropertyService,
     @Inject(PLATFORM_ID) private platformId: Object,
     @Inject(DOCUMENT) private document: Document,
@@ -452,14 +453,10 @@ export class SeoService {
   }
 
   getRoomWithPropertyDetails(roomId: string): Observable<RoomWithProperty | null> {
-    return this.roomService.getRoom(roomId).pipe(
-      switchMap(r => {
-        if (!r?.data) return of(null);
-        return this.propertyService.getProperty(r.data.property).pipe(
-          map(p => ({ room: r.data, property: p?.data || null })),
-          catchError(() => of({ room: r.data, property: null }))
-        );
-      }),
+    // Annonce publique : la fiche privée de l'unité répondait 401 aux visiteurs
+    // et aux moteurs, l'aperçu d'un lien partagé restait donc générique.
+    return this.searchService.getSearchByIdRoom(roomId).pipe(
+      map(r => r?.data ? { room: r.data, property: r.data.property as unknown as PropertyModel } : null),
       catchError(() => of(null))
     );
   }

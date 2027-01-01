@@ -107,7 +107,6 @@
             "styles": [
               "node_modules/@fortawesome/fontawesome-free/css/all.min.css",
               "src/@youpez/styles/scss/theme/app-custom-theme.scss",
-              "driver.js/dist/driver.css",
               "src/styles.scss",
               {
                 "input": "src/@youpez/styles/scss/theme/app.carbon.light.scss",

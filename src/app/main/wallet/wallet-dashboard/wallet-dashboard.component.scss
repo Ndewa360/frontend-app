@@ -752,7 +752,7 @@ $font:          'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   .wallet-container { height: 100vh; overflow: hidden; }
   .wallet-content { padding: 1rem; }
   .wallet-header__top { flex-direction: column; align-items: flex-start; }
-  .wallet-header__actions { width: 100%; }
+  .wallet-header__actions { width: 100%; flex-wrap: wrap; }
   .wallet-btn--primary { width: 100%; justify-content: center; }
   .wallet-kpi-grid { grid-template-columns: 1fr 1fr; }
   .wallet-withdrawal-grid { grid-template-columns: 1fr; }

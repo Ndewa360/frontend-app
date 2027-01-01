@@ -14,12 +14,13 @@ import {
   SouscriptionPlan,
   SouscriptionPayementState
 } from 'src/app/shared/store';
-import { SubscriptionPaymentState, SubscriptionPaymentAction } from 'src/app/shared/store/subscription-payment';
+import { SubscriptionPaymentState, SubscriptionPaymentAction, PaymentHistory, PaymentHistoryItem } from 'src/app/shared/store/subscription-payment';
 import { SubscriptionLimitAction } from 'src/app/shared/store/subscription-limit';
 import { PaymentSessionService } from 'src/app/shared/services/payment-session.service';
 import { UserProfileState } from 'src/app/shared/store/user-profile';
 import { InvoiceDownloadService } from 'src/app/shared/services/invoice-download.service';
-import { TranslatePipe } from '@ngx-translate/core';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ExtendedModule } from '@angular/flex-layout/extended';
 import { AppLoaderComponent } from '../../../../../@youpez/components/app-loader/app-loader.component';
 import { NgIf, NgClass, NgFor, AsyncPipe } from '@angular/common';
@@ -49,7 +50,7 @@ export class SubscriptionDashboardComponent implements OnInit, OnDestroy {
   @Select(SubscriptionPaymentState.selectStripeLoading) stripeLoading$: Observable<boolean>;
   @Select(SubscriptionPaymentState.selectStripeError) stripeError$: Observable<string | null>;
   @Select(SubscriptionPaymentState.selectStripeSession) stripeSession$: Observable<any>;
-  @Select(SubscriptionPaymentState.selectPaymentHistory) paymentHistory$: Observable<any>;
+  @Select(SubscriptionPaymentState.selectPaymentHistory) paymentHistory$: Observable<PaymentHistory | null>;
   @Select(SubscriptionPaymentState.selectUnpaidInvoices) unpaidInvoices$: Observable<any[]>;
 
   currentSubscription: SouscriptionModel | null = null;
@@ -58,8 +59,10 @@ export class SubscriptionDashboardComponent implements OnInit, OnDestroy {
   stripeLoading = false;
   stripeError: string | null = null;
   stripeSession: any = null;
-  subscriptionHistory: SouscriptionModel[] = [];
-  loadingHistory = false;
+  /** Dernières périodes facturées ; la liste complète est sur l'écran des abonnements. */
+  history: PaymentHistoryItem[] = [];
+  historyTotal = 0;
+  historyLoaded = false;
   progressPercentage = 0;
   pricing: PricingSummary | null = null;
 
@@ -70,7 +73,8 @@ export class SubscriptionDashboardComponent implements OnInit, OnDestroy {
     private paymentSessionService: PaymentSessionService,
     private invoiceDownloadService: InvoiceDownloadService,
     private subscriptionLimitService: SubscriptionLimitService,
-    private realtime: RealtimeService
+    private realtime: RealtimeService,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
@@ -94,7 +98,7 @@ export class SubscriptionDashboardComponent implements OnInit, OnDestroy {
 
     // Groupe 2 : paiements — GetUnpaidInvoices inclut déjà totalAmount,
     // GetPaymentStatus est redondant et supprimé
-    this.store.dispatch(new SubscriptionPaymentAction.GetPaymentHistory());
+    this.store.dispatch(new SubscriptionPaymentAction.GetPaymentHistory(1, 5));
     this.store.dispatch(new SubscriptionPaymentAction.GetUnpaidInvoices());
 
     // Groupe 3 : statut limites (compteurs biens, plan, suspension)
@@ -134,7 +138,9 @@ export class SubscriptionDashboardComponent implements OnInit, OnDestroy {
     this.loading$.pipe(takeUntil(this.destroy$)).subscribe(l => this.loading = l);
 
     this.paymentHistory$.pipe(takeUntil(this.destroy$)).subscribe(history => {
-      this.subscriptionHistory = history || [];
+      this.history = (history?.periods || []).slice(0, 5);
+      this.historyTotal = history?.total || 0;
+      this.historyLoaded = !!history;
     });
     this.stripeLoading$.pipe(takeUntil(this.destroy$)).subscribe(l => this.stripeLoading = l);
     this.stripeError$.pipe(takeUntil(this.destroy$)).subscribe(e => this.stripeError = e);
@@ -150,7 +156,7 @@ export class SubscriptionDashboardComponent implements OnInit, OnDestroy {
       if (isAllowedRedirect(redirectUrl)) {
         window.location.href = redirectUrl;
       } else {
-        this.stripeError = 'Adresse de paiement non reconnue. Veuillez réessayer ou contacter le support.';
+        this.stripeError = this.translate.instant('SUBSCRIPTION_DASHBOARD.UNKNOWN_PAYMENT_URL');
       }
     });
   }
@@ -163,7 +169,7 @@ export class SubscriptionDashboardComponent implements OnInit, OnDestroy {
         this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
         this.loadData();
       } else if (params['payment'] === 'cancelled') {
-        this.stripeError = 'Paiement annulé.';
+        this.stripeError = this.translate.instant('SUBSCRIPTION_DASHBOARD.PAYMENT_CANCELLED');
         this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
       }
     });
@@ -196,31 +202,11 @@ export class SubscriptionDashboardComponent implements OnInit, OnDestroy {
       amount: this.currentPeriod.calculatedAmount || 0,
       amountEditable: false,
       currency: 'XAF',
-      description: `Abonnement Ndewa360° — ${this.currentPeriod.billingRef}`,
+      description: this.translate.instant('SUBSCRIPTION_DASHBOARD.PAYMENT_DESCRIPTION', { ref: this.currentPeriod.billingRef }),
       reference: this.currentPeriod._id,
       userId: profile?._id,
       userEmail: profile?.email,
       metadata: { periodId: this.currentPeriod._id, subscriptionId: this.currentSubscription?._id, lang: this.lang },
-      successRedirectPath: `${currentPath}?payment=success`,
-      cancelRedirectPath: currentPath
-    });
-  }
-
-  payPeriod(period: SouscriptionPeriodModel): void {
-    if (!period || period.state === SouscriptionPayementState.PAYED) return;
-    if (!period.calculatedAmount) return;
-    const profile = this.store.selectSnapshot(UserProfileState.selectStateUserProfile);
-    const currentPath = window.location.pathname;
-    this.paymentSessionService.createAndRedirect(this.lang, {
-      context: 'SUBSCRIPTION',
-      amount: period.calculatedAmount,
-      amountEditable: false,
-      currency: 'XAF',
-      description: `Abonnement Ndewa360° — ${period.billingRef || period._id}`,
-      reference: period._id,
-      userId: profile?._id,
-      userEmail: profile?.email,
-      metadata: { periodId: period._id, lang: this.lang },
       successRedirectPath: `${currentPath}?payment=success`,
       cancelRedirectPath: currentPath
     });
@@ -247,13 +233,12 @@ export class SubscriptionDashboardComponent implements OnInit, OnDestroy {
   getPlanLabel(plan: SouscriptionPlan): string {
     const p = plan?.toLowerCase();
     if (p === 'premium') return this.pricing?.tier === 'GOLD' ? 'Gold' : 'Pro';
-    if (p === 'trial') return 'Essai gratuit';
-    return 'Gratuit';
+    return this.translate.instant(p === 'trial' ? 'SUBSCRIPTION_DASHBOARD.PLAN_TRIAL' : 'SUBSCRIPTION_DASHBOARD.FREE_PLAN');
   }
 
   getAccountStatusLabel(status: string): string {
-    const labels: Record<string, string> = { active: 'Actif', suspended: 'Suspendu', disabled: 'Désactivé' };
-    return labels[status?.toLowerCase()] || status;
+    const key = status?.toUpperCase();
+    return ['ACTIVE', 'SUSPENDED', 'DISABLED'].includes(key) ? this.translate.instant(`SUBSCRIPTION_DASHBOARD.ACCOUNT_STATUS.${key}`) : status;
   }
 
   getAccountStatusColor(status: string): string {
@@ -261,40 +246,38 @@ export class SubscriptionDashboardComponent implements OnInit, OnDestroy {
     return colors[status?.toLowerCase()] || 'secondary';
   }
 
-  getPeriodStatusLabel(period: SouscriptionPeriodModel): string {
-    if (!period) return 'N/A';
-    const labels: Record<string, string> = {
-      [SouscriptionPayementState.PAYED]:           'Payé',
-      [SouscriptionPayementState.UNPAYED]:          'En retard',
-      [SouscriptionPayementState.WAITING]:          'En attente',
-      [SouscriptionPayementState.SHOULD_NOT_PAYED]: 'Gratuit'
+  getPeriodStatusLabel(state: string | undefined): string {
+    const keys: Record<string, string> = {
+      [SouscriptionPayementState.PAYED]: 'PAID',
+      [SouscriptionPayementState.UNPAYED]: 'UNPAID',
+      [SouscriptionPayementState.WAITING]: 'WAITING',
+      [SouscriptionPayementState.SHOULD_NOT_PAYED]: 'FREE'
     };
-    return labels[period.state] || 'N/A';
+    return this.translate.instant(`BILLING.INVOICE.PERIOD_STATUS.${keys[state] || 'UNKNOWN'}`);
   }
 
-  getPeriodStatusColor(period: SouscriptionPeriodModel): string {
-    if (!period) return 'secondary';
+  getPeriodStatusColor(state: string | undefined): string {
     const colors: Record<string, string> = {
-      [SouscriptionPayementState.PAYED]:           'success',
-      [SouscriptionPayementState.UNPAYED]:          'danger',
-      [SouscriptionPayementState.WAITING]:          'warning',
+      [SouscriptionPayementState.PAYED]: 'success',
+      [SouscriptionPayementState.UNPAYED]: 'danger',
+      [SouscriptionPayementState.WAITING]: 'warning',
       [SouscriptionPayementState.SHOULD_NOT_PAYED]: 'info'
     };
-    return colors[period.state] || 'secondary';
+    return colors[state] || 'secondary';
   }
 
   formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XAF', minimumFractionDigits: 0 }).format(amount || 0);
+    return new Intl.NumberFormat(appLocale(), { style: 'currency', currency: 'XAF', minimumFractionDigits: 0 }).format(amount || 0);
   }
 
   formatDate(date: any): string {
     if (!date) return 'N/A';
-    return new Date(date).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' });
+    return new Date(date).toLocaleDateString(appLocale(), { year: 'numeric', month: 'long', day: 'numeric' });
   }
 
   formatDateShort(date: any): string {
     if (!date) return 'N/A';
-    return new Date(date).toLocaleDateString('fr-FR');
+    return new Date(date).toLocaleDateString(appLocale());
   }
 
   getDaysUntilDue(): number {

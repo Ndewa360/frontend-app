@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges, forwardRef } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormControl, Validator, NG_VALIDATORS, AbstractControl, ValidationErrors, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Observable, Subject, BehaviorSubject, combineLatest } from 'rxjs';
@@ -36,7 +37,7 @@ import { NgIf, NgFor, AsyncPipe } from '@angular/common';
     }
   ],
   standalone: true,
-  imports: [NgIf, FormsModule, ReactiveFormsModule, NgFor, AsyncPipe]
+  imports: [NgIf, FormsModule, ReactiveFormsModule, NgFor, AsyncPipe, TranslatePipe]
 })
 export class CitySelectorComponent implements OnInit, OnDestroy, OnChanges, ControlValueAccessor, Validator {
   private destroy$ = new Subject<void>();
@@ -44,7 +45,7 @@ export class CitySelectorComponent implements OnInit, OnDestroy, OnChanges, Cont
   private onTouched = () => {};
 
   // Inputs
-  @Input() placeholder: string = 'Sélectionner une ville';
+  @Input() placeholder: string = this.translate.instant('SELECTORS.SELECT_A_CITY');
   @Input() disabled: boolean = false;
   @Input() required: boolean = false;
   @Input() countryFilter: CountryModel | null = null; // Filtrer par pays
@@ -69,7 +70,7 @@ export class CitySelectorComponent implements OnInit, OnDestroy, OnChanges, Cont
   isOpen = false;
   isInitialized = false;
 
-  constructor(private store: Store) {}
+  constructor(private translate: TranslateService, private store: Store) {}
 
   ngOnInit(): void {
     this.initializeComponent();
@@ -375,7 +376,7 @@ export class CitySelectorComponent implements OnInit, OnDestroy, OnChanges, Cont
   // Validator implementation
   validate(control: AbstractControl): ValidationErrors | null {
     if (this.required && !control.value) {
-      return { 'cityRequired': { message: 'La ville est obligatoire' } };
+      return { 'cityRequired': { message: this.translate.instant('SELECTORS.CITY_IS_REQUIRED') } };
     }
     return null;
   }

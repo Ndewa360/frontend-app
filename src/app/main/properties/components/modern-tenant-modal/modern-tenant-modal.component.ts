@@ -147,9 +147,9 @@ export class ModernTenantModalComponent implements OnInit, OnDestroy {
 
       // Récupérer l'ID du locataire créé depuis le state
       const locataires = this.store.selectSnapshot(LocataireState.selectStateLocataires) as LocataireModel[];
-      const createdTenant = locataires?.find(l =>
-        l.email === this.formGroup.value.email &&
-        l.phoneNumber === this.formGroup.value.phoneNumber
+      const typed = this.formGroup.value;
+      const createdTenant = [...(locataires || [])].reverse().find(l =>
+        l.fullName === typed.fullName && l.phoneNumber === typed.phoneNumber
       );
 
       // Si une photo est sélectionnée, essayer de l'uploader avec l'ID réel
@@ -208,11 +208,8 @@ export class ModernTenantModalComponent implements OnInit, OnDestroy {
       ofActionErrored(LocataireAction.CreateLocataire),
       takeUntil(this.destroy$)
     ).subscribe(() => {
+      // Message du serveur déjà affiché ; la saisie reste en place.
       this.isLoading = false;
-      this.toastr.error(
-        this.translate.instant('NOTIFICATIONS_ADDITIONAL.TENANT_CREATE_ERROR'),
-        this.translate.instant('NOTIFICATIONS.ERROR')
-      );
     });
 
     // Erreurs de modification
@@ -220,11 +217,8 @@ export class ModernTenantModalComponent implements OnInit, OnDestroy {
       ofActionErrored(LocataireAction.UpdateLocataire),
       takeUntil(this.destroy$)
     ).subscribe(() => {
+      // Message du serveur déjà affiché ; la saisie reste en place.
       this.isLoading = false;
-      this.toastr.error(
-        this.translate.instant('NOTIFICATIONS_ADDITIONAL.TENANT_UPDATE_ERROR'),
-        this.translate.instant('NOTIFICATIONS.ERROR')
-      );
     });
   }
 
@@ -387,7 +381,7 @@ export class ModernTenantModalComponent implements OnInit, OnDestroy {
           photoUrl = await this.uploadPhoto();
         }
 
-        const tenantData = FormUtils.removeNullAttribut({
+        const tenantData = FormUtils.emptyToNull({
           ...formData,
           profilePicture: photoUrl,
           propertyId: this.data.property._id

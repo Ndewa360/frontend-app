@@ -46,15 +46,11 @@ export class AuthSignupComponent implements OnInit, OnDestroy {
   profileTypes = [
     {
       value: 'PROPERTY_OWNER',
-      label: 'Propriétaire de biens',
-      description: 'Gérez vos propriétés, trouvez des locataires qualifiés et suivez vos revenus locatifs en toute simplicité.',
       iconClass: 'text-blue-600',
       iconPath: 'M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z'
     },
     {
       value: 'AGENT',
-      label: 'Agent immobilier',
-      description: 'Développez votre activité avec nos outils professionnels, profil vérifié et réseau de clients qualifiés.',
       iconClass: 'text-green-600',
       iconPath: 'M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z'
     }

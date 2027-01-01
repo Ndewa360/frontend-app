@@ -5,7 +5,7 @@ import { Store } from '@ngxs/store';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/operators';
 import { Subject, of } from 'rxjs';
-import { PropertyManagerAction, ManagerPermission, PERMISSION_LABELS } from 'src/app/shared/store/property-manager';
+import { PropertyManagerAction, ManagerPermission, MANAGER_PERMISSIONS } from 'src/app/shared/store/property-manager';
 import { PropertyManagerApiService } from 'src/app/shared/store/property-manager/property-manager.service';
 import { emailOrPhone, isPhone } from 'src/app/shared/services/phone-auth/phone-auth.service';
 import { NgIf, NgFor, AsyncPipe } from '@angular/common';
@@ -35,9 +35,7 @@ export class AssignManagerModalComponent implements OnInit {
   newManagerForm: FormGroup;
   existingManagerForm: FormGroup;
 
-  allPermissions: { key: ManagerPermission; label: string }[] = Object.entries(PERMISSION_LABELS).map(
-    ([key, label]) => ({ key: key as ManagerPermission, label })
-  );
+  readonly allPermissions = MANAGER_PERMISSIONS;
 
   selectedPermissions: ManagerPermission[] = ['VIEW_PROPERTY'];
 

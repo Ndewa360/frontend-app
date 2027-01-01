@@ -337,7 +337,7 @@
   </ng-container>
 
   <ng-container *ngSwitchCase="'star'">
-    <svg [class]="iconClass" cdsIcon="home" [size]="iconSize"></svg>
+    <i [class]="iconClass + ' fas fa-star'" [style.font-size.px]="iconSize"></i>
   </ng-container>
 
   <ng-container *ngSwitchCase="'download'">
@@ -472,9 +472,6 @@
     <svg [class]="iconClass" cdsIcon="home" [size]="iconSize"></svg>
   </ng-container>
 
-  <ng-container *ngSwitchCase="'favorite'">
-    <svg [class]="iconClass" cdsIcon="home" [size]="iconSize"></svg>
-  </ng-container>
 
   <ng-container *ngSwitchCase="'pin'">
     <svg [class]="iconClass" cdsIcon="home" [size]="iconSize"></svg>
@@ -861,9 +858,63 @@
     <i [class]="iconClass + ' fas fa-home'" [style.font-size.px]="iconSize"></i>
   </ng-container>
 
+  <ng-container *ngSwitchCase="'user-multiple'">
+    <i [class]="iconClass + ' fas fa-users'" [style.font-size.px]="iconSize"></i>
+  </ng-container>
+
   <ng-container *ngSwitchCase="'apartment'">
     <i [class]="iconClass + ' fas fa-building'" [style.font-size.px]="iconSize"></i>
   </ng-container>
 
-  <ng-container *ngSwitchDefault>!!!</ng-container>
+  <ng-container *ngSwitchCase="'play'">
+    <svg [class]="iconClass" cdsIcon="play" [size]="iconSize"></svg>
+  </ng-container>
+
+  <ng-container *ngSwitchCase="'loading'">
+    <svg [class]="iconClass" cdsIcon="renew" [size]="iconSize"></svg>
+  </ng-container>
+
+  <ng-container *ngSwitchCase="'gift'">
+    <svg [class]="iconClass" cdsIcon="gift" [size]="iconSize"></svg>
+  </ng-container>
+
+  <ng-container *ngSwitchCase="'chevron_left'">
+    <svg [class]="iconClass" cdsIcon="chevron--left" [size]="iconSize"></svg>
+  </ng-container>
+
+  <ng-container *ngSwitchCase="'chevron_right'">
+    <svg [class]="iconClass" cdsIcon="chevron--right" [size]="iconSize"></svg>
+  </ng-container>
+
+  <ng-container *ngSwitchCase="'send-alt'">
+    <svg [class]="iconClass" cdsIcon="send--alt" [size]="iconSize"></svg>
+  </ng-container>
+
+  <ng-container *ngSwitchCase="'checkmark--outline'">
+    <svg [class]="iconClass" cdsIcon="checkmark--outline" [size]="iconSize"></svg>
+  </ng-container>
+
+  <ng-container *ngSwitchCase="'notification--off'">
+    <svg [class]="iconClass" cdsIcon="notification--off" [size]="iconSize"></svg>
+  </ng-container>
+
+  <ng-container *ngSwitchCase="'account_suspended'">
+    <svg [class]="iconClass" cdsIcon="error--filled" [size]="iconSize"></svg>
+  </ng-container>
+
+  <ng-container *ngSwitchCase="'calculator'">
+    <svg [class]="iconClass" cdsIcon="calculator" [size]="iconSize"></svg>
+  </ng-container>
+
+  <ng-container *ngSwitchCase="'premium'">
+    <i [class]="iconClass + ' fas fa-star'" [style.font-size.px]="iconSize"></i>
+  </ng-container>
+
+  <ng-container *ngSwitchCase="'trial'">
+    <svg [class]="iconClass" cdsIcon="time" [size]="iconSize"></svg>
+  </ng-container>
+
+  <ng-container *ngSwitchCase="'arrow-up'">
+    <svg [class]="iconClass" cdsIcon="arrow--up" [size]="iconSize"></svg>
+  </ng-container>
 </ng-container>

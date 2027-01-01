@@ -5,10 +5,9 @@
   <div class="header-section">
     <div class="header-content">
       <div class="header-text">
-        <h3 class="header-title">Revenus encaissés — {{ selectedYear }}</h3>
+        <h3 class="header-title">{{ 'PROPERTY_FINANCES.INCOME_COLLECTED' | translate : { p0: selectedYear } }}</h3>
         <p class="header-subtitle">
-          Montants physiquement reçus par mois — un versement de 150 000 FCFA en janvier
-          apparaît intégralement en janvier, quelle que soit la période couverte
+          {{ 'PROPERTY_FINANCES.AMOUNTS_PHYSICALLY_RECEIVED_EACH_MONTH_A' | translate }}
         </p>
       </div>
 
@@ -159,8 +158,8 @@
           <thead>
             <tr>
               <th>{{ 'MONTHLY_REVENUE_ANALYSIS.TABLE.HEADERS.MONTH' | translate }}</th>
-              <th>Encaissé</th>
-              <th>Attendu</th>
+              <th>{{ 'PROPERTY_FINANCES.COLLECTED' | translate }}</th>
+              <th>{{ 'PROPERTY_FINANCES.EXPECTED' | translate }}</th>
               <th>{{ 'MONTHLY_REVENUE_ANALYSIS.TABLE.HEADERS.ACTIVE_UNITS' | translate }}</th>
               <th>{{ 'MONTHLY_REVENUE_ANALYSIS.TABLE.HEADERS.EVOLUTION' | translate }}</th>
               <th>{{ 'MONTHLY_REVENUE_ANALYSIS.TABLE.HEADERS.PERFORMANCE' | translate }}</th>
@@ -186,7 +185,7 @@
                 <div class="revenue-info">
                   <div class="revenue-amount">{{ month.received | currency:'XAF':'symbol':'1.0-0' }}</div>
                   <div class="revenue-details">
-                    <span class="payments-count">{{ month.paymentsCount }} paiement(s)</span>
+                    <span class="payments-count">{{ 'PROPERTY_FINANCES.PAYMENT_S' | translate : { p0: month.paymentsCount } }}</span>
                   </div>
                 </div>
               </td>
@@ -224,7 +223,7 @@
                     </svg>
                     <span *ngIf="month.growth > 0.01">+{{ month.growth | number:'1.1-1' }}%</span>
                     <span *ngIf="month.growth < -0.01">{{ month.growth | number:'1.1-1' }}%</span>
-                    <span *ngIf="month.growth >= -0.01 && month.growth <= 0.01">Stable</span>
+                    <span *ngIf="month.growth >= -0.01 && month.growth <= 0.01">{{ 'PROPERTY_FINANCES.STABLE' | translate }}</span>
                   </span>
                 </div>
               </td>

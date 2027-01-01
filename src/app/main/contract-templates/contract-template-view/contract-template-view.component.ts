@@ -109,8 +109,8 @@ export class ContractTemplateViewComponent implements OnInit, OnDestroy {
       },
       error: (error) => {
         this.loadingError = this.translate.instant('APP_ERRORS.TEMPLATE_CONTENT_LOAD');
-        this.content = '<p>Erreur lors du chargement du contenu</p>';
-        this.iframeContent = this.sanitizer.bypassSecurityTrustHtml('<p>Erreur lors du chargement du contenu</p>');
+        this.content = `<p>${this.translate.instant('CONTRACT_EDITOR.CONTENT_ERROR')}</p>`;
+        this.iframeContent = this.sanitizer.bypassSecurityTrustHtml(`<p>${this.translate.instant('CONTRACT_EDITOR.CONTENT_ERROR')}</p>`);
         this.isLoadingContent = false;
       }
     });
@@ -134,8 +134,8 @@ export class ContractTemplateViewComponent implements OnInit, OnDestroy {
         },
         error: (error) => {
           this.loadingError = this.translate.instant('APP_ERRORS.TEMPLATE_CONTENT_LOAD');
-          this.content = '<p>Erreur lors du chargement du contenu</p>';
-          this.iframeContent = this.sanitizer.bypassSecurityTrustHtml('<p>Erreur lors du chargement du contenu</p>');
+          this.content = `<p>${this.translate.instant('CONTRACT_EDITOR.CONTENT_ERROR')}</p>`;
+          this.iframeContent = this.sanitizer.bypassSecurityTrustHtml(`<p>${this.translate.instant('CONTRACT_EDITOR.CONTENT_ERROR')}</p>`);
           this.isLoadingContent = false;
         }
       });
@@ -237,13 +237,13 @@ export class ContractTemplateViewComponent implements OnInit, OnDestroy {
   getTypeLabel(type: ContractTemplateType): string {
     switch (type) {
     case ContractTemplateType.DEFAULT:
-      return 'Par défaut';
+      return this.translate.instant('CONTRACT_EDITOR.DEFAULT');
     case ContractTemplateType.CUSTOM:
-      return 'Personnalisé';
+      return this.translate.instant('CONTRACT_EDITOR.CUSTOM');
     case ContractTemplateType.DUPLICATED:
-      return 'Dupliqué';
+      return this.translate.instant('CONTRACT_EDITOR.DUPLICATED');
     default:
-      return 'Inconnu';
+      return this.translate.instant('CONTRACT_EDITOR.UNKNOWN');
     }
   }
 
@@ -253,13 +253,13 @@ export class ContractTemplateViewComponent implements OnInit, OnDestroy {
   getStatusLabel(status: ContractTemplateStatus): string {
     switch (status) {
     case ContractTemplateStatus.ACTIVE:
-      return 'Actif';
+      return this.translate.instant('CONTRACT_EDITOR.ACTIVE');
     case ContractTemplateStatus.INACTIVE:
-      return 'Inactif';
+      return this.translate.instant('CONTRACT_EDITOR.INACTIVE');
     case ContractTemplateStatus.ARCHIVED:
-      return 'Archivé';
+      return this.translate.instant('CONTRACT_EDITOR.ARCHIVED');
     default:
-      return 'Inconnu';
+      return this.translate.instant('CONTRACT_EDITOR.UNKNOWN');
     }
   }
 
@@ -294,9 +294,9 @@ export class ContractTemplateViewComponent implements OnInit, OnDestroy {
    */
   getTemplateTypeLabel(type: string): string {
     const labels: { [key: string]: string } = {
-      'DEFAULT': 'Par défaut',
-      'CUSTOM': 'Personnalisé',
-      'SYSTEM': 'Système'
+      'DEFAULT': this.translate.instant('CONTRACT_EDITOR.DEFAULT'),
+      'CUSTOM': this.translate.instant('CONTRACT_EDITOR.CUSTOM'),
+      'SYSTEM': this.translate.instant('CONTRACT_EDITOR.SYSTEM')
     };
     return labels[type] || type;
   }
@@ -321,9 +321,9 @@ export class ContractTemplateViewComponent implements OnInit, OnDestroy {
         width: '500px',
         maxWidth: '90vw',
         data: {
-          title: 'Supprimer le modèle',
-          message: `Êtes-vous sûr de vouloir supprimer le modèle "${template.name}" ?`,
-          warning: 'Cette action est irréversible. Le fichier sera également supprimé du stockage.',
+          title: this.translate.instant('CONTRACT_EDITOR.DELETE_THE_TEMPLATE'),
+          message: this.translate.instant('CONTRACT_EDITOR.ARE_YOU_SURE_YOU_WANT_TO', { p0: template.name }),
+          warning: this.translate.instant('CONTRACT_EDITOR.THIS_ACTION_CANNOT_BE_UNDONE_THE'),
           confirmText: 'Supprimer',
           cancelText: 'Annuler'
         },

@@ -1,5 +1,6 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { withLeaseRents } from 'src/app/shared/utils/lease-rent';
-import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges } from '@angular/core';
 import { PropertyModel, RoomModel, LocataireModel, LocationModel } from 'src/app/shared/store';
 import { PropertyMetrics, FinancialSummary, PropertyMetricsService } from '../../services/property-metrics.service';
 import { HistoryItem } from '../../services/property-data.service';
@@ -16,7 +17,7 @@ import { NgIf, NgFor, LowerCasePipe, DatePipe } from '@angular/common';
   standalone: true,
   imports: [NgIf, NgFor, LowerCasePipe, DatePipe, TranslatePipe]
 })
-export class PropertyOverviewComponent implements OnInit, OnChanges {
+export class PropertyOverviewComponent implements OnChanges {
   @Input() property: PropertyModel | null = null;
   @Input() propertyId: string | null = null;
   @Input() units: RoomModel[] = [];
@@ -29,9 +30,9 @@ export class PropertyOverviewComponent implements OnInit, OnChanges {
 
   metrics: PropertyMetrics | null = null;
   financialSummary: FinancialSummary | null = null;
-  performanceStatus: any = null;
-  propertyAmenities: string[] = [];
-  importantDates: any = null;
+  /** Clés de traduction des équipements du bien et de ses unités. */
+  amenities: string[] = [];
+  activeTenants = 0;
 
   /** Unités au loyer réellement dû par leur locataire. */
   private leasedUnits: RoomModel[] = [];
@@ -46,273 +47,58 @@ export class PropertyOverviewComponent implements OnInit, OnChanges {
     public propertyAccessService: PropertyAccessService
   ) { }
 
-  ngOnInit(): void {
+  ngOnChanges(): void {
     this.leasedUnits = withLeaseRents(this.units, this.locations);
     this.initializeData();
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    this.leasedUnits = withLeaseRents(this.units, this.locations);
-    if (changes['property'] || changes['units'] || changes['locations'] || changes['tenants'] || changes['history']) {
-      this.initializeData();
-    }
-  }
-
   private initializeData(): void {
     if (!this.property) return;
-
-    // Calculer les métriques directement
-    this.metrics=this.propertyMetricsService.calculatePropertyMetrics(this.property,this.leasedUnits,this.tenants,[],this.history);
-
-    // Calculer le résumé financier
-    this.financialSummary=this.propertyMetricsService.calculateFinancialSummary(this.metrics);
-
-    // Obtenir le statut de performance
-    this.performanceStatus=this.propertyMetricsService.getPerformanceStatus(this.metrics.occupancyRate);
-
-    // Charger les équipements
-    this.loadPropertyAmenities();
-
-    // Obtenir les dates importantes
-    this.importantDates = this.propertyMetricsService.getImportantDates(this.history);
+    this.metrics = this.propertyMetricsService.calculatePropertyMetrics(this.property, this.leasedUnits, this.history ?? []);
+    this.financialSummary = this.propertyMetricsService.calculateFinancialSummary(this.metrics, this.property);
+    // Locataires qui occupent une unité aujourd'hui, et non tous ceux enregistrés
+    this.activeTenants = new Set((this.locations || []).filter((l) => l.isRunning).map((l) => String(l.locataire))).size;
+    this.amenities = this.listAmenities();
   }
 
-  private loadPropertyAmenities(): void {
-    // Équipements basés sur les propriétés réelles
-    const amenities = new Set<string>();
-
-    if (!this.property) return;
-
-    // Équipements de base basés sur les nouvelles propriétés
-    if (this.property.hasParking) {
-      amenities.add('Parking');
-    }
-
-    if (this.property.hasClosure) {
-      amenities.add('Clôture/Barrière');
-    }
-
-    if (this.property.hasElevator) {
-      amenities.add('Ascenseur');
-    }
-
-    if (this.property.hasWater !== false) { // true par défaut
-      amenities.add('Eau courante');
-    }
-
-    if (this.property.hasInternet) {
-      amenities.add('Internet');
-    }
-
-    if (this.property.hasGenerator) {
-      amenities.add('Générateur');
-    }
-
-    if (this.property.hasSecurity) {
-      amenities.add('Sécurité 24h/24');
-    }
-
-    // Équipements de confort
-    if (this.property.hasGarden) {
-      amenities.add('Jardin');
-    }
-
-    if (this.property.hasPool) {
-      amenities.add('Piscine');
-    }
-
-    if (this.property.hasGym) {
-      amenities.add('Salle de sport');
-    }
-
-    // Équipements basés sur les unités (complément)
-    if (this.units.some(unit => unit.specifity?.hasKitchen)) {
-      amenities.add('Cuisines équipées');
-    }
-
-    if (this.units.some(unit => unit.specifity?.isInternalShower)) {
-      amenities.add('Douches privées');
-    }
-
-    // Si aucun équipement spécifique, ajouter des équipements de base
-    if (amenities.size === 0) {
-      amenities.add('Électricité');
-    }
-    
-    this.propertyAmenities = Array.from(amenities);
+  private listAmenities(): string[] {
+    const p = this.property;
+    const units = this.units || [];
+    const all: [string, boolean][] = [
+      ['CLOSURE', !!p?.hasClosure], ['ELEVATOR', !!p?.hasElevator], ['INTERNET', !!p?.hasInternet], ['GENERATOR', !!p?.hasGenerator],
+      ['GARDEN', !!p?.hasGarden], ['POOL', !!p?.hasPool], ['GYM', !!p?.hasGym],
+      ['KITCHENS', units.some((unit) => unit.specifity?.hasKitchen)], ['PRIVATE_SHOWERS', units.some((unit) => unit.specifity?.isInternalShower)]
+    ];
+    return all.filter(([, present]) => present).map(([key]) => `PROPERTY_OVERVIEW.AMENITIES.${key}`);
   }
 
-  // Méthodes utilitaires avec données réelles
+  private get notProvided(): string {
+    return this.translate.instant('PROPERTY_OVERVIEW.NOT_PROVIDED');
+  }
+
   getPropertyType(): string {
-    return this.propertyMetricsService.getPropertyType(this.property);
+    return this.property?.propertyType ? this.translate.instant(`PROPERTY_TYPES.${this.property.propertyType}`) : this.notProvided;
   }
 
+  /** Âge du bâtiment, connu seulement si l'année de construction est renseignée. */
   getPropertyAge(): string {
-    return this.propertyMetricsService.getPropertyAge(this.property);
+    if (!this.property?.buildingYear) return this.notProvided;
+    const age = Math.max(0, new Date().getFullYear() - this.property.buildingYear);
+    return age === 0 ? this.translate.instant('PROPERTY_OVERVIEW.NEW_BUILDING') : this.translate.instant('PROPERTY_OVERVIEW.YEARS', { count: age });
   }
 
-  getEstimatedSurface(): string { // A revoir
-    if (!this.property) return '0';
-
-    // Utilise la surface totale si disponible, sinon estime basé sur les unités
-    if (this.property.totalSurface) {
-      return this.property.totalSurface.toLocaleString();
-    }
-
-    const unitsCount = this.property.roomLength || this.metrics?.totalUnits || 0;
-    const estimatedSurface = unitsCount * 60; // 60m² par unité
-    return estimatedSurface.toLocaleString();
-  }
-
-  getPropertyCondition(): string {
-    if (!this.property?.condition) return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NOT_AVAILABLE_SHORT');
-
-    const conditionLabels = this.translationService.getConditionLabels();
-    const translationKey = conditionLabels[this.property.condition];
-    return translationKey ? this.translate.instant(translationKey) : this.property.condition;
-  }
-
-  getFurnishingStatus(): string {
-    if (!this.property?.furnishingStatus) return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NOT_AVAILABLE_SHORT');
-
-    const furnishingLabels = this.translationService.getFurnishingLabels();
-    const translationKey = furnishingLabels[this.property.furnishingStatus];
-    return translationKey ? this.translate.instant(translationKey) : this.property.furnishingStatus;
-  }
-
-  getAvailabilityStatus(): string {
-    if (!this.property?.availabilityStatus) return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NOT_AVAILABLE_SHORT');
-
-    const statusMap = {
-      'AVAILABLE': 'STATUS.AVAILABLE',
-      'PARTIALLY_OCCUPIED': 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.PARTIALLY_OCCUPIED',
-      'FULLY_OCCUPIED': 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.FULLY_OCCUPIED',
-      'MAINTENANCE': 'STATUS.MAINTENANCE'
-    };
-
-    return this.translate.instant(statusMap[this.property.availabilityStatus] || this.property.availabilityStatus);
-  }
-
-  // Nouvelles méthodes pour l'interface financière détaillée
   getCurrentDate(): Date {
     return new Date();
   }
 
-  getOverduePayments(): number {
-    return this.propertyMetricsService.getOverduePayments(this.history);
-  }
-
-  getRevenuePerUnit(): number {
-    const totalUnits = this.metrics?.totalUnits || 1;
-    return (this.metrics?.monthlyRevenue || 0) / totalUnits;
-  }
-
-  getSecurityDeposits(): number {
-    return this.propertyMetricsService.getSecurityDeposits(this.tenants,this.leasedUnits);
-  }
-
-  getMonthlyExpenses(): number {
-    return this.propertyMetricsService.getMonthlyExpenses(this.property);
-  }
-
-  getManagementFees(): number {
-    return this.propertyMetricsService.getManagementFees(this.property);
-  }
-
-  getMaintenanceCosts(): number {
-    return this.propertyMetricsService.getMaintenanceCosts(this.property);
-  }
-
-  getInsuranceCosts(): number {
-    return this.propertyMetricsService.getInsuranceCosts(this.property);
-  }
-
-  getNetProfit(): number {
-    return this.propertyMetricsService.getNetProfit(this.metrics,this.property);
-  }
-
-  getNetProfitMargin(): number {
-    return this.propertyMetricsService.getNetProfitMargin(this.metrics,this.property);
-  }
-
-  getAnnualYield(): number {
-    return this.propertyMetricsService.getAnnualYield(this.metrics,this.property);
-  }
-
   getPropertyStatus(): string {
     const occupancyRate = this.metrics?.occupancyRate || 0;
-    if (occupancyRate >= 90) return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.EXCELLENT');
-    if (occupancyRate >= 75) return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.GOOD');
-    if (occupancyRate >= 50) return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.AVERAGE');
-    return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.TO_IMPROVE');
-  }
-
-  getPropertyValue(): number {
-    return this.propertyMetricsService.getPropertyValue(this.metrics,this.property);
-  }
-
-  getPerformanceStatus(): string {
-    const occupancyRate = this.metrics?.occupancyRate || 0;
-    if (occupancyRate >= 90) return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.EXCELLENT_PERFORMANCE');
-    if (occupancyRate >= 75) return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.GOOD_PERFORMANCE');
-    if (occupancyRate >= 50) return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.AVERAGE_PERFORMANCE');
-    return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.POOR_PERFORMANCE');
-  }
-
-  getPerformanceColor(): string {
-    const occupancyRate = this.metrics?.occupancyRate || 0;
-    if (occupancyRate >= 75) return 'text-green-600';
-    if (occupancyRate >= 50) return 'text-yellow-600';
-    return 'text-red-600';
-  }
-
-  getNextPaymentDate()
-  {
-    return this.propertyMetricsService.getNextPaymentDate(this.history);
-  }
-
-  getLastInspectionDate()
-  {
-    return this.propertyMetricsService.getLastInspectionDate(this.history);
-  }
-
-  getNextMaintenanceDate()
-  {
-    return this.propertyMetricsService.getNextMaintenanceDate(this.history);
-  }
-  
-
-  // Nouvelles méthodes pour des données réelles et non redondantes
-  getActualMonthlyRevenue(): number {
-    return this.propertyMetricsService.getActualMonthlyRevenue(this.leasedUnits);
-  }
-
-  getRevenueGrowth(): number {
-    return this.propertyMetricsService.getRevenueGrowth(this.history);
-  }
-
-  getActualOccupancyRate(): number {
-    if (!this.units || this.units.length === 0) {
-      return 0;
-    }
-
-    const occupiedUnits = this.units.filter(unit => !unit.isFree).length;
-    return Math.round((occupiedUnits / this.units.length) * 100);
-  }
-
-  getOccupiedUnitsCount(): number {
-    if (!this.units) return 0;
-    return this.units.filter(unit => !unit.isFree).length;
+    const key = occupancyRate >= 90 ? 'EXCELLENT' : occupancyRate >= 75 ? 'GOOD' : occupancyRate >= 50 ? 'AVERAGE' : 'TO_IMPROVE';
+    return this.translate.instant(`PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.${key}`);
   }
 
   getTotalUnitsCount(): number {
-    return this.units?.length || this.property?.roomLength || 0;
-  }
-
-  /** Nombre d'unités libres (non assignées à un locataire actif) */
-  getUnassignedUnitsCount(): number {
-    if (!this.units) return 0;
-    return this.units.filter(unit => unit.isFree).length;
+    return this.metrics?.totalUnits || 0;
   }
 
   // ── Helpers pour les blocs empty-state ────────────────────────────────────
@@ -340,43 +126,21 @@ export class PropertyOverviewComponent implements OnInit, OnChanges {
     return this.showNoUnitsBlock || this.showNoTenantsBlock || this.showNoLocationsBlock;
   }
 
-  getValueAppreciation(): number {
-    if (!this.property?.acquisitionPrice || !this.property?.currentValue) {
-      return 0;
-    }
-
-    const appreciation = ((this.property.currentValue - this.property.acquisitionPrice) / this.property.acquisitionPrice) * 100;
-    return Math.round(appreciation * 10) / 10;
-  }
-
   getYieldStatus(): string {
-    const yield_ = this.getAnnualYield();
+    const yield_ = this.financialSummary?.annualYield ?? 0;
     if (yield_ >= 8) return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.EXCELLENT_YIELD');
     if (yield_ >= 6) return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.GOOD_YIELD');
     if (yield_ >= 4) return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.CORRECT_YIELD');
     return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.LOW_YIELD');
   }
 
-  // Méthodes pour les données financières réelles (non redondantes)
-  getActualMonthlyExpenses(): number {
-    return this.propertyMetricsService.getActualMonthlyExpenses(this.property,this.leasedUnits);
-  }
-
-  getActualManagementFees(): number {
-    return this.propertyMetricsService.getActualManagementFees(this.leasedUnits);
-  }
-
-  getActualNetProfit(): number {
-    return this.propertyMetricsService.getActualNetProfit(this.property,this.leasedUnits);
-  }
-
-  getRentRange(){
-    return this.propertyMetricsService.getRentRange(this.units);
+  getRentRange(): { min: number; max: number } {
+    return this.propertyMetricsService.getRentRange(this.leasedUnits);
   }
 
 
   formatPrice(price: number): string {
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0
@@ -389,11 +153,11 @@ export class PropertyOverviewComponent implements OnInit, OnChanges {
 
   formatDate(date: Date | string | undefined): string {
 
-    if (!date) return this.translate.instant('PROPERTY_DETAILS.OVERVIEW.ADMINISTRATIVE_INFO.NO_INSPECTION');
+    if (!date) return this.translate.instant('PROPERTY_OVERVIEW.NOT_PROVIDED');
 
     try {
       const dateObj = typeof date === 'string' ? new Date(date) : date;
-      return new Intl.DateTimeFormat('fr-FR', {
+      return new Intl.DateTimeFormat(appLocale(), {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric'
@@ -403,204 +167,14 @@ export class PropertyOverviewComponent implements OnInit, OnChanges {
     }
   }
 
-  // Méthodes pour les graphiques et visualisations
-  getOccupancyChartData(): any {
-    if (!this.metrics) return null;
-    
-    return {
-      labels: ['Occupées', 'Libres', 'Maintenance'],
-      datasets: [{
-        data: [
-          this.metrics.occupiedUnits,
-          this.metrics.availableUnits,
-          this.metrics.maintenanceUnits
-        ],
-        backgroundColor: [
-          '#10b981', // Vert pour occupées
-          '#3b82f6', // Bleu pour libres
-          '#f59e0b'  // Orange pour maintenance
-        ]
-      }]
-    };
-  }
-
-  getRevenueChartData(): any {
-    if (!this.financialSummary || !this.history) return null;
-
-    // Calculer les revenus réels des 6 derniers mois basés sur l'historique
-    const months = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin'];
-    const currentDate = new Date();
-
-    return months.map((monthName, index) => {
-      const targetDate = new Date(currentDate);
-      targetDate.setMonth(currentDate.getMonth() - (5 - index)); // 6 mois en arrière
-
-      // Calculer les revenus réels pour ce mois
-      const monthlyRevenue = this.history!.filter(item => {
-        if (item.type !== 'payment' || !item.amount) return false;
-        const itemDate = new Date(item.date);
-        return itemDate.getMonth() === targetDate.getMonth() &&
-               itemDate.getFullYear() === targetDate.getFullYear();
-      }).reduce((sum, item) => sum + (item.amount || 0), 0);
-
-      return {
-        month: monthName,
-        amount: monthlyRevenue
-      };
-    });
-  }
-
-  getExpenseBreakdown(): any {
-    if (!this.financialSummary) return null;
-
-    return [
-      { category: 'Charges mensuelles', amount: this.financialSummary.monthlyExpenses },
-      { category: 'Frais de gestion', amount: this.financialSummary.managementFees },
-      { category: 'Maintenance', amount: this.financialSummary.maintenanceCosts },
-      { category: 'Assurances', amount: this.financialSummary.insuranceCosts }
-    ];
-  }
-
-  // Méthodes pour les alertes et notifications
-  getAlerts(): Array<{
-    type: 'info' | 'warning' | 'error' | 'success';
-    title: string;
-    message: string;
-    icon: string;
-  }> {
-    const alerts = [];
-    
-    if (!this.metrics) return alerts;
-
-    // Alerte taux d'occupation faible
-    if (this.metrics.occupancyRate < 70) {
-      alerts.push({
-        type: 'warning',
-        title: 'Taux d\'occupation faible',
-        message: `Le taux d'occupation est de ${this.metrics.occupancyRate}%. Considérez des actions marketing.`,
-        icon: 'warning'
-      });
-    }
-
-    // Alerte revenus élevés
-    if (this.metrics.occupancyRate >= 95) {
-      alerts.push({
-        type: 'success',
-        title: 'Excellente performance',
-        message: 'Votre propriété affiche un taux d\'occupation exceptionnel !',
-        icon: 'checkmark'
-      });
-    }
-
-    // Alerte maintenance
-    if (this.metrics.maintenanceUnits > 0) {
-      alerts.push({
-        type: 'info',
-        title: 'Unités en maintenance',
-        message: `${this.metrics.maintenanceUnits} unité(s) nécessitent une attention.`,
-        icon: 'tools'
-      });
-    }
-
-    // Alerte paiements en retard
-    if (this.metrics.overduePayments > 0) {
-      alerts.push({
-        type: 'error',
-        title: 'Paiements en retard',
-        message: `${this.metrics.overduePayments} locataire(s) ont des paiements en retard.`,
-        icon: 'time'
-      });
-    }
-
-    return alerts;
-  }
-
   // Méthodes pour les actions rapides
   onQuickAction(actionType: string): void {
     this.quickAction.emit(actionType);
   }
 
-  // Méthode pour gérer les erreurs d'images
-  onImageError(event: any): void {
-    event.target.src = 'assets/images/properties/property-placeholder-1.svg';
-  }
-
   onEditProperty()
   {
     this.quickAction.emit('edit_property');
-  }
-
-  // Méthodes pour les tendances
-  getRevenueTrend(): 'up' | 'down' | 'stable' {
-    if (!this.metrics) return 'stable';
-    
-    if (this.metrics.revenueGrowth > 5) return 'up';
-    if (this.metrics.revenueGrowth < -5) return 'down';
-    return 'stable';
-  }
-
-  getTrendIcon(): string {
-    const trend = this.getRevenueTrend();
-    switch (trend) {
-    case 'up': return 'trendUp';
-    case 'down': return 'trendDown';
-    default: return 'trendFlat';
-    }
-  }
-
-  getTrendColor(): string {
-    const trend = this.getRevenueTrend();
-    switch (trend) {
-    case 'up': return 'text-green-600';
-    case 'down': return 'text-red-600';
-    default: return 'text-gray-600';
-    }
-  }
-
-  // Méthodes pour les comparaisons basées sur les données réelles
-  getMarketComparison(): {
-    averageRent: number;
-    marketPosition: 'above' | 'below' | 'average';
-    difference: number;
-  } | null {
-    // Pas de données de marché disponibles - retourner null
-    // En production, ceci devrait être connecté à une API de données de marché
-    if (!this.metrics?.averageRent || this.metrics.averageRent === 0) {
-      return null; // Pas de données suffisantes pour la comparaison
-    }
-
-    // Pour l'instant, retourner null car nous n'avons pas de vraies données de marché
-    // Cette fonctionnalité nécessiterait une intégration avec des services de données immobilières
-    return null;
-
-    /*
-    // Code à activer quand les données de marché seront disponibles :
-    const marketAverageRent = await this.marketDataService.getAverageRentByCity(this.property?.geolocationCity?.name);
-    const ourAverageRent = this.metrics?.averageRent || 0;
-    const difference = ((ourAverageRent - marketAverageRent) / marketAverageRent) * 100;
-
-    let marketPosition: 'above' | 'below' | 'average' = 'average';
-    if (difference > 5) marketPosition = 'above';
-    else if (difference < -5) marketPosition = 'below';
-
-    return {
-      averageRent: marketAverageRent,
-      marketPosition,
-      difference: Math.abs(difference)
-    };
-    */
-  }
-
-  // Méthodes utilitaires pour les nouvelles propriétés
-  getPropertyTypeLabel(type: string): string {
-    const labels = {
-      'APARTMENT': 'Appartement',
-      'HOUSE': 'Maison',
-      'COMMERCIAL': 'Commercial',
-      'MIXED': 'Mixte',
-      'LAND': 'Terrain'
-    };
-    return labels[type] || type;
   }
 
   getConditionLabel(condition: string): string {

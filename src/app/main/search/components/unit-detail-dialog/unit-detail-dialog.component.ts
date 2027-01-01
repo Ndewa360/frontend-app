@@ -1,3 +1,4 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Component, Inject, OnInit, OnDestroy, ChangeDetectorRef, AfterViewInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MediaUtil, MediaItem } from 'src/app/shared/utils/media-utils';
@@ -434,8 +435,7 @@ export class UnitDetailDialogComponent implements OnInit, AfterViewInit, OnDestr
   onImageLoad(_event: any, _index: number): void {}
 
   formatPrice(price: number): string {
-    if (!price) return '0';
-    return new Intl.NumberFormat('fr-FR').format(price);
+    return `${new Intl.NumberFormat(appLocale()).format(price || 0)} FCFA`;
   }
 
   // ── Équipements ──────────────────────────────────────────────────────────

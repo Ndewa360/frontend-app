@@ -1,3 +1,5 @@
+import { TranslateService } from '@ngx-translate/core';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Injectable } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { Observable } from 'rxjs';
@@ -77,7 +79,7 @@ export interface MonthlyFinancialData {
 })
 export class PropertyFinancialManagerService {
 
-  constructor(
+  constructor(private translate: TranslateService, 
     private store: Store,
     private translationUtils: TranslationUtilsService
   ) {}
@@ -257,7 +259,7 @@ export class PropertyFinancialManagerService {
 
         return {
           tenantId: roomData.room._id || '',
-          tenantName: `Chambre ${roomData.room.code}`,
+          tenantName: this.translate.instant('PROPERTY_FINANCES.UNIT_2', { p0: roomData.room.code }),
           totalPaid: roomData.totalReceived,
           totalDue: roomData.expectedAmount,
           paymentRate: roomData.collectionRate,
@@ -326,16 +328,16 @@ export class PropertyFinancialManagerService {
     });
 
     return [
-      { name: 'À jour',         value: statusCounts.up_to_date, color: '#10B981' },
-      { name: 'En retard',      value: statusCounts.late,       color: '#F59E0B' },
-      { name: 'En avance',      value: statusCounts.advance,    color: '#3B82F6' },
-      { name: 'Critique',       value: statusCounts.critical,   color: '#DC2626' },
-      { name: 'Aucun paiement', value: statusCounts.no_payment, color: '#6B7280' }
+      { name: this.translate.instant('PROPERTY_FINANCES.UP_TO_DATE_2'),         value: statusCounts.up_to_date, color: '#10B981' },
+      { name: this.translate.instant('PROPERTY_FINANCES.LATE'),      value: statusCounts.late,       color: '#F59E0B' },
+      { name: this.translate.instant('PROPERTY_FINANCES.IN_ADVANCE'),      value: statusCounts.advance,    color: '#3B82F6' },
+      { name: this.translate.instant('PROPERTY_FINANCES.CRITICAL'),       value: statusCounts.critical,   color: '#DC2626' },
+      { name: this.translate.instant('PROPERTY_FINANCES.NO_PAYMENT'), value: statusCounts.no_payment, color: '#6B7280' }
     ].filter(item => item.value > 0);
   }
 
   formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0

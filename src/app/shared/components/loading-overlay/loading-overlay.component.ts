@@ -1,3 +1,4 @@
+import { TranslateService } from '@ngx-translate/core';
 import { Component, Input, OnInit, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -22,7 +23,7 @@ export class LoadingOverlayComponent implements OnInit, OnDestroy {
   currentLoadingState: LoadingState = { isLoading: false };
   private destroy$ = new Subject<void>();
 
-  constructor(private loadingStateService: LoadingStateService) {}
+  constructor(private translate: TranslateService, private loadingStateService: LoadingStateService) {}
 
   ngOnInit(): void {
     if (this.loadingState$) {
@@ -40,7 +41,7 @@ export class LoadingOverlayComponent implements OnInit, OnDestroy {
   }
 
   get displayMessage(): string {
-    return this.customMessage || this.currentLoadingState.loadingMessage || 'Chargement en cours...';
+    return this.customMessage || this.currentLoadingState.loadingMessage || this.translate.instant('SELECTORS.LOADING_2');
   }
 
   get showProgressBar(): boolean {

@@ -11,7 +11,7 @@
         </svg>
       </div>
       <div>
-        <h2 class="header-title">Reçu de paiement</h2>
+        <h2 class="header-title">{{ 'PROPERTY_PANELS.PAYMENT_RECEIPT' | translate }}</h2>
         <p class="header-subtitle">#{{ getReceiptNumber() }}</p>
       </div>
     </div>
@@ -21,7 +21,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
         </svg>
-        {{ isDownloading ? 'Génération...' : 'Télécharger PDF' }}
+        {{ isDownloading ? ('PROPERTY_PANELS.GENERATING' | translate) : ('PROPERTY_PANELS.DOWNLOAD_PDF' | translate) }}
       </button>
       <button (click)="onClose()" class="btn-close">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -46,7 +46,7 @@
           <span class="receipt-logo-fallback" style="display:none; font-weight:bold; font-size:18px; color:#cc8c0a;">Ndewa360°</span>
         </div>
         <div class="receipt-title-area">
-          <h1 class="receipt-main-title">REÇU</h1>
+          <h1 class="receipt-main-title">{{ 'PROPERTY_PANELS.RECEIPT' | translate }}</h1>
           <p class="receipt-ref">#{{ getReceiptNumber() }}</p>
         </div>
       </div>
@@ -54,39 +54,39 @@
       <!-- Parties -->
       <div class="receipt-parties">
         <div class="party-block">
-          <h3 class="party-title">FACTURATION DE</h3>
-          <p class="party-info font-semibold">{{ data.owner?.name || 'Propriétaire' }}</p>
+          <h3 class="party-title">{{ 'PROPERTY_PANELS.ISSUED_BY' | translate }}</h3>
+          <p class="party-info font-semibold">{{ data.owner?.name || ('PROPERTY_PANELS.LANDLORD' | translate) }}</p>
           <p class="party-info" *ngIf="data.owner?.email">{{ data.owner.email }}</p>
           <p class="party-info" *ngIf="data.owner?.phoneNumber">{{ data.owner.phoneNumber }}</p>
           <p class="party-info" *ngIf="data.propertyName">{{ data.propertyName }}</p>
         </div>
         <div class="party-block">
-          <h3 class="party-title">FACTURÉ À</h3>
-          <p class="party-info font-semibold">{{ data.tenant?.fullName || 'Locataire' }}</p>
+          <h3 class="party-title">{{ 'PROPERTY_PANELS.ISSUED_TO' | translate }}</h3>
+          <p class="party-info font-semibold">{{ data.tenant?.fullName || ('PROPERTY_PANELS.TENANT' | translate) }}</p>
           <p class="party-info" *ngIf="data.tenant?.email">{{ data.tenant.email }}</p>
           <p class="party-info" *ngIf="data.tenant?.phoneNumber">{{ data.tenant.phoneNumber }}</p>
-          <p class="party-info">Unité {{ data.room?.code || 'N/A' }}</p>
+          <p class="party-info">{{ 'PROPERTY_PANELS.UNIT_2' | translate : { p0: (data.room?.code || 'N/A') } }}</p>
         </div>
         <div class="party-block details-block">
           <table class="details-table">
             <tr>
-              <td class="detail-label">N° Reçu</td>
+              <td class="detail-label">{{ 'PROPERTY_PANELS.RECEIPT_NO' | translate }}</td>
               <td class="detail-value">{{ getReceiptNumber() }}</td>
             </tr>
             <tr>
-              <td class="detail-label">Date paiement</td>
+              <td class="detail-label">{{ 'PROPERTY_PANELS.PAYMENT_DATE' | translate }}</td>
               <td class="detail-value">{{ formatDate(data.payment.datePayment) }}</td>
             </tr>
             <tr>
-              <td class="detail-label">Date facturation</td>
+              <td class="detail-label">{{ 'PROPERTY_PANELS.ISSUE_DATE' | translate }}</td>
               <td class="detail-value">{{ formatDate(today) }}</td>
             </tr>
             <tr>
-              <td class="detail-label">Mode</td>
+              <td class="detail-label">{{ 'PROPERTY_PANELS.METHOD' | translate }}</td>
               <td class="detail-value">{{ getPaymentMethodLabel() }}</td>
             </tr>
             <tr *ngIf="getTenantStatusLabel()">
-              <td class="detail-label">Statut locataire</td>
+              <td class="detail-label">{{ 'PROPERTY_PANELS.TENANT_STATUS' | translate }}</td>
               <td class="detail-value">{{ getTenantStatusLabel() }}</td>
             </tr>
           </table>
@@ -98,9 +98,9 @@
         <thead>
           <tr>
             <th>Description</th>
-            <th>Unité</th>
-            <th>Période</th>
-            <th class="text-right">Montant (FCFA)</th>
+            <th>{{ 'PROPERTY_PANELS.UNIT_3' | translate }}</th>
+            <th>{{ 'PROPERTY_PANELS.PERIOD' | translate }}</th>
+            <th class="text-right">{{ 'PROPERTY_PANELS.AMOUNT_FCFA' | translate }}</th>
           </tr>
         </thead>
         <tbody>
@@ -117,7 +117,7 @@
       <div class="totals-section">
         <table class="totals-table">
           <tr>
-            <td class="total-label">Sous-total</td>
+            <td class="total-label">{{ 'PROPERTY_PANELS.SUBTOTAL' | translate }}</td>
             <td class="total-value">{{ formatPrice(data.payment.locationPaymentPrice) }}</td>
           </tr>
           <tr>
@@ -125,7 +125,7 @@
             <td class="total-value">0 FCFA</td>
           </tr>
           <tr class="total-final-row">
-            <td class="total-label font-bold">Total TTC</td>
+            <td class="total-label font-bold">{{ 'PROPERTY_PANELS.TOTAL' | translate }}</td>
             <td class="total-value font-bold">{{ formatPrice(data.payment.locationPaymentPrice) }}</td>
           </tr>
         </table>
@@ -133,14 +133,14 @@
 
       <!-- Notes -->
       <div class="receipt-notes" *ngIf="data.payment.reason || data.payment.notes">
-        <p class="notes-label">Notes :</p>
+        <p class="notes-label">{{ 'PROPERTY_PANELS.NOTES' | translate }}</p>
         <p class="notes-text">{{ data.payment.reason || data.payment.notes }}</p>
       </div>
 
       <!-- Footer du reçu -->
       <div class="receipt-footer-section">
-        <p class="footer-conditions">CONDITIONS GÉNÉRALES</p>
-        <p class="footer-info">Par Ndewa360° © {{ currentYear }}</p>
+        <p class="footer-conditions">{{ 'PROPERTY_PANELS.TERMS_AND_CONDITIONS' | translate }}</p>
+        <p class="footer-info">{{ 'PROPERTY_PANELS.BY_NDEWA360' | translate : { p0: currentYear } }}</p>
         <p class="footer-info"><a href="https://ndewa-360.com" target="_blank" rel="noopener noreferrer">www.ndewa-360.com</a></p>
       </div>
 
@@ -149,13 +149,13 @@
 
   <!-- Footer du modal -->
   <div class="modal-footer">
-    <button (click)="onClose()" class="btn-secondary">Fermer</button>
+    <button (click)="onClose()" class="btn-secondary">{{ 'PROPERTY_PANELS.CLOSE' | translate }}</button>
     <button (click)="downloadPdf()" [disabled]="isDownloading" class="btn-primary">
       <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
       </svg>
-      {{ isDownloading ? 'Génération en cours...' : 'Imprimer / Télécharger PDF' }}
+      {{ isDownloading ? ('PROPERTY_PANELS.GENERATING_2' | translate) : ('PROPERTY_PANELS.PRINT_DOWNLOAD_PDF' | translate) }}
     </button>
   </div>
 </div>

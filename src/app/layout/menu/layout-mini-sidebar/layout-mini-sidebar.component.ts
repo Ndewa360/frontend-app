@@ -138,10 +138,7 @@ export class LayoutMiniSidebarComponent implements OnInit, OnDestroy {
   goToSearchPage()
   {
     const currentLang = this.languageUrlService.getCurrentLanguage();
-    this._router.navigate(
-      [`/${currentLang}/search/index`],
-      { queryParams: { minPrice: 0,maxPrix:100000,  ville:'Bangangté'} }
-    );
+    this._router.navigate([`/${currentLang}/search/index`]);
   }
 
   navigateToProperties(): void {

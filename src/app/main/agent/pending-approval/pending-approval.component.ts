@@ -1,6 +1,8 @@
 import { lastValueFrom } from 'rxjs';
 import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
+import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
 import { Store } from '@ngxs/store';
 import { UserProfileState } from 'src/app/shared/store/user-profile/user-profile.state';
 import { environment } from 'src/environments/environment';
@@ -12,7 +14,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   templateUrl: './pending-approval.component.html',
   styleUrls: ['./pending-approval.component.scss'],
   standalone: true,
-  imports: [NgIf, DatePipe, TranslatePipe]
+  imports: [NgIf, DatePipe, RouterLink, TranslatePipe]
 })
 export class PendingApprovalComponent implements OnInit {
   agentProfile: any = null;
@@ -20,8 +22,12 @@ export class PendingApprovalComponent implements OnInit {
 
   constructor(
     private http: HttpClient,
-    private store: Store
+    private store: Store,
+    private languageUrl: LanguageUrlService,
   ) {}
+
+  get rejected(): boolean { return this.agentProfile?.status === 'REJECTED'; }
+  get lang(): string { return this.languageUrl.getCurrentLanguage(); }
 
   ngOnInit(): void {
     this.loadAgentProfile();

@@ -19,6 +19,11 @@ export interface UserProfileModel {
 
     location?:string;
 
+    /** Adresse et pièce d'identité du bailleur, reprises dans les contrats. */
+    address?:string;
+
+    cniNumber?:string;
+
     uid?:string;
 
     bio?:string;
@@ -48,7 +53,7 @@ export interface UserProfileModel {
 
     numberFormat?: string; // Format des nombres (ex: 'fr-FR', 'en-US')
 
-    isEnglishTimeFormat?: boolean;
+    isEnglishTimeFormat?: boolean | string;
 
     theme?:string;
 

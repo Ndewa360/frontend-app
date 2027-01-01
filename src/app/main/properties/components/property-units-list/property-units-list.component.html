@@ -1,11 +1,9 @@
 <!-- Layout responsive avec panneau latéral -->
-<div class="flex relative"
-     [class.flex-col]="viewService.getViewMode() === 'modal'">
+<div class="flex relative">
 
   <!-- Zone principale : Liste des unités -->
   <div class="flex-1 min-w-0"
-       [class.pr-0]="!viewService.isOpen() || viewService.getViewMode() !== 'sidebar'"
-       [class.pr-4]="viewService.isOpen() && viewService.getViewMode() === 'sidebar'">
+       [class.pr-4]="viewService.isOpen()">
     <!-- En-tête simplifié -->
     <div class="units-header bg-white rounded-xl shadow-xl border-4 border-gray-400 p-8 mb-8">
   <!-- Titre de la section -->
@@ -31,7 +29,7 @@
                 [disabled]="filteredRooms.length === 0"
                 [class.opacity-50]="filteredRooms.length === 0"
                 [class.cursor-not-allowed]="filteredRooms.length === 0"
-                title="Exporter en CSV"
+                [title]="'PROPERTY_PANELS.EXPORT_TO_CSV' | translate"
                 style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: 2px solid #10b981;">
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -44,7 +42,7 @@
                 [disabled]="filteredRooms.length === 0"
                 [class.opacity-50]="filteredRooms.length === 0"
                 [class.cursor-not-allowed]="filteredRooms.length === 0"
-                title="Exporter en Excel"
+                [title]="'PROPERTY_PANELS.EXPORT_TO_EXCEL' | translate"
                 style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white; border: 2px solid #3b82f6;">
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
@@ -76,7 +74,7 @@
                  [value]="searchTerm"
                  (input)="searchTerm = $any($event.target).value; onSearchChange()"
                  [placeholder]="'PROPERTY_DETAILS.UNITS.SEARCH_PLACEHOLDER' | translate"
-                 class="w-full pl-11 pr-4 py-3 border-2 border-gray-300 rounded-xl focus:border-custom-primary focus:ring-2 focus:ring-custom-primary-light transition-all duration-200 bg-white">
+                 class="w-full pl-4 pr-11 py-3 border-2 border-gray-300 rounded-xl focus:border-custom-primary focus:ring-2 focus:ring-custom-primary-light transition-all duration-200 bg-white">
           <div class="absolute inset-y-0 right-0 mr-4 pl-3 flex items-center pointer-events-none z-10">
             <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
@@ -120,15 +118,15 @@
           <div class="flex items-center gap-2">
             <select [value]="sortBy"
                     (change)="sortBy = $any($event.target).value; onSortChange()"
-                    class="px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-custom-primary focus:ring-2 focus:ring-custom-primary-light transition-all duration-200 text-sm bg-white">
-              <option value="name">{{ 'PROPERTY_DETAILS.UNITS.FILTERS.NAME' | translate }}</option>
+                    class="flex-1 min-w-0 px-2 py-2 border-2 border-gray-300 rounded-lg focus:border-custom-primary focus:ring-2 focus:ring-custom-primary-light transition-all duration-200 text-sm bg-white">
+              <option value="code">{{ 'PROPERTY_DETAILS.UNITS.FILTERS.NAME' | translate }}</option>
               <option value="price">{{ 'PROPERTY_DETAILS.UNITS.FILTERS.PRICE' | translate }}</option>
               <option value="type">{{ 'PROPERTY_DETAILS.UNITS.FILTERS.TYPE' | translate }}</option>
               <option value="status">{{ 'PROPERTY_DETAILS.UNITS.FILTERS.STATUS' | translate }}</option>
             </select>
 
             <button (click)="toggleSortDirection()"
-                    class="p-2 border-2 border-gray-300 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all duration-200">
+                    class="flex-shrink-0 p-2 border-2 border-gray-300 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all duration-200">
               <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       [attr.d]="sortDirection === 'asc' ? 'M5 15l7-7 7 7' : 'M19 9l-7 7-7-7'"></path>
@@ -320,6 +318,7 @@
               <div class="font-semibold text-red-800">{{ 'PROPERTY_DETAILS.UNIT_CARD.STATUS.OCCUPIED' | translate }}</div>
               <div class="text-red-700">{{ getTenantName(room) || ('PROPERTY_DETAILS.UNIT_CARD.STATUS.TENANT_NOT_SPECIFIED' | translate) }}</div>
               <div class="text-xs text-red-600 mt-1">{{ getOccupancyLabel(room) }} {{ getVacantSince(room) || ('PROPERTY_DETAILS.UNIT_CARD.STATUS.UNKNOWN_DATE' | translate) }}</div>
+              <div *ngIf="getScheduledEnd(room) as end" class="text-xs text-amber-700 mt-1">{{ 'CONTRACT_TERMINATION.SCHEDULED.LABEL' | translate:{ date: end } }}</div>
               <!-- Date du prochain paiement -->
               <ng-container *ngIf="getNextPaymentDate(room) as nextDate">
                 <div class="flex items-center mt-1.5 text-xs font-medium"
@@ -581,7 +580,7 @@
 
   <!-- Panneau latéral avec nouvelle interface professionnelle -->
   <app-unit-details-panel
-    *ngIf="viewService.isOpen() && viewService.getViewMode() === 'sidebar'"
+    *ngIf="viewService.isOpen()"
     [room]="getUpdatedSelectedRoom()"
     [propertyId]="propertyId"
     [isOpen]="viewService.isOpen()"

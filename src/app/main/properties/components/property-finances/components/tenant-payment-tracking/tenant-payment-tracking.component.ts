@@ -1,3 +1,4 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Component, Input, Output, EventEmitter, OnInit, OnChanges } from '@angular/core';
 import { EnrichedStatisticData } from 'src/app/shared/store';
 import { Store } from '@ngxs/store';
@@ -151,7 +152,7 @@ export class TenantPaymentTrackingComponent implements OnInit, OnChanges {
 
         return {
           tenantId:   tenant.locataire?._id || tenant.room?._id || '',
-          tenantName: tenant.locataire?.fullName || 'Locataire inconnu',
+          tenantName: tenant.locataire?.fullName || this.translateService.instant('PROPERTY_FINANCES.UNKNOWN_TENANT'),
           roomCode:   tenant.room?.code || 'N/A',
           monthlyRent: roomPrice,
           entryDate:   new Date(fa.entryDate),
@@ -341,18 +342,18 @@ export class TenantPaymentTrackingComponent implements OnInit, OnChanges {
   
   exportSummaryToExcel(): void {
     const summaryData = [{
-      'Total locataires': this.paymentSummary.totalTenants,
-      'Locataires à jour': this.paymentSummary.upToDateTenants,
-      'Locataires en retard': this.paymentSummary.lateTenants,
-      'Paiements partiels': this.paymentSummary.partialPaymentTenants,
-      'Locataires en avance': this.paymentSummary.aheadTenants,
-      'Revenus attendus': this.paymentSummary.totalExpectedRevenue,
-      'Revenus reçus': this.paymentSummary.totalReceivedRevenue,
-      'Total avances': this.paymentSummary.totalAdvanceAmount,
-      'Total retards': this.paymentSummary.totalAmountBehind,
-      'Taux global': `${this.paymentSummary.globalPaymentRate.toFixed(1)}%`,
-      'Consistance moyenne': `${this.paymentSummary.averageConsistency.toFixed(1)}%`,
-      'Année': this.selectedYear
+      [this.translateService.instant('PROPERTY_FINANCES.TOTAL_TENANTS')]: this.paymentSummary.totalTenants,
+      [this.translateService.instant('PROPERTY_FINANCES.TENANTS_UP_TO_DATE')]: this.paymentSummary.upToDateTenants,
+      [this.translateService.instant('PROPERTY_FINANCES.LATE_TENANTS')]: this.paymentSummary.lateTenants,
+      [this.translateService.instant('PROPERTY_FINANCES.PARTIAL_PAYMENTS')]: this.paymentSummary.partialPaymentTenants,
+      [this.translateService.instant('PROPERTY_FINANCES.TENANTS_IN_ADVANCE')]: this.paymentSummary.aheadTenants,
+      [this.translateService.instant('PROPERTY_FINANCES.EXPECTED_INCOME')]: this.paymentSummary.totalExpectedRevenue,
+      [this.translateService.instant('PROPERTY_FINANCES.INCOME_RECEIVED')]: this.paymentSummary.totalReceivedRevenue,
+      [this.translateService.instant('PROPERTY_FINANCES.TOTAL_ADVANCES')]: this.paymentSummary.totalAdvanceAmount,
+      [this.translateService.instant('PROPERTY_FINANCES.TOTAL_ARREARS_2')]: this.paymentSummary.totalAmountBehind,
+      [this.translateService.instant('PROPERTY_FINANCES.OVERALL_RATE')]: `${this.paymentSummary.globalPaymentRate.toFixed(1)}%`,
+      [this.translateService.instant('PROPERTY_FINANCES.AVERAGE_CONSISTENCY')]: `${this.paymentSummary.averageConsistency.toFixed(1)}%`,
+      [this.translateService.instant('PROPERTY_FINANCES.YEAR')]: this.selectedYear
     }];
     
     this.exportData.emit({
@@ -386,28 +387,28 @@ export class TenantPaymentTrackingComponent implements OnInit, OnChanges {
       const advanceMonths = (tenant as any).advanceMonths ?? 0;
 
       const lastPayment = tenant.lastPaymentDate
-        ? new Date(tenant.lastPaymentDate).toLocaleDateString('fr-FR')
+        ? new Date(tenant.lastPaymentDate).toLocaleDateString(appLocale())
         : (tenant.lastPaymentMonth !== null && tenant.lastPaymentMonth >= 0)
           ? this.translationUtils.getMonthName(tenant.lastPaymentMonth + 1)
-          : 'Aucun';
+          : this.translateService.instant('PROPERTY_FINANCES.NONE');
 
       return {
-        'Locataire':           tenant.tenantName,
-        'Unité':               tenant.roomCode,
-        'Date d\'entrée':      tenant.entryDate.toLocaleDateString('fr-FR'),
-        'Loyer mensuel':       tenant.monthlyRent,
-        'Mois dus':            tenant.monthsOccupied,
-        'Attendu à ce jour':   tenant.expectedPaymentToDate,
-        'Couvert (projection)':  tenant.totalPaid,
-        'Encaissé réel':         tenant.totalPaidAllTime ?? 0,
-        'Taux recouvrement':   `${tauxNum.toFixed(1)}%`,
-        'Montant en retard':   tenant.amountBehind > 0 ? tenant.amountBehind : 0,
-        'Mois de retard':      tenant.monthsBehind > 0 ? tenant.monthsBehind : 0,
-        'Montant d\'avance':  tenant.advanceAmount > 0 ? tenant.advanceAmount : 0,
-        'Mois d\'avance':     advanceMonths > 0 ? advanceMonths : 0,
-        'Statut':              this.getStatusLabelText(tenant.status),
-        'Dernier paiement':    lastPayment,
-        'Année':               this.selectedYear
+        [this.translateService.instant('PROPERTY_FINANCES.TENANT')]:           tenant.tenantName,
+        [this.translateService.instant('PROPERTY_FINANCES.UNIT')]:               tenant.roomCode,
+        [this.translateService.instant('PROPERTY_FINANCES.MOVE_IN_DATE')]:      tenant.entryDate.toLocaleDateString(appLocale()),
+        [this.translateService.instant('PROPERTY_FINANCES.MONTHLY_RENT')]:       tenant.monthlyRent,
+        [this.translateService.instant('PROPERTY_FINANCES.MONTHS_DUE_2')]:            tenant.monthsOccupied,
+        [this.translateService.instant('PROPERTY_FINANCES.EXPECTED_TO_DATE')]:   tenant.expectedPaymentToDate,
+        [this.translateService.instant('PROPERTY_FINANCES.COVERED_PROJECTION')]:  tenant.totalPaid,
+        [this.translateService.instant('PROPERTY_FINANCES.ACTUALLY_COLLECTED')]:         tenant.totalPaidAllTime ?? 0,
+        [this.translateService.instant('PROPERTY_FINANCES.COLLECTION_RATE_3')]:   `${tauxNum.toFixed(1)}%`,
+        [this.translateService.instant('PROPERTY_FINANCES.AMOUNT_LATE')]:   tenant.amountBehind > 0 ? tenant.amountBehind : 0,
+        [this.translateService.instant('PROPERTY_FINANCES.MONTHS_LATE')]:      tenant.monthsBehind > 0 ? tenant.monthsBehind : 0,
+        [this.translateService.instant('PROPERTY_FINANCES.ADVANCE_AMOUNT')]:  tenant.advanceAmount > 0 ? tenant.advanceAmount : 0,
+        [this.translateService.instant('PROPERTY_FINANCES.MONTHS_IN_ADVANCE')]:     advanceMonths > 0 ? advanceMonths : 0,
+        [this.translateService.instant('PROPERTY_FINANCES.STATUS')]:              this.getStatusLabelText(tenant.status),
+        [this.translateService.instant('PROPERTY_FINANCES.LAST_PAYMENT')]:    lastPayment,
+        [this.translateService.instant('PROPERTY_FINANCES.YEAR')]:               this.selectedYear
       };
     });
   }

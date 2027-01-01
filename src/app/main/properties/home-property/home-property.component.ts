@@ -9,7 +9,7 @@ import { PropertyState, PropertyAction } from 'src/app/shared/store';
 import { PropertyModel } from 'src/app/shared/store/properties/property.model';
 import { LoadingStateService, LoadingState } from 'src/app/shared/services/loading-state.service';
 import { DataDrivenLoaderService } from 'src/app/shared/services/data-driven-loader.service';
-import { PropertyManagerState, ManagedPropertyItem } from 'src/app/shared/store/property-manager';
+import { PropertyManagerState, PropertyManagerAction, ManagedPropertyItem } from 'src/app/shared/store/property-manager';
 import { Router } from '@angular/router';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
 import { ModernFinancialDashboardComponent } from '../components/modern-financial-dashboard/modern-financial-dashboard.component';
@@ -36,6 +36,9 @@ export class HomePropertyComponent implements OnInit, OnDestroy {
 
   // Données
   propertyCount = 0;
+  /** Biens confiés par d'autres propriétaires (gérant). */
+  managedCount = 0;
+  managedLoading = false;
   isLoading = false;
 
   @Select(PropertyState.selectStateProperties)
@@ -68,6 +71,18 @@ export class HomePropertyComponent implements OnInit, OnDestroy {
       .subscribe(properties => {
         this.propertyCount = properties ? properties.length : 0;
       });
+
+    // Biens confiés : ils n'étaient chargés que par la liste, qui ne s'affiche
+    // pas tant qu'aucun bien n'est connu. Un gérant sans bien à lui restait
+    // devant « Ajoutez votre premier bien ».
+    this.managedLoading = true;
+    this._store.dispatch(new PropertyManagerAction.LoadMyAssignments())
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({ complete: () => this.managedLoading = false, error: () => this.managedLoading = false });
+
+    this.managedProperties$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(managed => this.managedCount = managed?.length ?? 0);
 
     this.loading$
       .pipe(takeUntil(this.destroy$))
@@ -137,17 +152,17 @@ export class HomePropertyComponent implements OnInit, OnDestroy {
 
   // Méthode pour vérifier si des propriétés existent
   hasProperties(): boolean {
-    return this.propertyCount > 0;
+    return this.propertyCount + this.managedCount > 0;
   }
 
   // Méthode pour obtenir le texte du compteur
   getPropertyCountText(): string {
     if (this.propertyCount === 0) {
-      return 'Aucune propriété';
+      return this.translate.instant('PROPERTY_PANELS.NO_PROPERTY');
     } else if (this.propertyCount === 1) {
-      return '1 propriété';
+      return this.translate.instant('PROPERTY_PANELS.1_PROPERTY');
     } else {
-      return `${this.propertyCount} propriétés`;
+      return this.translate.instant('PROPERTY_PANELS.PROPERTIES', { p0: this.propertyCount });
     }
   }
 }

@@ -1,8 +1,8 @@
 import { Component, Inject, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Store } from '@ngxs/store';
-import { PropertyManagerAction, ManagerPermission, PERMISSION_LABELS, PropertyManagerAssignment } from 'src/app/shared/store/property-manager';
-import { TranslatePipe } from '@ngx-translate/core';
+import { PropertyManagerAction, ManagerPermission, MANAGER_PERMISSIONS, PropertyManagerAssignment } from 'src/app/shared/store/property-manager';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NgFor, NgIf, AsyncPipe } from '@angular/common';
 
 export interface EditPermissionsModalData {
@@ -24,16 +24,7 @@ export interface EditPermissionsModalData {
 })
 export class EditPermissionsModalComponent implements OnInit {
 
-  allPermissions: { key: ManagerPermission; label: string; description: string }[] = [
-    { key: 'VIEW_PROPERTY',    label: PERMISSION_LABELS['VIEW_PROPERTY'],    description: 'Consulter les informations générales du bien' },
-    { key: 'MANAGE_UNITS',     label: PERMISSION_LABELS['MANAGE_UNITS'],     description: 'Ajouter, modifier et supprimer des unités' },
-    { key: 'MANAGE_TENANTS',   label: PERMISSION_LABELS['MANAGE_TENANTS'],   description: 'Gérer les locataires et les assignations' },
-    { key: 'MANAGE_CONTRACTS', label: PERMISSION_LABELS['MANAGE_CONTRACTS'], description: 'Créer et résilier des contrats de location' },
-    { key: 'MANAGE_PAYMENTS',  label: PERMISSION_LABELS['MANAGE_PAYMENTS'],  description: 'Enregistrer et modifier les paiements' },
-    { key: 'VIEW_FINANCES',    label: PERMISSION_LABELS['VIEW_FINANCES'],    description: 'Consulter les données financières' },
-    { key: 'MANAGE_FINANCES',  label: PERMISSION_LABELS['MANAGE_FINANCES'],  description: 'Modifier les paramètres financiers' },
-    { key: 'FULL_ACCESS',      label: PERMISSION_LABELS['FULL_ACCESS'],      description: 'Accès complet à toutes les fonctionnalités' }
-  ];
+  readonly allPermissions = MANAGER_PERMISSIONS;
 
   selectedPermissions: ManagerPermission[] = [];
   loading$ = this.store.select((state: any) => state.propertyManager?.loading);
@@ -41,6 +32,7 @@ export class EditPermissionsModalComponent implements OnInit {
 
   constructor(
     private store: Store,
+    private translate: TranslateService,
     public dialogRef: MatDialogRef<EditPermissionsModalComponent>,
     @Inject(MAT_DIALOG_DATA) public data: EditPermissionsModalData
   ) {}
@@ -89,11 +81,11 @@ export class EditPermissionsModalComponent implements OnInit {
   }
 
   getManagerName(): string {
-    return this.data.assignment.manager?.name || this.data.assignment.manager?.email || 'Gérant';
+    return this.data.assignment.manager?.name || this.data.assignment.manager?.email || this.data.assignment.manager?.phoneNumber || this.translate.instant('PROPERTY_MANAGERS.MANAGED_PROPERTIES.MANAGER_BADGE');
   }
 
   getManagerEmail(): string {
-    return this.data.assignment.manager?.email || '';
+    return this.data.assignment.manager?.email || this.data.assignment.manager?.phoneNumber || '';
   }
 
   getManagerAvatar(): string {
@@ -101,11 +93,14 @@ export class EditPermissionsModalComponent implements OnInit {
     return name.charAt(0).toUpperCase();
   }
 
-  getChangeSummary(): { added: string[]; removed: string[] } {
+  /** Droits ajoutés et retirés, en clair. */
+  getChangeSummary(): { added: string; removed: string } {
     const original = this.data.assignment.permissions || [];
-    const added = this.selectedPermissions.filter(p => !original.includes(p));
-    const removed = original.filter(p => !this.selectedPermissions.includes(p));
-    return { added, removed };
+    const names = (list: ManagerPermission[]) => list.map((p) => this.translate.instant('PROPERTY_MANAGERS.PERMISSIONS.' + p)).join(', ');
+    return {
+      added: names(this.selectedPermissions.filter(p => !original.includes(p))),
+      removed: names(original.filter(p => !this.selectedPermissions.includes(p))),
+    };
   }
 
   submit(): void {

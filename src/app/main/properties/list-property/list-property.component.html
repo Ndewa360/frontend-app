@@ -235,7 +235,7 @@
 
                 <!-- Droits accordés -->
                 <div class="lp-card__perms">
-                  <span class="lp-perm-chip" *ngFor="let perm of item.permissions.slice(0, 3)">{{ perm }}</span>
+                  <span class="lp-perm-chip" *ngFor="let perm of item.permissions.slice(0, 3)">{{ 'PROPERTY_MANAGERS.PERMISSIONS.' + perm | translate }}</span>
                   <span class="lp-perm-chip lp-perm-chip--more" *ngIf="item.permissions.length > 3">
                     +{{ item.permissions.length - 3 }}
                   </span>

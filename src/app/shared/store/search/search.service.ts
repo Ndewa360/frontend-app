@@ -1,3 +1,4 @@
+import { silentHttp } from '../../http/http-error-context';
 import { Injectable } from "@angular/core";
 import { SearchPropertyModel } from "./search.model";
 import { HttpClient, HttpParams } from "@angular/common/http";
@@ -105,7 +106,8 @@ export class SearchService {
 
     getSearchByIdRoom(idRoom: string): Observable<ApiResultFormat<SearchPropertyModel>> {
         return this._httpClient.get<ApiResultFormat<SearchPropertyModel>>(
-            `${environment.apiUrl}/search/by-idroom/${idRoom}`
+            `${environment.apiUrl}/search/by-idroom/${idRoom}`,
+            { context: silentHttp() } // la page affiche son propre message
         );
     }
 

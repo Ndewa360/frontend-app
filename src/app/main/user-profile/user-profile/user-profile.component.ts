@@ -3,7 +3,7 @@ import { Select, Store } from '@ngxs/store';
 import { ActivatedRoute } from '@angular/router';
 import { Observable, Subject } from 'rxjs';
 import { UserProfileModel, UserProfileState, UserProfileAction } from 'src/app/shared/store';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AppLoaderComponent } from '../../../../@youpez/components/app-loader/app-loader.component';
 import { UserProfileInfosComponent } from '../components/user-profile-infos/user-profile-infos.component';
 import { IbmIconComponent } from '../../../../@youpez/components/ibm-icon/ibm-icon.component';
@@ -29,7 +29,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   @Select(UserProfileState.selectStateUserProfile) userProfile$: Observable<UserProfileModel>;
   @Select(UserProfileState.selectStateLoading) profileStateLoading$: Observable<boolean>;
 
-  title = 'Mon Profil';
+  title = this.translate.instant('PROFILE_MENU.MY_PROFILE');
   activeSection = 'personal';
   isAgent = false;
 
@@ -40,21 +40,21 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   private intersectionObserver: IntersectionObserver;
 
   profileSections: ProfileSection[] = [
-    { id: 'personal', label: 'Informations personnelles', labelKey: 'PROFILE.SECTIONS.PERSONAL', icon: 'user' },
-    { id: 'access', label: 'Connexion et WhatsApp', labelKey: 'PROFILE.SECTIONS.ACCESS', icon: 'security' },
-    { id: 'contact', label: 'Contacts & Réseaux', labelKey: 'PROFILE.SECTIONS.CONTACT', icon: 'phone' },
+    { id: 'personal', label: this.translate.instant('PROFILE_MENU.PERSONAL_INFORMATION'), labelKey: 'PROFILE.SECTIONS.PERSONAL', icon: 'user' },
+    { id: 'access', label: this.translate.instant('PROFILE_MENU.SIGN_IN_AND_WHATSAPP'), labelKey: 'PROFILE.SECTIONS.ACCESS', icon: 'security' },
+    { id: 'contact', label: this.translate.instant('PROFILE_MENU.CONTACTS_NETWORKS'), labelKey: 'PROFILE.SECTIONS.CONTACT', icon: 'phone' },
     { id: 'location', label: 'Localisation', labelKey: 'PROFILE.SECTIONS.LOCATION', icon: 'location' },
     { id: 'localization', label: 'Langue & Devise', labelKey: 'PROFILE.SECTIONS.LOCALIZATION', icon: 'globe' },
     { id: 'display', label: 'Affichage', labelKey: 'PROFILE.SECTIONS.DISPLAY', icon: 'view' },
-    { id: 'agent', label: 'Agent', labelKey: 'PROFILE.SECTIONS.AGENT', icon: 'userAvatar' },
-    { id: 'privacy', label: 'Mes données & Cookies', labelKey: 'PROFILE.SECTIONS.PRIVACY', icon: 'security' },
-    { id: 'report', label: 'Signaler un problème', labelKey: 'PROFILE.SECTIONS.REPORT', icon: 'warning' },
-    { id: 'danger', label: 'Zone dangereuse', labelKey: 'PROFILE.SECTIONS.DANGER', icon: 'warning' }
+    { id: 'agent', label: this.translate.instant('PROFILE_MENU.AGENT'), labelKey: 'PROFILE.SECTIONS.AGENT', icon: 'userAvatar' },
+    { id: 'privacy', label: this.translate.instant('PROFILE_MENU.MY_DATA_COOKIES'), labelKey: 'PROFILE.SECTIONS.PRIVACY', icon: 'security' },
+    { id: 'report', label: this.translate.instant('PROFILE_MENU.REPORT_A_PROBLEM'), labelKey: 'PROFILE.SECTIONS.REPORT', icon: 'warning' },
+    { id: 'danger', label: this.translate.instant('PROFILE_MENU.DANGER_ZONE'), labelKey: 'PROFILE.SECTIONS.DANGER', icon: 'warning' }
   ];
 
   private destroy$ = new Subject<void>();
 
-  constructor(
+  constructor(private translate: TranslateService, 
     private _store: Store,
     private route: ActivatedRoute,
   ){}

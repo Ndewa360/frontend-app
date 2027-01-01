@@ -122,11 +122,11 @@
             <th>{{ 'TENANT_PAYMENT_TRACKING.TABLE.TENANT' | translate }}</th>
             <th>{{ 'TENANT_PAYMENT_TRACKING.TABLE.UNIT' | translate }}</th>
             <th>{{ 'TENANT_PAYMENT_TRACKING.TABLE.MONTHLY_RENT' | translate }}</th>
-            <th>Attendu à ce jour</th>
-            <th title="Mois de l'année couverts par le cumul des paiements depuis l'entrée (projection)">Couvert {{ selectedYear }} &#9432;</th>
-            <th title="Montants réellement reçus dans l'année (datePayment dans l'année)">Encaissé {{ selectedYear }} &#9432;</th>
+            <th>{{ 'PROPERTY_FINANCES.EXPECTED_TO_DATE' | translate }}</th>
+            <th [title]="'PROPERTY_FINANCES.MONTHS_OF_THE_YEAR_COVERED_BY' | translate">{{ 'PROPERTY_FINANCES.COVERED_2' | translate : { p0: selectedYear } }}</th>
+            <th [title]="'PROPERTY_FINANCES.AMOUNTS_ACTUALLY_RECEIVED_DURING_THE_YEAR' | translate">{{ 'PROPERTY_FINANCES.COLLECTED_2' | translate : { p0: selectedYear } }}</th>
             <th>{{ 'TENANT_PAYMENT_TRACKING.TABLE.BEHIND' | translate }}</th>
-            <th>Taux recouvrement</th>
+            <th>{{ 'PROPERTY_FINANCES.COLLECTION_RATE_3' | translate }}</th>
             <th>{{ 'TENANT_PAYMENT_TRACKING.TABLE.STATUS' | translate }}</th>
             <th>{{ 'TENANT_PAYMENT_TRACKING.TABLE.LAST_PAYMENT' | translate }}</th>
             <th>{{ 'TENANT_PAYMENT_TRACKING.TABLE.NEXT_PAYMENT' | translate }}</th>
@@ -164,21 +164,21 @@
             <!-- Total attendu à ce jour -->
             <td>
               <div class="text-gray-900">{{ tenant.expectedPaymentToDate | currency:'XAF':'symbol':'1.0-0' }}</div>
-              <div class="text-xs text-gray-400">{{ tenant.monthsOccupied | number:'1.0-1' }} mois dus</div>
+              <div class="text-xs text-gray-400">{{ 'PROPERTY_FINANCES.MONTHS_DUE' | translate : { p0: (tenant.monthsOccupied | number:'1.0-1') } }}</div>
             </td>
 
             <!-- Couvert dans l'année (projection cumul) -->
             <td>
               <div class="font-medium text-green-600">{{ tenant.totalPaid | currency:'XAF':'symbol':'1.0-0' }}</div>
               <div class="text-xs text-gray-400">
-                {{ (tenant)['coveredMonthsInYear'] ?? 0 }}/{{ (tenant)['monthsDueInYear'] ?? tenant.monthsOccupied }} mois
+                {{ 'PROPERTY_FINANCES.MONTHS' | translate : { p0: ((tenant)['coveredMonthsInYear'] ?? 0), p1: ((tenant)['monthsDueInYear'] ?? tenant.monthsOccupied) } }}
               </div>
             </td>
 
             <!-- Encaissé dans l'année (réel, datePayment dans l'année) -->
             <td>
               <div class="font-medium text-blue-600">{{ (tenant.totalPaidAllTime ?? 0) | currency:'XAF':'symbol':'1.0-0' }}</div>
-              <div class="text-xs text-gray-400">encaissements réels {{ selectedYear }}</div>
+              <div class="text-xs text-gray-400">{{ 'PROPERTY_FINANCES.ACTUAL_COLLECTIONS' | translate : { p0: selectedYear } }}</div>
             </td>
 
             <!-- Montant en retard -->
@@ -221,18 +221,18 @@
                 </span>
                 <span *ngIf="tenant.status === 'behind' && tenant.monthsBehind > 0"
                       class="status-sub-label status-sub-behind">
-                  {{ tenant.monthsBehind }} mois de retard
+                  {{ 'PROPERTY_FINANCES.MONTH_S_LATE' | translate : { p0: tenant.monthsBehind } }}
                 </span>
                 <span *ngIf="tenant.status === 'advance' && getAdvanceMonths(tenant) > 0"
                       class="status-sub-label status-sub-ahead">
-                  {{ getAdvanceMonths(tenant) }} mois d'avance
+                  {{ 'PROPERTY_FINANCES.MONTH_S_IN_ADVANCE' | translate : { p0: getAdvanceMonths(tenant) } }}
                   <ng-container *ngIf="getAdvanceRemainder(tenant) > 0">
-                    + {{ getAdvanceRemainder(tenant) | currency:'XAF':'symbol':'1.0-0' }} de reliquat
+                    {{ 'PROPERTY_FINANCES.LEFT_OVER' | translate : { p0: (getAdvanceRemainder(tenant) | currency:'XAF':'symbol':'1.0-0') } }}
                   </ng-container>
                 </span>
                 <span *ngIf="tenant.status === 'advance' && getAdvanceMonths(tenant) === 0 && getAdvanceRemainder(tenant) > 0"
                       class="status-sub-label status-sub-ahead">
-                  {{ getAdvanceRemainder(tenant) | currency:'XAF':'symbol':'1.0-0' }} d'avance partielle
+                  {{ 'PROPERTY_FINANCES.PARTIAL_ADVANCE' | translate : { p0: (getAdvanceRemainder(tenant) | currency:'XAF':'symbol':'1.0-0') } }}
                 </span>
               </div>
             </td>

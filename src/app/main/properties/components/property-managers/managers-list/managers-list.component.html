@@ -31,15 +31,15 @@
               class="avatar"
             />
             <div class="manager-details">
-              <strong>{{ manager.manager?.name || 'Gérant' }}</strong>
+              <strong>{{ manager.manager?.name || ('PROPERTY_MANAGERS.MANAGED_PROPERTIES.MANAGER_BADGE' | translate) }}</strong>
               <span class="email">{{ manager.manager?.email || manager.manager?.phoneNumber }}</span>
-              <span class="date">{{ 'PROPERTY_MANAGERS.ASSIGNED_ON' | translate }} {{ manager.createdAt | date:'dd/MM/yyyy' }}</span>
+              <span class="date">{{ 'PROPERTY_MANAGERS.ASSIGNED_ON' | translate }} {{ manager.createdAt | date:'shortDate' }}</span>
             </div>
           </div>
 
           <div class="manager-permissions">
             <span class="perm-badge" *ngFor="let perm of manager.permissions">
-              {{ getPermissionLabel(perm) }}
+              {{ 'PROPERTY_MANAGERS.PERMISSIONS.' + perm | translate }}
             </span>
           </div>
 

@@ -1,3 +1,4 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { withLeaseRents } from 'src/app/shared/utils/lease-rent';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -329,7 +330,7 @@ export class PropertyDetailsCompleteComponent implements OnInit, OnDestroy {
   }
 
   formatPrice(amount: number): string {
-    return new Intl.NumberFormat('fr-FR', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency', currency: 'XAF',
       minimumFractionDigits: 0, maximumFractionDigits: 0
     }).format(amount);

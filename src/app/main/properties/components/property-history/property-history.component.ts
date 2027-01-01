@@ -1,3 +1,4 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Component, Input, OnInit, OnDestroy, OnChanges, SimpleChanges } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { Subject } from 'rxjs';
@@ -22,6 +23,7 @@ import { ModernPaymentModalComponent } from '../modern-payment-modal/modern-paym
 import { ModernDeletePaymentModalComponent } from '../modern-delete-payment-modal/modern-delete-payment-modal.component';
 import { PaymentReceiptModalComponent } from '../payment-receipt-modal/payment-receipt-modal.component';
 import { ExportService, ExportColumn } from '../../services/export.service';
+import { toLocalIsoDate } from 'src/app/shared/utils/local-date';
 import { SelectModule } from 'carbon-components-angular';
 import { FormsModule } from '@angular/forms';
 import { NgIf, NgFor } from '@angular/common';
@@ -44,8 +46,9 @@ interface FilterOptions {
   tenantId: string;
   roomId: string;
   dateRange: {
-    start: Date | null;
-    end: Date | null;
+    /** Valeurs des champs date : « AAAA-MM-JJ », vide quand rien n'est choisi. */
+    start: string | null;
+    end: string | null;
   };
   period: 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year' | 'custom';
   amountRange: {
@@ -248,12 +251,10 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
     filtered = this.applyPeriodFilter(filtered);
 
     // Filtre par plage de dates personnalisée
-    if (this.filters.dateRange.start) {
-      filtered = filtered.filter(item => item.date >= this.filters.dateRange.start!);
-    }
-    if (this.filters.dateRange.end) {
-      filtered = filtered.filter(item => item.date <= this.filters.dateRange.end!);
-    }
+    // Jours comparés dans le fuseau de l'utilisateur, dernier jour inclus.
+    const { start, end } = this.filters.dateRange;
+    if (start) filtered = filtered.filter(item => toLocalIsoDate(item.date) >= start);
+    if (end) filtered = filtered.filter(item => toLocalIsoDate(item.date) <= end);
 
     // Filtre par montant
     if (this.filters.amountRange.min !== null) {
@@ -408,46 +409,11 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
     this.isFiltersExpanded = !this.isFiltersExpanded;
   }
 
-  // Méthodes utilitaires
-  getEventTypeLabel(type: string): string {
-    const labels = {
-      'payment': 'Paiement',
-      'maintenance': 'Maintenance',
-      'tenant_move_in': 'Emménagement',
-      'tenant_move_out': 'Déménagement',
-      'contract_renewal': 'Renouvellement'
-    };
-    return labels[type as keyof typeof labels] || type;
-  }
-
-  getEventIcon(type: string): string {
-    const icons = {
-      'payment': 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1',
-      'maintenance': 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
-      'tenant_move_in': 'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z',
-      'tenant_move_out': 'M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12h-6',
-      'contract_renewal': 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'
-    };
-    return icons[type as keyof typeof icons] || '';
-  }
-
-  getUnitName(unitId: string): string {
-    // Cette méthode devrait récupérer le nom de l'unité depuis le store ou un service
-    // Pour l'instant, on retourne un nom générique
-    return `Unité ${unitId.slice(-4)}`;
-  }
-
-  getTenantName(tenantId: string): string {
-    // Cette méthode devrait récupérer le nom du locataire depuis le store ou un service
-    // Pour l'instant, on retourne un nom générique
-    return `Locataire ${tenantId.slice(-4)}`;
-  }
-
   // === MÉTHODES UTILITAIRES ===
 
   formatPrice(price: number | null | undefined): string {
     if (!price) return '0 FCFA';
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0
@@ -456,7 +422,7 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
 
   formatDate(date: Date | string | null | undefined): string {
     if (!date) return 'N/A';
-    return new Date(date).toLocaleDateString('fr-FR', {
+    return new Date(date).toLocaleDateString(appLocale(), {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -465,7 +431,7 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
 
   formatTime(date: Date | string | null | undefined): string {
     if (!date) return '';
-    return new Date(date).toLocaleTimeString('fr-FR', {
+    return new Date(date).toLocaleTimeString(appLocale(), {
       hour: '2-digit',
       minute: '2-digit'
     });
@@ -473,7 +439,7 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
 
   formatDateTime(date: Date | string | null | undefined): string {
     if (!date) return 'N/A';
-    return new Date(date).toLocaleString('fr-FR', {
+    return new Date(date).toLocaleString(appLocale(), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -484,8 +450,8 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
 
   getTypeLabel(type: LocationPaymentType): string {
     switch (type) {
-    case 'LOCATION': return 'Loyer';
-    case 'CAUTION': return 'Caution';
+    case 'LOCATION': return this.translate.instant('PROPERTY_PANELS.RENT');
+    case 'CAUTION': return this.translate.instant('PROPERTY_PANELS.DEPOSIT');
     default: return type;
     }
   }
@@ -548,8 +514,8 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
            this.filters.tenantId !== '' ||
            this.filters.roomId !== '' ||
            this.filters.period !== 'all' ||
-           this.filters.dateRange.start !== null ||
-           this.filters.dateRange.end !== null ||
+           !!this.filters.dateRange.start ||
+           !!this.filters.dateRange.end ||
            this.filters.amountRange.min !== null ||
            this.filters.amountRange.max !== null;
   }
@@ -566,25 +532,25 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   getRoomDisplayName(room: RoomModel): string {
-    if (!room) return 'Unité inconnue';
+    if (!room) return this.translate.instant('PROPERTY_PANELS.UNKNOWN_UNIT');
 
     // Utiliser le code de l'unité du modèle RoomModel
     const code = room.code || room._id?.substring(0, 8) || 'N/A';
 
     // Ajouter le type d'unité pour plus de clarté
-    let prefix = 'Unité';
+    let prefix = this.translate.instant('PROPERTY_PANELS.UNIT_3');
     switch (room.type) {
     case 'room':
-      prefix = 'Chambre';
+      prefix = this.translate.instant('PROPERTY_PANELS.ROOM');
       break;
     case 'studio':
-      prefix = 'Studio';
+      prefix = this.translate.instant('PROPERTY_PANELS.STUDIO');
       break;
     case 'simple_apartment':
-      prefix = 'Appartement';
+      prefix = this.translate.instant('PROPERTY_PANELS.APARTMENT');
       break;
     case 'furnished_apartment':
-      prefix = 'App. Meublé';
+      prefix = this.translate.instant('PROPERTY_PANELS.FURNISHED_APT');
       break;
     }
 
@@ -601,24 +567,24 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
    */
   exportHistoryToCSV(): void {
     const columns: ExportColumn[] = [
-      { key: 'date', label: 'Date', formatter: ExportService.formatters.date, width: 14 },
-      { key: 'date', label: 'Heure', formatter: (value) => this.formatTime(value), width: 10 },
-      { key: 'type', label: 'Type', formatter: (value) => this.getTypeLabel(value), width: 18 },
-      { key: 'amount', label: 'Montant', formatter: ExportService.formatters.currency, total: true, width: 16 },
-      { key: 'reference', label: 'Référence', width: 20 },
-      { key: 'tenant.name', label: 'Locataire', width: 22 },
-      { key: 'room.code', label: 'Unité', width: 12 },
-      { key: 'reason', label: 'Motif', width: 24 }
+      { key: 'date', label: this.translate.instant('PROPERTY_PANELS.DATE'), formatter: ExportService.formatters.date, width: 14 },
+      { key: 'date', label: this.translate.instant('PROPERTY_PANELS.TIME'), formatter: (value) => this.formatTime(value), width: 10 },
+      { key: 'type', label: this.translate.instant('PROPERTY_PANELS.TYPE'), formatter: (value) => this.getTypeLabel(value), width: 18 },
+      { key: 'amount', label: this.translate.instant('PROPERTY_PANELS.AMOUNT'), formatter: ExportService.formatters.currency, total: true, width: 16 },
+      { key: 'reference', label: this.translate.instant('PROPERTY_PANELS.REFERENCE'), width: 20 },
+      { key: 'tenant.fullName', label: this.translate.instant('PROPERTY_PANELS.TENANT'), width: 22 },
+      { key: 'room.code', label: this.translate.instant('PROPERTY_PANELS.UNIT_3'), width: 12 },
+      { key: 'reason', label: this.translate.instant('PROPERTY_PANELS.REASON'), width: 24 }
     ];
 
     const propertyName = this.property?.name || `Propriete_${this.propertyId}`;
     this.exportService.exportToCSV({
       filename: 'Historique_Paiements',
       propertyName,
-      title: 'Historique des paiements',
-      subtitle: `Bien : ${propertyName}`,
+      title: this.translate.instant('PROPERTY_PANELS.PAYMENT_HISTORY'),
+      subtitle: this.translate.instant('PROPERTY_PANELS.PROPERTY', { p0: propertyName }),
       metadata: [
-        { label: 'Écritures exportées', value: this.filteredHistory.length }
+        { label: this.translate.instant('PROPERTY_PANELS.EXPORTED_ENTRIES'), value: this.filteredHistory.length }
       ],
       columns,
       data: this.filteredHistory
@@ -630,14 +596,14 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
    */
   exportHistoryToExcel(): void {
     const columns: ExportColumn[] = [
-      { key: 'date', label: 'Date', formatter: ExportService.formatters.date, width: 14 },
-      { key: 'date', label: 'Heure', formatter: (value) => this.formatTime(value), width: 10 },
-      { key: 'type', label: 'Type', formatter: (value) => this.getTypeLabel(value), width: 18 },
-      { key: 'amount', label: 'Montant', formatter: ExportService.formatters.currency, total: true, width: 16 },
-      { key: 'reference', label: 'Référence', width: 20 },
-      { key: 'tenant.name', label: 'Locataire', width: 22 },
-      { key: 'room.code', label: 'Unité', width: 12 },
-      { key: 'reason', label: 'Motif', width: 24 }
+      { key: 'date', label: this.translate.instant('PROPERTY_PANELS.DATE'), formatter: ExportService.formatters.date, width: 14 },
+      { key: 'date', label: this.translate.instant('PROPERTY_PANELS.TIME'), formatter: (value) => this.formatTime(value), width: 10 },
+      { key: 'type', label: this.translate.instant('PROPERTY_PANELS.TYPE'), formatter: (value) => this.getTypeLabel(value), width: 18 },
+      { key: 'amount', label: this.translate.instant('PROPERTY_PANELS.AMOUNT'), formatter: ExportService.formatters.currency, total: true, width: 16 },
+      { key: 'reference', label: this.translate.instant('PROPERTY_PANELS.REFERENCE'), width: 20 },
+      { key: 'tenant.fullName', label: this.translate.instant('PROPERTY_PANELS.TENANT'), width: 22 },
+      { key: 'room.code', label: this.translate.instant('PROPERTY_PANELS.UNIT_3'), width: 12 },
+      { key: 'reason', label: this.translate.instant('PROPERTY_PANELS.REASON'), width: 24 }
     ];
 
     const propertyName = this.property?.name || `Propriete_${this.propertyId}`;
@@ -645,10 +611,10 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
       filename: 'Historique_Paiements',
       sheetName: 'Historique',
       propertyName,
-      title: 'Historique des paiements',
-      subtitle: `Bien : ${propertyName}`,
+      title: this.translate.instant('PROPERTY_PANELS.PAYMENT_HISTORY'),
+      subtitle: this.translate.instant('PROPERTY_PANELS.PROPERTY', { p0: propertyName }),
       metadata: [
-        { label: 'Écritures exportées', value: this.filteredHistory.length }
+        { label: this.translate.instant('PROPERTY_PANELS.EXPORTED_ENTRIES'), value: this.filteredHistory.length }
       ],
       columns,
       data: this.filteredHistory
@@ -717,7 +683,7 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
       maxHeight: '90vh',
       data: {
         payment: payment.rawPayment,
-        tenant: payment.tenant ? { fullName: payment.tenant.fullName, email: payment.tenant.email || payment.tenant.emailRef, phoneNumber: payment.tenant.phoneNumber || payment.tenant.phoneNumberRef } : null,
+        tenant: payment.tenant ? { fullName: payment.tenant.fullName, email: payment.tenant.email, phoneNumber: payment.tenant.phoneNumber } : null,
         room: payment.room ? { code: payment.room.code, price: payment.room.price, type: payment.room.type } : null,
         owner: owner ? { name: owner.name || owner.fullName, email: owner.email, phoneNumber: owner.phoneNumber } : null,
         propertyName: this.property?.name,
@@ -836,7 +802,7 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
   // === MÉTHODES UTILITAIRES ===
 
   formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0
@@ -846,11 +812,11 @@ export class PropertyHistoryComponent implements OnInit, OnDestroy, OnChanges {
   getPaymentTypeLabel(type: LocationPaymentType): string {
     switch (type) {
     case LocationPaymentType.LOCATION:
-      return 'Loyer';
+      return this.translate.instant('PROPERTY_PANELS.RENT');
     case LocationPaymentType.CAUTION:
-      return 'Caution';
+      return this.translate.instant('PROPERTY_PANELS.DEPOSIT');
     default:
-      return 'Autre';
+      return this.translate.instant('PROPERTY_PANELS.OTHER');
     }
   }
 

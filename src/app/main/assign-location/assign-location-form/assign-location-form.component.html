@@ -5,7 +5,7 @@
                 <div fxFlex="100%"  class="app-form__item">
                     <ibm-label  [invalid]="isValid('roomId')" [invalidText]="'ASSIGNMENT.UNIT_REQUIRED' | translate">
                     {{ 'ASSIGNMENT.CHOOSE_UNIT' | translate }} 
-                        <ibm-combo-box class="mt-2"
+                        <ibm-combo-box class="mt-2" [placeholder]="'CONTRACT_EDITOR.SELECT' | translate"
                         [items]="roomList"
                         formControlName="roomId"
                         theme="dark"
@@ -18,7 +18,7 @@
                 <div fxFlex="100%"  class="app-form__item">
                     <ibm-label [invalid]="isValid('locataireId')" [invalidText]="'ASSIGNMENT.TENANT_REQUIRED' | translate">
                     {{ 'ASSIGNMENT.CHOOSE_TENANT' | translate }} 
-                        <ibm-combo-box class="mt-2"
+                        <ibm-combo-box class="mt-2" [placeholder]="'CONTRACT_EDITOR.SELECT' | translate"
                             [items]="locataireList"
                             formControlName="locataireId"
                             theme="dark"
@@ -54,7 +54,7 @@
                     <div fxFlex="100%" fxFlex.gt-md="50%" class="app-form__item">
                         <ibm-label [invalid]="isValid('locataireId')" [invalidText]="'ASSIGNMENT.FINANCIAL_STATE_REQUIRED' | translate">
                             {{ 'ASSIGNMENT.TENANT_BALANCE' | translate }} 
-                                <ibm-combo-box class="mt-2"
+                                <ibm-combo-box class="mt-2" [placeholder]="'CONTRACT_EDITOR.SELECT' | translate"
                                     [items]="fiancialStateList"
                                     formControlName="initialFinancialState"
                                     theme="dark"

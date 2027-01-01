@@ -29,13 +29,6 @@ const routes: Routes = [
       //   },
       // },
       {
-        path: 'contract',
-        loadChildren: () => import('./contract/contract.module').then(m => m.ContractModule),
-        data: {
-          breadcrumb: 'Contrat'
-        },
-      },
-      {
         path: 'contract-templates',
         loadChildren: () => import('./contract-templates/contract-templates.module').then(m => m.ContractTemplatesModule),
         data: {

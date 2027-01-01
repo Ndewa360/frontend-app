@@ -130,20 +130,6 @@ export class CityResolverService {
   }
 
   /**
-   * Obtenir la ville par défaut (Bangangté)
-   */
-  getDefaultCity(): Observable<CityModel | null> {
-    return this.getCityByNameOrId('Bangangté');
-  }
-
-  /**
-   * Obtenir l'ID de la ville par défaut
-   */
-  getDefaultCityId(): Observable<string | null> {
-    return this.getCityIdByName('Bangangté');
-  }
-
-  /**
    * Convertir les paramètres URL pour utiliser les noms de ville
    */
   convertUrlParamsToNames(params: { [key: string]: any }): Observable<{ [key: string]: any }> {

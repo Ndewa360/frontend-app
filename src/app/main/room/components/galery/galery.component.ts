@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, Inject, OnDestroy, OnInit, AfterViewInit, ViewEncapsulation } from '@angular/core';
 import { FormBuilder } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -43,8 +44,7 @@ interface UploadItem {
     NgFor,
     GaleryVideo360ItemComponent,
     FileUploadComponent,
-    FileSizePipe
-  ]
+    FileSizePipe, TranslatePipe]
 })
 export class GaleryComponent implements OnInit, AfterViewInit, OnDestroy {
   private destroy$ = new Subject<void>();

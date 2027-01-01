@@ -58,30 +58,30 @@
       <label
         *ngFor="let perm of allPermissions"
         class="epm-perm"
-        [class.epm-perm--selected]="isPermissionSelected(perm.key)"
-        [class.epm-perm--added]="isAdded(perm.key)"
-        [class.epm-perm--removed]="isRemoved(perm.key)"
-        [class.epm-perm--full]="perm.key === 'FULL_ACCESS'"
+        [class.epm-perm--selected]="isPermissionSelected(perm)"
+        [class.epm-perm--added]="isAdded(perm)"
+        [class.epm-perm--removed]="isRemoved(perm)"
+        [class.epm-perm--full]="perm === 'FULL_ACCESS'"
       >
         <div class="epm-perm__check">
           <input
             type="checkbox"
-            [checked]="isPermissionSelected(perm.key)"
-            (change)="togglePermission(perm.key)"
+            [checked]="isPermissionSelected(perm)"
+            (change)="togglePermission(perm)"
           />
           <span class="epm-perm__checkmark">
-            <svg *ngIf="isPermissionSelected(perm.key)" viewBox="0 0 12 12" fill="currentColor">
+            <svg *ngIf="isPermissionSelected(perm)" viewBox="0 0 12 12" fill="currentColor">
               <path d="M10 3L5 8.5 2 5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
             </svg>
           </span>
         </div>
         <div class="epm-perm__content">
           <div class="epm-perm__header">
-            <span class="epm-perm__label">{{ perm.label }}</span>
-            <span class="epm-perm__badge" *ngIf="isAdded(perm.key)">+</span>
-            <span class="epm-perm__badge epm-perm__badge--removed" *ngIf="isRemoved(perm.key)">−</span>
+            <span class="epm-perm__label">{{ 'PROPERTY_MANAGERS.PERMISSIONS.' + perm | translate }}</span>
+            <span class="epm-perm__badge" *ngIf="isAdded(perm)">+</span>
+            <span class="epm-perm__badge epm-perm__badge--removed" *ngIf="isRemoved(perm)">−</span>
           </div>
-          <span class="epm-perm__desc">{{ perm.description }}</span>
+          <span class="epm-perm__desc">{{ 'PROPERTY_MANAGERS.PERMISSION_HELP.' + perm | translate }}</span>
         </div>
       </label>
     </div>
@@ -95,16 +95,16 @@
         {{ 'PROPERTY_MANAGERS.EDIT_PERMISSIONS.CHANGES_SUMMARY' | translate }}
       </div>
       <div class="epm-changes__body">
-        <div *ngIf="getChangeSummary().added.length > 0" class="epm-changes__row epm-changes__row--added">
+        <div *ngIf="getChangeSummary().added" class="epm-changes__row epm-changes__row--added">
           <span class="epm-changes__icon">+</span>
           <span>{{ 'PROPERTY_MANAGERS.EDIT_PERMISSIONS.ADDED' | translate }} :
-            <strong>{{ getChangeSummary().added.join(', ') }}</strong>
+            <strong>{{ getChangeSummary().added }}</strong>
           </span>
         </div>
-        <div *ngIf="getChangeSummary().removed.length > 0" class="epm-changes__row epm-changes__row--removed">
+        <div *ngIf="getChangeSummary().removed" class="epm-changes__row epm-changes__row--removed">
           <span class="epm-changes__icon">−</span>
           <span>{{ 'PROPERTY_MANAGERS.EDIT_PERMISSIONS.REMOVED' | translate }} :
-            <strong>{{ getChangeSummary().removed.join(', ') }}</strong>
+            <strong>{{ getChangeSummary().removed }}</strong>
           </span>
         </div>
       </div>

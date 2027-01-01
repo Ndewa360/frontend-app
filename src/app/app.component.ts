@@ -16,7 +16,6 @@ import { Router, ActivatedRoute, NavigationEnd } from '@angular/router';
 import { SettingsService } from 'src/@youpez';
 import { readThemePreference } from 'src/@youpez/services/settings.service';
 import { UserProfileState } from './shared/store/user-profile/user-profile.state';
-import { TutorialsService } from './shared/services/tutorials/tutorials.service';
 import * as dayjs from 'dayjs';
 import 'dayjs/locale/fr';
 import { takeUntil, debounceTime, filter, catchError } from 'rxjs/operators';
@@ -64,7 +63,6 @@ export class AppComponent implements OnInit, OnDestroy {
     private settingsService: SettingsService,
     private router: Router,
     private route: ActivatedRoute,
-    private tutorialService: TutorialsService,
     private activatedRoute: ActivatedRoute,
     private titleService: Title,
     private meta: Meta,

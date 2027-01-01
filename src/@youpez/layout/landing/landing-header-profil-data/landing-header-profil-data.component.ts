@@ -6,6 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
 import { LanguagePreservationService } from 'src/app/shared/services/language-preservation.service';
 import { NgIf, AsyncPipe } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
 import { NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem } from '@ng-bootstrap/ng-bootstrap';
 
 @Component({
@@ -13,7 +14,7 @@ import { NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem } from
   templateUrl: './landing-header-profil-data.component.html',
   styleUrls: ['./landing-header-profil-data.component.css'],
   standalone: true,
-  imports: [NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, NgIf, RouterLink, AsyncPipe]
+  imports: [NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, NgIf, RouterLink, AsyncPipe, TranslatePipe]
 })
 export class LandingHeaderProfilDataComponent implements OnInit {
   constructor(

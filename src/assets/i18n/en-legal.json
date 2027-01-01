@@ -1,6 +1,9 @@
 {
   "LEGAL": {
     "COMMON": {
+      "H1_PRIVACY": "Privacy policy",
+      "H1_COOKIES": "Cookie policy",
+      "H1_REFUND": "Refund policy",
       "BADGE": "Legal",
       "NAV_PRIVACY": "Privacy",
       "NAV_TERMS": "Terms of Use",

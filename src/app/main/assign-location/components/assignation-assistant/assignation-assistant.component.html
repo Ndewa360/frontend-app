@@ -409,11 +409,11 @@
                   placeholder="0"
                   step="0.01">
                 <div class="field-help">
-                  <strong>Solde net uniquement</strong> — saisissez la différence entre ce que le locataire a payé et ce qu'il devait :
-                  <br>• <strong>Valeur négative</strong> ex. <em>-30 000</em> = en retard de 30 000 FCFA
-                  <br>• <strong>0</strong> = parfaitement à jour
-                  <br>• <strong>Valeur positive</strong> ex. <em>+45 000</em> = a payé 45 000 FCFA de plus que le dû
-                  <br><em>NB : ce n'est pas le montant total versé.</em>
+                  <strong>{{ 'ASSIGNMENT_PAGE.NET_BALANCE_ONLY' | translate }}</strong> {{ 'ASSIGNMENT_PAGE.ENTER_THE_DIFFERENCE_BETWEEN_WHAT_THE' | translate }}
+                  <br>• <strong>{{ 'ASSIGNMENT_PAGE.NEGATIVE_VALUE' | translate }}</strong> {{ 'ASSIGNMENT_PAGE.E_G' | translate }} <em>-30 000</em> {{ 'ASSIGNMENT_PAGE.30_000_FCFA_LATE' | translate }}
+                  <br>• <strong>0</strong> {{ 'ASSIGNMENT_PAGE.FULLY_UP_TO_DATE' | translate }}
+                  <br>• <strong>{{ 'ASSIGNMENT_PAGE.POSITIVE_VALUE' | translate }}</strong> {{ 'ASSIGNMENT_PAGE.E_G' | translate }} <em>+45 000</em> {{ 'ASSIGNMENT_PAGE.PAID_45_000_FCFA_MORE_THAN' | translate }}
+                  <br><em>{{ 'ASSIGNMENT_PAGE.NOTE_THIS_IS_NOT_THE_TOTAL' | translate }}</em>
                 </div>
               </div>
             </div>
@@ -596,13 +596,12 @@
               <i class="fas fa-info-circle" style="font-size: 20px; color: #2196F3;"></i>
             </div>
             <div class="note-content">
-              <h5>Aucune écriture comptable générée</h5>
+              <h5>{{ 'ASSIGNMENT_PAGE.NO_ACCOUNTING_ENTRY_GENERATED' | translate }}</h5>
               <p *ngIf="typeForm.get('typeLocataire').value === TypeLocataire.NOUVEAU">
-                Aucun versement saisi (montant = 0) et pas de caution active — l'assignation est valide.
-                Le premier paiement sera enregistré manuellement ultérieurement.
+                {{ 'ASSIGNMENT_PAGE.NO_PAYMENT_ENTERED_AMOUNT_0_AND' | translate }}
               </p>
               <p *ngIf="typeForm.get('typeLocataire').value !== TypeLocataire.NOUVEAU">
-                Aucune écriture à générer pour cette configuration. Vous pouvez continuer.
+                {{ 'ASSIGNMENT_PAGE.NO_ENTRY_TO_GENERATE_FOR_THIS' | translate }}
               </p>
             </div>
           </div>
@@ -648,7 +647,7 @@
               </div>
               <!-- Nouveau : Mode de calcul -->
               <div class="summary-item" *ngIf="typeForm.get('typeLocataire')?.value === TypeLocataire.EXISTANT">
-                <label>Mode de calcul</label>
+                <label>{{ 'ASSIGNMENT_PAGE.CALCULATION_MODE' | translate }}</label>
                 <span class="value" [class.smart-mode]="!configFinanciereForm.get('dateEntreeConnue')?.value" [class.classic-mode]="configFinanciereForm.get('dateEntreeConnue')?.value">
                   <i class="fas" [class.fa-calendar-alt]="configFinanciereForm.get('dateEntreeConnue')?.value" [class.fa-calculator]="!configFinanciereForm.get('dateEntreeConnue')?.value"></i>
                   {{ configFinanciereForm.get('dateEntreeConnue')?.value ? ('ASSIGNMENT_ASSISTANT.CLASSIC_CALCULATION' | translate) : ('ASSIGNMENT_ASSISTANT.SMART_CALCULATION' | translate) }}
@@ -685,7 +684,7 @@
               <div class="chambre-details">
                 <div class="chambre-header">
                   <h5>{{ selectedRoom.code }}</h5>
-                  <span class="chambre-price">{{ selectedRoom.price | currency:'XAF':'symbol':'1.0-0' }}/mois</span>
+                  <span class="chambre-price">{{ 'ASSIGNMENT_PAGE.MONTH' | translate : { p0: (selectedRoom.price | currency:'XAF':'symbol':'1.0-0') } }}</span>
                 </div>
                 <div class="chambre-features">
                   <span class="feature">{{ selectedRoom.type }}</span>
@@ -731,7 +730,7 @@
               
               <!-- Méthode de calcul pour locataire existant -->
               <div class="financial-item" *ngIf="typeForm.get('typeLocataire')?.value === TypeLocataire.EXISTANT">
-                <label>Méthode de calcul</label>
+                <label>{{ 'ASSIGNMENT_PAGE.CALCULATION_METHOD' | translate }}</label>
                 <span class="value" *ngIf="configFinanciereForm.get('dateEntreeConnue')?.value">
                   <i class="fas fa-calendar-alt" style="color: #2196F3;"></i>
                   {{ 'ASSIGNMENT_ASSISTANT.CLASSIC_CALCULATION_DESC' | translate }}

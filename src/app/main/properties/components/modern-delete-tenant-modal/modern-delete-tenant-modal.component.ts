@@ -70,6 +70,6 @@ export class ModernDeleteTenantModalComponent implements OnInit {
   }
 
   getTenantDisplayName(): string {
-    return this.data.tenant?.fullName || this.data.tenant?.name || 'Locataire';
+    return this.data.tenant?.fullName || this.data.tenant?.name || this.translate.instant('PROPERTY_PANELS.TENANT');
   }
 }

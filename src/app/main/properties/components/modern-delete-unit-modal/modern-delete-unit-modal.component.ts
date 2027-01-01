@@ -1,3 +1,5 @@
+import { UtilsString } from 'src/app/shared/utils';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { lastValueFrom } from 'rxjs';
 import { Component, Inject, OnInit } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -71,20 +73,15 @@ export class ModernDeleteUnitModalComponent implements OnInit {
   }
 
   getUnitDisplayName(): string {
-    return this.data.unit?.code || `Unité ${this.data.unit?._id?.slice(-6)}` || 'Unité';
+    return this.data.unit?.code || this.translate.instant('PROPERTY_PANELS.UNIT_2', { p0: this.data.unit?._id?.slice(-6) }) || this.translate.instant('PROPERTY_PANELS.UNIT_3');
   }
 
   getUnitTypeLabel(): string {
-    const typeLabels: Record<string, string> = {
-      'STUDIO': 'Studio', 'APPARTEMENT': 'Appartement',
-      'CHAMBRE': 'Chambre', 'MAISON': 'Maison',
-      'BUREAU': 'Bureau', 'COMMERCE': 'Commerce'
-    };
-    return typeLabels[this.data.unit?.type] || this.data.unit?.type || 'Non spécifié';
+    return UtilsString.getStringOfRoomType(this.data.unit?.type) || this.data.unit?.type || this.translate.instant('PROPERTY_PANELS.NOT_SPECIFIED');
   }
 
   formatPrice(price: number): string {
-    if (!price) return 'Non spécifié';
-    return new Intl.NumberFormat('fr-CM', { style: 'currency', currency: 'XAF', minimumFractionDigits: 0 }).format(price);
+    if (!price) return this.translate.instant('PROPERTY_PANELS.NOT_SPECIFIED');
+    return new Intl.NumberFormat(appLocale(), { style: 'currency', currency: 'XAF', minimumFractionDigits: 0 }).format(price);
   }
 }

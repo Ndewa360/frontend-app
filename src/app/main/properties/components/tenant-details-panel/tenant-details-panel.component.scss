@@ -26,6 +26,12 @@
   height: 100vh;
   z-index: 1000;
 
+  // Téléphone et tablette : la barre du haut (48px) reste visible au-dessus
+  @media (max-width: 960px) {
+    top: 48px;
+    height: calc(100vh - 48px);
+  }
+
   // Scrollbar personnalisée
   scrollbar-width: thin;
   scrollbar-color: var(--carbon-tertiary) transparent;

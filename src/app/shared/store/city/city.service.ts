@@ -1,9 +1,9 @@
 import { Injectable } from "@angular/core";
 import { CityModel } from "./city.model";
 import { HttpClient } from "@angular/common/http";
-import { Observable, combineLatest, of, } from "rxjs";
+import { Observable } from "rxjs";
 import { ApiResultFormat } from "../global";
-import { switchMap } from "rxjs/operators";
+import { map } from "rxjs/operators";
 import { environment } from "src/environments/environment";
 
 @Injectable({
@@ -40,29 +40,15 @@ export class CityService
         return this._httpClient.get<ApiResultFormat<CityModel[]>>(`${environment.apiUrl}/localisation/city/country/${countryId}`)
     }
 
-    /**
-     * Get all cities (for search purposes)
-     * First get countries, find Cameroon, then get its cities
-     */
+    /** Villes de tous les pays ouverts, chacune avec son pays (celles du Cameroun seulement étaient proposées). */
     getAllCities(): Observable<ApiResultFormat<CityModel[]>>
     {
-        // D'abord récupérer la liste des pays pour trouver l'ID du Cameroun
         return this._httpClient.get<any>(`${environment.apiUrl}/localisation/country`).pipe(
-            switchMap((countriesResponse) => {
-                // Trouver le Cameroun dans la liste des pays
-                const cameroon = countriesResponse.data?.find((country: any) =>
-                    country.fullName?.toLowerCase().includes('cameroun') ||
-                    country.fullName?.toLowerCase().includes('cameroon')
-                );
-
-                if (cameroon) {
-                    // Si on trouve le Cameroun, récupérer ses villes
-                    return of({data: cameroon.cities, statusCode: 200, message: 'No cities found'} as ApiResultFormat<CityModel[]>);
-                } else {
-                    // Si pas de Cameroun trouvé, retourner une liste vide
-                    return of({ data: [], statusCode: 200, message: 'No cities found' } as ApiResultFormat<CityModel[]>);
-                }
-            })
+            map((response) => ({
+                statusCode: 200,
+                message: 'List of cities',
+                data: (response?.data || []).flatMap(({ cities, ...country }: any) => (cities || []).map((city: any) => ({ ...city, country }))),
+            }) as ApiResultFormat<CityModel[]>)
         );
     }
 }

@@ -5,7 +5,7 @@
     <div class="flex items-center justify-between p-4 border-b border-gray-200">
       <div class="flex items-center">
         <youpez-ibm-icon iconName="notification" iconSize="20" class="mr-2"></youpez-ibm-icon>
-        <h3 class="app-productive-heading-03">Notifications</h3>
+        <h3 class="app-productive-heading-03">{{ 'SIDEBAR.NOTIFICATIONS' | translate }}</h3>
         <span *ngIf="unreadCount > 0" 
               class="ml-2 px-2 py-1 text-xs bg-red-500 text-white rounded-full">
           {{ unreadCount }}
@@ -17,7 +17,7 @@
         <button ibmButton="ghost" 
                 size="sm" 
                 class="bx--btn--icon-only"
-                [ngbTooltip]="'Paramètres'"
+                [ngbTooltip]="'ALERTS.SETTINGS' | translate"
                 (click)="openSettings()">
           <youpez-ibm-icon iconName="settings" iconSize="16"></youpez-ibm-icon>
         </button>
@@ -26,7 +26,7 @@
         <button ibmButton="ghost" 
                 size="sm" 
                 class="bx--btn--icon-only"
-                [ngbTooltip]="'Marquer tout comme lu'"
+                [ngbTooltip]="'SIDEBAR.MARK_ALL_READ' | translate"
                 [disabled]="unreadCount === 0"
                 (click)="markAllAsRead()">
           <youpez-ibm-icon iconName="checkmark--outline" iconSize="16"></youpez-ibm-icon>
@@ -51,7 +51,7 @@
               (click)="setActiveFilter(filter.type)"
               size="sm">
         <youpez-ibm-icon [iconName]="filter.icon" iconSize="16" class="mr-1"></youpez-ibm-icon>
-        {{ filter.label }}
+        {{ filter.label | translate }}
         <span *ngIf="filter.count > 0" class="ml-1 text-xs">
           ({{ filter.count }})
         </span>
@@ -102,7 +102,7 @@
             <button ibmButton="tertiary" 
                     size="sm"
                     (click)="onActionClick(notification, $event)">
-              {{ notification.actionLabel }}
+              {{ notification.actionLabel | translate }}
             </button>
           </div>
         </div>
@@ -112,7 +112,7 @@
           <button *ngIf="!notification.isRead" ibmButton="ghost" 
                   size="sm" 
                   class="bx--btn--icon-only"
-                  ngbTooltip="Marquer comme lu"
+                  [ngbTooltip]="'NOTIFICATION_DETAIL.MARK_AS_READ' | translate"
                   (click)="markAsRead(notification, $event)">
             <youpez-ibm-icon iconName="view" 
                              iconSize="16">
@@ -122,7 +122,7 @@
           <button ibmButton="ghost" 
                   size="sm" 
                   class="bx--btn--icon-only"
-                  [ngbTooltip]="'Supprimer'"
+                  [ngbTooltip]="'NOTIFICATION_DETAIL.DELETE' | translate"
                   (click)="removeNotification(notification, $event)">
             <youpez-ibm-icon iconName="trash-can" iconSize="16"></youpez-ibm-icon>
           </button>
@@ -137,9 +137,6 @@
                          iconSize="32" 
                          class="text-gray-400 mb-4">
         </youpez-ibm-icon>
-        <h3 class="app-productive-heading-03 text-gray-600 mb-2">
-          Aucune notification
-        </h3>
         <p class="app-body-short-01 text-gray-500">
           {{ getEmptyStateMessage() }}
         </p>
@@ -151,23 +148,8 @@
   <div class="notifications-footer p-3 border-t border-gray-100">
     <div class="flex justify-between items-center">
       <span class="app-helper-text-01 text-gray-500">
-        {{ filteredNotifications.length }} notification(s)
+        {{ 'ALERTS.COUNT' | translate: { n: filteredNotifications.length } }}
       </span>
-      
-      <div class="flex space-x-2">
-        <button ibmButton="ghost" 
-                size="sm"
-                (click)="loadMore()"
-                *ngIf="hasMore">
-          Charger plus
-        </button>
-        
-        <button ibmButton="tertiary" 
-                size="sm"
-                (click)="viewAllNotifications()">
-          Voir tout
-        </button>
-      </div>
     </div>
   </div>
 </div>

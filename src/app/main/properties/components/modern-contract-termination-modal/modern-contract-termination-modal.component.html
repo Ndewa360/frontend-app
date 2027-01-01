@@ -114,6 +114,7 @@
                      formControlName="terminationDate"
                      class="form-input"
                      [class.error]="terminationDate?.invalid && terminationDate?.touched">
+              <p class="help-text" *ngIf="isScheduled()">{{ 'CONTRACT_TERMINATION.SCHEDULED.HELP' | translate }}</p>
               <div *ngIf="terminationDate?.invalid && terminationDate?.touched" class="error-message">
                 <span *ngIf="terminationDate?.errors?.['required']">{{ 'CONTRACT_TERMINATION.DATE_REQUIRED' | translate }}</span>
               </div>
@@ -149,7 +150,7 @@
         </div>
 
         <!-- Gestion de la caution -->
-        <div class="form-section" *ngIf="data.room?.cautionPrice && data.room.cautionPrice > 0">
+        <div class="form-section" *ngIf="data.room?.cautionPrice && data.room.cautionPrice > 0 && !isScheduled()">
           <h3 class="section-title">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
@@ -267,7 +268,7 @@
                        [class.error]="confirm?.invalid && confirm?.touched">
                 <span class="checkbox-custom"></span>
                 <span class="checkbox-text">
-                  {{ 'CONTRACT_TERMINATION.CONFIRMATION_TEXT' | translate }}
+                  {{ (isScheduled() ? 'CONTRACT_TERMINATION.SCHEDULED.CONFIRMATION' : 'CONTRACT_TERMINATION.CONFIRMATION_TEXT') | translate }}
                 </span>
               </label>
               <div *ngIf="confirm?.invalid && confirm?.touched" class="error-message">

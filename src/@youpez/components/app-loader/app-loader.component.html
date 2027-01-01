@@ -6,9 +6,9 @@
 			<div class="preloader__square"></div>
 			<div class="preloader__square"></div>
 		</div>
-		<div class="status font-mono text-lg">{{title}}<span class="status__dot">.</span><span class="status__dot">.</span><span class="status__dot">.</span></div>
+		<div class="status font-mono text-lg">{{ title || ('APP_LOADER.LOADING_DATA' | translate) }}<span class="status__dot">.</span><span class="status__dot">.</span><span class="status__dot">.</span></div>
 	</ng-container>
 	<ng-template #showNoConnexionError>
-		Vous n'avez pas accés à internet
+		{{ 'NOTIFICATIONS.NO_INTERNET' | translate }}
 	</ng-template>
 </main>

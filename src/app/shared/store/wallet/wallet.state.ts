@@ -96,12 +96,12 @@ export class WalletState implements OnDestroy, NgxsOnInit {
   static recentMovements(s: WalletStateModel): RecentMovement[] {
     const rents: RecentMovement[] = s.rentPayments.map(tx => ({
       _id: tx._id, kind: 'rent', amount: tx.amount, createdAt: tx.createdAt,
-      label: tx.locataire?.fullName || tx.description || 'Loyer reçu',
+      label: tx.locataire?.fullName || tx.description || '',
       rentTx: tx,
     }));
     const deposits: RecentMovement[] = s.deposits.map(tx => ({
       _id: tx._id, kind: 'deposit', amount: tx.amount, createdAt: tx.createdAt,
-      label: tx.description || 'Dépôt',
+      label: tx.description || '',
     }));
     const withdrawals: RecentMovement[] = s.withdrawals.map(w => ({
       _id: w._id, kind: 'withdrawal', amount: w.amount, createdAt: w.createdAt,

@@ -36,9 +36,9 @@
       <div class="permissions-section">
         <label>{{ 'PROPERTY_MANAGERS.MODAL.PERMISSIONS_LABEL' | translate }}</label>
         <div class="permissions-grid">
-          <label *ngFor="let perm of allPermissions" class="perm-item" [class.selected]="isPermissionSelected(perm.key)">
-            <input type="checkbox" [checked]="isPermissionSelected(perm.key)" (change)="togglePermission(perm.key)" />
-            {{ perm.label }}
+          <label *ngFor="let perm of allPermissions" class="perm-item" [class.selected]="isPermissionSelected(perm)">
+            <input type="checkbox" [checked]="isPermissionSelected(perm)" (change)="togglePermission(perm)" />
+            {{ 'PROPERTY_MANAGERS.PERMISSIONS.' + perm | translate }}
           </label>
         </div>
       </div>
@@ -84,9 +84,9 @@
       <div class="permissions-section">
         <label>{{ 'PROPERTY_MANAGERS.MODAL.PERMISSIONS_LABEL' | translate }}</label>
         <div class="permissions-grid">
-          <label *ngFor="let perm of allPermissions" class="perm-item" [class.selected]="isPermissionSelected(perm.key)">
-            <input type="checkbox" [checked]="isPermissionSelected(perm.key)" (change)="togglePermission(perm.key)" />
-            {{ perm.label }}
+          <label *ngFor="let perm of allPermissions" class="perm-item" [class.selected]="isPermissionSelected(perm)">
+            <input type="checkbox" [checked]="isPermissionSelected(perm)" (change)="togglePermission(perm)" />
+            {{ 'PROPERTY_MANAGERS.PERMISSIONS.' + perm | translate }}
           </label>
         </div>
       </div>

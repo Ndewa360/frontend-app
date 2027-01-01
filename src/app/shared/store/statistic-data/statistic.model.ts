@@ -238,6 +238,8 @@ export interface EnrichedStatisticData {
   revenueDistribution: RevenueDistribution;
   aggregatedMetrics: AggregatedMetrics;
   tenantsAnalysis: TenantsAnalysis;
+  /** Dettes laissées par des locataires partis, toutes années confondues. */
+  formerTenants?: FormerTenantDebt[];
   cautionsAnalysis: CautionsAnalysis;
   calculatedAt: Date;
   year: string;
@@ -385,4 +387,16 @@ export interface StatisticAllPaymentLocataireYearModel {
   debtAmount?: number;
   lastPaymentDate?: Date | null;
   nextPaymentDate?: Date | null;
+}
+
+/** Bail terminé dont une partie du loyer reste due. */
+export interface FormerTenantDebt {
+  locationId: string;
+  tenant: { _id: string; fullName: string; phoneNumber: string };
+  room: { _id: string; code: string };
+  startedAt: string;
+  endedAt: string;
+  totalExpected: number;
+  totalPaid: number;
+  debtAmount: number;
 }

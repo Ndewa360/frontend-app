@@ -9,13 +9,13 @@
         <i class="fas fa-file-invoice-dollar"></i>
       </div>
       <div>
-        <h1 class="pl__title">Historique de facturation</h1>
-        <p class="pl__subtitle">Toutes vos périodes de facturation et leur statut</p>
+        <h1 class="pl__title">{{ 'BILLING.HISTORY.BILLING_HISTORY' | translate }}</h1>
+        <p class="pl__subtitle">{{ 'BILLING.HISTORY.ALL_YOUR_BILLING_PERIODS_AND_THEIR' | translate }}</p>
       </div>
     </div>
     <button class="pl__refresh-btn" (click)="loadData()" [disabled]="loading">
       <i class="fas fa-sync-alt" [class.fa-spin]="loading"></i>
-      <span>Actualiser</span>
+      <span>{{ 'BILLING.HISTORY.REFRESH' | translate }}</span>
     </button>
   </div>
 
@@ -32,24 +32,24 @@
       </div>
       <div>
         <div class="pl__plan-name">
-          Plan {{ subscriptionStatus.plan === 'premium' ? 'Pro' : subscriptionStatus.plan === 'trial' ? 'Essai gratuit' : 'Gratuit' }}
+          {{ 'BILLING.HISTORY.PLAN' | translate : { p0: (subscriptionStatus.plan === 'premium' ? 'Pro' : subscriptionStatus.plan === 'trial' ? ('BILLING.HISTORY.FREE_TRIAL' | translate) : ('BILLING.HISTORY.FREE' | translate)) } }}
         </div>
         <div class="pl__plan-status">
           <span class="pl__dot"
                 [class.pl__dot--active]="subscriptionStatus.accountStatus === 'active'"
                 [class.pl__dot--suspended]="subscriptionStatus.accountStatus === 'suspended'">
           </span>
-          {{ subscriptionStatus.accountStatus === 'active' ? 'Actif' :
-             subscriptionStatus.accountStatus === 'suspended' ? 'Suspendu' : 'Désactivé' }}
+          {{ subscriptionStatus.accountStatus === 'active' ? ('BILLING.HISTORY.ACTIVE' | translate) :
+             subscriptionStatus.accountStatus === 'suspended' ? ('BILLING.HISTORY.SUSPENDED' | translate) : ('BILLING.HISTORY.DISABLED' | translate) }}
         </div>
       </div>
     </div>
     <div class="pl__plan-banner-right" *ngIf="subscriptionStatus.plan === 'premium'">
       <div class="pl__plan-amount">{{ formatCurrency(subscriptionStatus.monthlyAmount) }}</div>
-      <div class="pl__plan-period">/ mois</div>
+      <div class="pl__plan-period">{{ 'BILLING.HISTORY.MONTH' | translate }}</div>
     </div>
     <div class="pl__plan-banner-right" *ngIf="subscriptionStatus.plan !== 'premium'">
-      <span class="pl__plan-free-badge">Gratuit</span>
+      <span class="pl__plan-free-badge">{{ 'BILLING.HISTORY.FREE' | translate }}</span>
     </div>
   </div>
 
@@ -58,7 +58,7 @@
   ═══════════════════════════════════════════════════════════ -->
   <div *ngIf="loading && !paymentHistory" class="pl__loading">
     <div class="pl__spinner"></div>
-    <p>Chargement de l'historique…</p>
+    <p>{{ 'BILLING.HISTORY.LOADING_HISTORY' | translate }}</p>
   </div>
 
   <!-- ═══════════════════════════════════════════════════════════
@@ -69,8 +69,8 @@
     <div class="pl__empty-icon">
       <i class="fas fa-file-invoice"></i>
     </div>
-    <h3>Aucune période de facturation</h3>
-    <p>Votre historique apparaîtra ici une fois votre abonnement actif.</p>
+    <h3>{{ 'BILLING.HISTORY.NO_BILLING_PERIOD' | translate }}</h3>
+    <p>{{ 'BILLING.HISTORY.YOUR_HISTORY_WILL_APPEAR_HERE_ONCE' | translate }}</p>
   </div>
 
   <!-- ═══════════════════════════════════════════════════════════
@@ -82,15 +82,15 @@
     <div class="pl__summary-row">
       <div class="pl__summary-card">
         <div class="pl__summary-value">{{ paymentHistory.total }}</div>
-        <div class="pl__summary-label">Périodes totales</div>
+        <div class="pl__summary-label">{{ 'BILLING.HISTORY.TOTAL_PERIODS' | translate }}</div>
       </div>
       <div class="pl__summary-card pl__summary-card--warning">
         <div class="pl__summary-value">{{ unpaidCount }}</div>
-        <div class="pl__summary-label">En retard</div>
+        <div class="pl__summary-label">{{ 'BILLING.HISTORY.OVERDUE' | translate }}</div>
       </div>
       <div class="pl__summary-card pl__summary-card--success">
         <div class="pl__summary-value">{{ paidCount }}</div>
-        <div class="pl__summary-label">Payées</div>
+        <div class="pl__summary-label">{{ 'BILLING.HISTORY.PAID' | translate }}</div>
       </div>
     </div>
 
@@ -99,13 +99,13 @@
       <table class="pl__table">
         <thead>
           <tr>
-            <th>Référence</th>
-            <th>Période</th>
-            <th class="pl__th--center">Unités facturées</th>
-            <th class="pl__th--right">Montant</th>
-            <th class="pl__th--center">Statut</th>
-            <th>Payé le</th>
-            <th class="pl__th--center">Action</th>
+            <th>{{ 'BILLING.HISTORY.REFERENCE' | translate }}</th>
+            <th>{{ 'BILLING.HISTORY.PERIOD' | translate }}</th>
+            <th class="pl__th--center">{{ 'BILLING.HISTORY.BILLED_UNITS' | translate }}</th>
+            <th class="pl__th--right">{{ 'BILLING.HISTORY.AMOUNT' | translate }}</th>
+            <th class="pl__th--center">{{ 'BILLING.HISTORY.STATUS' | translate }}</th>
+            <th>{{ 'BILLING.HISTORY.PAID_ON' | translate }}</th>
+            <th class="pl__th--center">{{ 'BILLING.HISTORY.ACTION' | translate }}</th>
           </tr>
         </thead>
         <tbody>
@@ -170,15 +170,15 @@
                       class="pl__pay-btn"
                       (click)="payPeriod(period)">
                 <i class="fas fa-credit-card"></i>
-                <span>Payer</span>
+                <span>{{ 'BILLING.HISTORY.PAY' | translate }}</span>
               </button>
               <!-- Telecharger facture : uniquement si payee -->
               <button *ngIf="period.status === 'payed'"
                       class="pl__pay-btn pl__pay-btn--download"
                       (click)="downloadInvoice(period.id)"
-                      title="Télécharger la facture PDF">
+                      [title]="'BILLING.HISTORY.DOWNLOAD_THE_PDF_INVOICE' | translate">
                 <i class="fas fa-file-pdf"></i>
-                <span>Facture</span>
+                <span>{{ 'BILLING.HISTORY.INVOICE' | translate }}</span>
               </button>
               <div *ngIf="period.status === 'should_not_payed'" class="pl__free-icon">
                 <i class="fas fa-gift"></i>
@@ -220,15 +220,15 @@
 
         <div class="pl__card-row">
           <div class="pl__card-item">
-            <span class="pl__card-label">Montant</span>
+            <span class="pl__card-label">{{ 'BILLING.HISTORY.AMOUNT' | translate }}</span>
             <strong class="pl__amount">{{ formatCurrency(period.amount) }}</strong>
           </div>
           <div class="pl__card-item">
-            <span class="pl__card-label">Unités</span>
+            <span class="pl__card-label">{{ 'BILLING.HISTORY.UNITS' | translate }}</span>
             <span class="pl__units-badge">{{ period.occupiedUnits || 0 }}</span>
           </div>
           <div class="pl__card-item" *ngIf="period.paidAt">
-            <span class="pl__card-label">Payé le</span>
+            <span class="pl__card-label">{{ 'BILLING.HISTORY.PAID_ON' | translate }}</span>
             <span>{{ formatDate(period.paidAt) }}</span>
           </div>
         </div>
@@ -237,13 +237,13 @@
                 class="pl__pay-btn pl__pay-btn--full"
                 (click)="payPeriod(period)">
           <i class="fas fa-credit-card"></i>
-          Payer {{ formatCurrency(period.amount) }}
+          {{ 'BILLING.HISTORY.PAY_2' | translate : { p0: formatCurrency(period.amount) } }}
         </button>
         <button *ngIf="period.status === 'payed'"
                 class="pl__pay-btn pl__pay-btn--full pl__pay-btn--download"
                 (click)="downloadInvoice(period.id)">
           <i class="fas fa-file-pdf"></i>
-          Télécharger la facture
+          {{ 'BILLING.HISTORY.DOWNLOAD_THE_INVOICE' | translate }}
         </button>
       </div>
     </div>
@@ -274,7 +274,7 @@
     <!-- Total -->
     <div class="pl__footer-note">
       <i class="fas fa-info-circle"></i>
-      {{ paymentHistory.total }} période(s) au total
+      {{ 'BILLING.HISTORY.PERIOD_S_IN_TOTAL' | translate : { p0: paymentHistory.total } }}
     </div>
 
   </div><!-- /.pl__content -->

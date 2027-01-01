@@ -24,7 +24,7 @@
   <!-- Loading state -->
   <div *ngIf="loading" class="loading-container">
     <youpez-loader size="large"></youpez-loader>
-    <p class="loading-text">Chargement de vos informations de souscription...</p>
+    <p class="loading-text">{{ 'COMMON.LOADING' | translate }}</p>
   </div>
 
   <!-- Main content -->
@@ -81,8 +81,8 @@
         <div *ngIf="currentPeriod" class="current-period">
           <div class="period-header">
             <h4 class="period-title">{{ 'SUBSCRIPTION_DASHBOARD.CURRENT_PERIOD' | translate }}</h4>
-            <span class="period-status" [ngClass]="getPeriodStatusColor(currentPeriod)">
-              {{ getPeriodStatusLabel(currentPeriod) }}
+            <span class="period-status" [ngClass]="getPeriodStatusColor(currentPeriod.state)">
+              {{ getPeriodStatusLabel(currentPeriod.state) }}
             </span>
           </div>
 
@@ -221,84 +221,33 @@
       </div>
     </div>
 
-    <!-- Historique des souscriptions -->
+    <!-- Dernières périodes facturées -->
     <div class="subscription-history-section">
       <div class="section-header">
         <h2 class="section-title">{{ 'SUBSCRIPTION_DASHBOARD.SUBSCRIPTION_HISTORY' | translate }}</h2>
-        <div class="section-actions">
-          <button *ngIf="loadingHistory" disabled class="btn btn-secondary">
-            <youpez-loader size="small"></youpez-loader>
-            {{ 'SUBSCRIPTION_DASHBOARD.LOADING_HISTORY' | translate }}
-          </button>
-        </div>
+        <a *ngIf="historyTotal > history.length" class="btn btn-secondary" [routerLink]="['../plan-list']">{{ 'SUBSCRIPTION_DASHBOARD.VIEW_ALL_PERIODS' | translate : { count: historyTotal } }}</a>
       </div>
 
-      <div *ngIf="subscriptionHistory.length > 0" class="history-list">
-        <div *ngFor="let subscription of subscriptionHistory trackBy: trackByFn" class="subscription-card history">
-          <div class="card-header">
-            <div class="subscription-info">
-              <h3 class="subscription-plan">
-                Plan {{ getPlanLabel(subscription.plan) }}
-                <span class="status-badge" [ngClass]="getAccountStatusColor(subscription.accountStatus)">
-                  {{ getAccountStatusLabel(subscription.accountStatus) }}
-                </span>
-              </h3>
-              <p class="subscription-dates">
-                {{ formatDate(subscription.startedAt) }} 
-                <span *ngIf="subscription.endedAt"> - {{ formatDate(subscription.endedAt) }}</span>
-                <span *ngIf="!subscription.endedAt && subscription.isRunning"> - En cours</span>
-              </p>
-            </div>
-            <div class="subscription-summary">
-              <div class="summary-item">
-                <span class="label">{{ 'SUBSCRIPTION_DASHBOARD.PERIODS_COUNT' | translate }}</span>
-                <span class="value">{{ subscription.periods?.length || 0 }}</span>
-              </div>
-              <div class="summary-item">
-                <span class="label">{{ 'SUBSCRIPTION_DASHBOARD.PROPERTIES_COUNT_LABEL' | translate }}</span>
-                <span class="value">{{ subscription.displayLimits?.properties || 0 }}</span>
-              </div>
-            </div>
+      <div *ngIf="history.length > 0" class="periods-grid">
+        <div *ngFor="let period of history; trackBy: trackByFn" class="period-item">
+          <div class="period-info">
+            <div class="period-dates">{{ formatDateShort(period.startDate) }} - {{ formatDateShort(period.endDate) }}</div>
+            <div class="period-amount">{{ formatCurrency(period.amount) }}</div>
           </div>
-
-          <!-- Périodes de cette souscription -->
-          <div *ngIf="subscription.periods?.length > 0" class="periods-list">
-            <h4 class="periods-title">{{ 'SUBSCRIPTION_DASHBOARD.BILLING_PERIODS' | translate }}</h4>
-            <div class="periods-grid">
-              <div *ngFor="let period of subscription.periods trackBy: trackByFn" class="period-item">
-                <div class="period-info">
-                  <div class="period-dates">{{ formatDateShort(period.startedAt) }} - {{ formatDateShort(period.endedAt) }}</div>
-                  <div class="period-amount">{{ formatCurrency(period.calculatedAmount) }}</div>
-                </div>
-                <div class="period-status">
-                  <span class="status-badge" [ngClass]="getPeriodStatusColor(period)">
-                    {{ getPeriodStatusLabel(period) }}
-                  </span>
-                </div>
-                <div class="period-actions">
-                  <button *ngIf="period.state === 'payed'"
-                          (click)="downloadInvoice(period._id)"
-                          class="btn-icon"
-                          [title]="'SUBSCRIPTION_DASHBOARD.DOWNLOAD_INVOICE' | translate">
-                    <i class="fas fa-download"></i>
-                  </button>
-                  <button *ngIf="period.state !== 'payed' && period.state !== 'should_not_payed' && period.calculatedAmount > 0"
-                          (click)="payPeriod(period)"
-                          class="btn-icon pay"
-                          [disabled]="stripeLoading"
-                          [title]="'SUBSCRIPTION_DASHBOARD.PAY_NOW_ACTION' | translate">
-                    <i class="fas fa-credit-card" *ngIf="!stripeLoading"></i>
-                    <i class="fas fa-spinner fa-spin" *ngIf="stripeLoading"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
+          <div class="period-status">
+            <span class="status-badge" [ngClass]="getPeriodStatusColor(period.status)">{{ getPeriodStatusLabel(period.status) }}</span>
+          </div>
+          <div class="period-actions">
+            <button *ngIf="period.status === 'payed'" type="button" (click)="downloadInvoice(period.id)" class="btn-icon"
+                    [title]="'SUBSCRIPTION_DASHBOARD.DOWNLOAD_INVOICE' | translate"
+                    [attr.aria-label]="'SUBSCRIPTION_DASHBOARD.DOWNLOAD_INVOICE' | translate">
+              <i class="fas fa-download" aria-hidden="true"></i>
+            </button>
           </div>
         </div>
       </div>
 
-      <!-- Aucun historique -->
-      <div *ngIf="subscriptionHistory.length === 0 && !loadingHistory" class="no-history">
+      <div *ngIf="historyLoaded && history.length === 0" class="no-history">
         <i class="fas fa-file-alt empty-icon"></i>
         <h3>{{ 'SUBSCRIPTION_DASHBOARD.NO_HISTORY' | translate }}</h3>
         <p>{{ 'SUBSCRIPTION_DASHBOARD.NO_HISTORY_MESSAGE' | translate }}</p>

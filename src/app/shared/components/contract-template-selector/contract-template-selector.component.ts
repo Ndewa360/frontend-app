@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { trackByFn } from '../../utils/track-by.util';
 import { Component, OnInit, OnDestroy, Input, Output, EventEmitter, forwardRef } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from '@angular/forms';
@@ -23,15 +24,15 @@ import { NgIf, NgFor, DatePipe } from '@angular/common';
     }
   ],
   standalone: true,
-  imports: [NgIf, FormsModule, NgFor, DatePipe]
+  imports: [NgIf, FormsModule, NgFor, DatePipe, TranslatePipe]
 })
 export class ContractTemplateSelectorComponent implements OnInit, OnDestroy, ControlValueAccessor {
   trackByFn = trackByFn;
 
   private destroy$ = new Subject<void>();
 
-  @Input() label = 'Modèle de contrat';
-  @Input() placeholder = 'Sélectionner un modèle de contrat';
+  @Input() label = this.translate.instant('SELECTORS.CONTRACT_TEMPLATE');
+  @Input() placeholder = this.translate.instant('SELECTORS.SELECT_A_CONTRACT_TEMPLATE');
   @Input() required = false;
   @Input() disabled = false;
   @Input() showCreateButton = true;
@@ -51,7 +52,7 @@ export class ContractTemplateSelectorComponent implements OnInit, OnDestroy, Con
   private onChange = (value: any) => {};
   private onTouched = () => {};
 
-  constructor(private contractTemplateService: ContractTemplateService) {}
+  constructor(private translate: TranslateService, private contractTemplateService: ContractTemplateService) {}
 
   ngOnInit(): void {
     this.loadTemplates();

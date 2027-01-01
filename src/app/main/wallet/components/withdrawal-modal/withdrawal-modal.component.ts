@@ -1,4 +1,5 @@
-import { TranslateService } from '@ngx-translate/core';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { Component, Inject, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -42,8 +43,7 @@ export interface WithdrawalMethodDef {
     ReactiveFormsModule,
     NgFor,
     NgClass,
-    ExtendedModule
-  ]
+    ExtendedModule, TranslatePipe]
 })
 export class WithdrawalModalComponent implements OnInit, OnDestroy {
   trackByFn = trackByFn;
@@ -61,7 +61,7 @@ export class WithdrawalModalComponent implements OnInit, OnDestroy {
     {
       value:       'ORANGE_MONEY',
       label:       'Orange Money',
-      description: 'Retrait vers votre compte Orange Money',
+      description: this.translate.instant('WALLET_PAGE.WITHDRAWAL_TO_YOUR_ORANGE_MONEY_ACCOUNT'),
       badge:       'OM',
       badgeClass:  'badge--orange',
       placeholder: '6XXXXXXXX',
@@ -70,7 +70,7 @@ export class WithdrawalModalComponent implements OnInit, OnDestroy {
     {
       value:       'MTN_MONEY',
       label:       'MTN Mobile Money',
-      description: 'Retrait vers votre compte MTN MoMo',
+      description: this.translate.instant('WALLET_PAGE.WITHDRAWAL_TO_YOUR_MTN_MOMO_ACCOUNT'),
       badge:       'MTN',
       badgeClass:  'badge--mtn',
       placeholder: '6XXXXXXXX',
@@ -172,16 +172,16 @@ export class WithdrawalModalComponent implements OnInit, OnDestroy {
   get phoneError(): string | null {
     const ctrl = this.form.get('recipient');
     if (!ctrl?.invalid || !ctrl?.touched) return null;
-    if (ctrl.errors?.['required']) return 'Ce champ est requis.';
+    if (ctrl.errors?.['required']) return this.translate.instant('WALLET_PAGE.THIS_FIELD_IS_REQUIRED');
     if (ctrl.errors?.['minlength'] || ctrl.errors?.['maxlength'])
-      return 'Le numéro doit contenir exactement 9 chiffres (ex : 6XXXXXXXX).';
+      return this.translate.instant('WALLET_PAGE.THE_NUMBER_MUST_HAVE_EXACTLY_9');
     if (ctrl.errors?.['pattern']) {
       if (this.selectedMethodDef?.value === 'ORANGE_MONEY')
-        return 'Numéro invalide pour Orange Money. Les numéros Orange commencent par 69, 655-659 ou 66 (ex : 691234567).';
+        return this.translate.instant('WALLET_PAGE.INVALID_ORANGE_MONEY_NUMBER_ORANGE_NUMBERS');
       if (this.selectedMethodDef?.value === 'MTN_MONEY')
-        return 'Numéro invalide pour MTN MoMo. Les numéros MTN commencent par 67, 68 ou 650-654 (ex : 671234567).';
+        return this.translate.instant('WALLET_PAGE.INVALID_MTN_MOMO_NUMBER_MTN_NUMBERS');
     }
-    return 'Numéro invalide.';
+    return this.translate.instant('WALLET_PAGE.INVALID_NUMBER');
   }
 
   submit(): void {
@@ -199,7 +199,7 @@ export class WithdrawalModalComponent implements OnInit, OnDestroy {
   close(): void { this.dialogRef.close(); }
 
   formatCurrency(n: number): string {
-    return new Intl.NumberFormat('fr-FR', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency', currency: 'XAF', minimumFractionDigits: 0
     }).format(n || 0);
   }

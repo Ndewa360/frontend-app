@@ -3,26 +3,26 @@
   <!-- En-tête -->
   <div class="reports-header">
     <div>
-      <h2 class="reports-title">📊 Mes Rapports Mensuels</h2>
-      <p class="reports-subtitle">Historique de vos récapitulatifs financiers envoyés par email</p>
+      <h2 class="reports-title">{{ 'MONTHLY_REPORTS.TITLE' | translate }}</h2>
+      <p class="reports-subtitle">{{ 'MONTHLY_REPORTS.SUBTITLE' | translate }}</p>
     </div>
     <button class="btn-dashboard" (click)="navigateToDashboard()">
-      Voir mon tableau de bord →
+      {{ 'MONTHLY_REPORTS.DASHBOARD' | translate }}
     </button>
   </div>
 
   <!-- État des locataires à la demande -->
   <div class="situation-banner">
     <div class="situation-text">
-      <h3>État des locataires — situation actuelle</h3>
-      <p>Arriérés, mois de retard et avances de chaque locataire, tous vos biens avec le détail par bien.</p>
+      <h3>{{ 'MONTHLY_REPORTS.STATEMENT_TITLE' | translate }}</h3>
+      <p>{{ 'MONTHLY_REPORTS.STATEMENT_TEXT' | translate }}</p>
     </div>
     <button class="btn-situation" (click)="downloadTenantSituation()" [disabled]="exportingSituation">
       <svg *ngIf="!exportingSituation" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
       </svg>
       <span *ngIf="exportingSituation" class="mini-spinner"></span>
-      {{ exportingSituation ? 'Génération…' : 'Télécharger l\'état (PDF)' }}
+      {{ (exportingSituation ? 'MONTHLY_REPORTS.GENERATING' : 'MONTHLY_REPORTS.DOWNLOAD_STATEMENT') | translate }}
     </button>
   </div>
   <p *ngIf="situationError" class="situation-error">{{ situationError }}</p>
@@ -30,20 +30,19 @@
   <!-- Chargement -->
   <div *ngIf="loading" class="reports-loading">
     <div class="spinner"></div>
-    <p>Chargement de vos rapports...</p>
+    <p>{{ 'MONTHLY_REPORTS.LOADING' | translate }}</p>
   </div>
 
   <!-- Erreur -->
   <div *ngIf="error && !loading" class="reports-error">
-    <p>⚠️ Impossible de charger vos rapports. Veuillez réessayer.</p>
+    <p>{{ 'MONTHLY_REPORTS.LOAD_ERROR' | translate }}</p>
   </div>
 
   <!-- Aucun rapport -->
   <div *ngIf="!loading && !error && reports.length === 0" class="reports-empty">
-    <div class="empty-icon">📭</div>
-    <h3>Aucun rapport disponible</h3>
-    <p>Vos rapports mensuels apparaîtront ici dès le 1er du mois suivant.</p>
-    <p class="empty-hint">Les rapports sont générés automatiquement le 1er de chaque mois et envoyés par email.</p>
+        <h3>{{ 'MONTHLY_REPORTS.EMPTY_TITLE' | translate }}</h3>
+    <p>{{ 'MONTHLY_REPORTS.EMPTY_TEXT' | translate }}</p>
+    <p class="empty-hint">{{ 'MONTHLY_REPORTS.EMPTY_HINT' | translate }}</p>
   </div>
 
   <!-- Liste des rapports -->
@@ -51,8 +50,8 @@
 
     <!-- Info -->
     <div class="reports-info">
-      <span>📎 {{ reports.length }} rapport(s) disponible(s)</span>
-      <span class="info-hint">Les rapports PDF sont joints à vos emails et téléchargeables ici.</span>
+      <span>{{ 'MONTHLY_REPORTS.COUNT' | translate: { n: reports.length } }}</span>
+      <span class="info-hint">{{ 'MONTHLY_REPORTS.COUNT_HINT' | translate }}</span>
     </div>
 
     <!-- Grille -->
@@ -66,19 +65,19 @@
             <span class="report-year">{{ report.year }}</span>
           </div>
           <span class="badge" [ngClass]="getStatusClass(report.status)">
-            {{ getStatusLabel(report.status) }}
+            {{ 'MONTHLY_REPORTS.STATUS.' + report.status | translate }}
           </span>
         </div>
 
         <!-- Infos -->
         <div class="report-card-body">
           <div class="report-info-row" *ngIf="report.sentAt">
-            <span class="info-label">Envoyé le</span>
-            <span class="info-value">{{ report.sentAt | date:'dd/MM/yyyy à HH:mm' }}</span>
+            <span class="info-label">{{ 'MONTHLY_REPORTS.SENT_ON' | translate }}</span>
+            <span class="info-value">{{ report.sentAt | date:'short' }}</span>
           </div>
           <div class="report-info-row">
-            <span class="info-label">Généré le</span>
-            <span class="info-value">{{ report.createdAt | date:'dd/MM/yyyy' }}</span>
+            <span class="info-label">{{ 'MONTHLY_REPORTS.GENERATED_ON' | translate }}</span>
+            <span class="info-value">{{ report.createdAt | date:'shortDate' }}</span>
           </div>
         </div>
 
@@ -91,9 +90,9 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
             </svg>
-            Télécharger le PDF
+            {{ 'MONTHLY_REPORTS.DOWNLOAD' | translate }}
           </button>
-          <span *ngIf="!report.pdfUrl" class="no-pdf">PDF non disponible</span>
+          <span *ngIf="!report.pdfUrl" class="no-pdf">{{ 'MONTHLY_REPORTS.NO_PDF' | translate }}</span>
         </div>
 
       </div>

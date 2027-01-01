@@ -341,6 +341,7 @@ input[ibmText] {
         flex-direction: column;
 
         select, button { width: 100%; font-size: 0.75rem; padding: 0.5rem 0.625rem; }
+        .gap-2 > button { width: auto; }
       }
     }
   }
@@ -384,5 +385,6 @@ input[ibmText] {
 }
 
 @media (max-width: 600px) {
-  .units-container .grid { grid-template-columns: 1fr !important; }
+  .units-container .grid,
+  .units-container .grid.grid-cols-1.md\:grid-cols-3.xl\:grid-cols-4 { grid-template-columns: 1fr !important; }
 }

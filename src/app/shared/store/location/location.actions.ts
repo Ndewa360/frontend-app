@@ -1,4 +1,4 @@
-import { LocationModel } from "./location.model";
+import {LeaseTermination, LocationModel } from "./location.model";
 
 export namespace LocationAction
 {
@@ -29,7 +29,14 @@ export namespace LocationAction
     export class RemoveAssignationLocation
     {
         static readonly type = '[Location] Remove assignation Location'
-        constructor(public locationId:string, public description:string="", public terminationDate?:string){}
+        constructor(public locationId:string, public termination:LeaseTermination){}
+    }
+
+    //Cancel a scheduled lease end
+    export class CancelScheduledEnd
+    {
+        static readonly type = '[Location] Cancel scheduled end'
+        constructor(public locationId:string){}
     }
     
     //Fetch  Location

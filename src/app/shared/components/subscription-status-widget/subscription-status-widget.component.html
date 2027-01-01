@@ -4,13 +4,13 @@
   <!-- Loading state -->
   <div *ngIf="loading" class="widget-loading">
     <youpez-loader size="small"></youpez-loader>
-    <span>Chargement...</span>
+    <span>{{ 'BILLING.WIDGET.LOADING' | translate }}</span>
   </div>
 
   <!-- Error state -->
   <div *ngIf="error && !loading" class="widget-error">
     <youpez-ibm-icon iconName="warning" iconSize="16"></youpez-ibm-icon>
-    <span>Erreur de chargement</span>
+    <span>{{ 'BILLING.WIDGET.LOADING_ERROR' | translate }}</span>
     <button class="retry-btn" (click)="loadSubscriptionData()">
       <youpez-ibm-icon iconName="renew" iconSize="16"></youpez-ibm-icon>
     </button>
@@ -24,9 +24,9 @@
       <div class="trial-banner-content">
         <i class="fas fa-clock trial-icon"></i>
         <div class="trial-info">
-          <span class="trial-title">Essai Premium 60 jours</span>
+          <span class="trial-title">{{ 'BILLING.WIDGET.FREE_TRIAL' | translate }}</span>
           <span class="trial-days" [ngClass]="{'trial-urgent': subscriptionStatus.trialInfo?.daysRemaining <= 7}">
-            {{ subscriptionStatus.trialInfo?.daysRemaining || 0 }} jours restants
+            {{ 'BILLING.WIDGET.DAYS_LEFT' | translate : { p0: (subscriptionStatus.trialInfo?.daysRemaining || 0) } }}
           </span>
         </div>
         <div class="trial-progress-bar">
@@ -51,7 +51,7 @@
         
         <div *ngIf="paymentStatus?.hasUnpaidInvoices" class="payment-alert">
           <youpez-ibm-icon iconName="warning" iconSize="16"></youpez-ibm-icon>
-          <span>{{ paymentStatus.totalUnpaidAmount }} FCFA impayés</span>
+          <span>{{ 'BILLING.WIDGET.FCFA_UNPAID' | translate : { p0: paymentStatus.totalUnpaidAmount } }}</span>
         </div>
       </div>
     </div>
@@ -59,7 +59,7 @@
     <!-- Progress bar pour forfait gratuit -->
     <div *ngIf="subscriptionStatus.plan === 'free'" class="progress-section">
       <div class="progress-info">
-        <span class="progress-label">Biens créés</span>
+        <span class="progress-label">{{ 'BILLING.WIDGET.PROPERTIES_CREATED' | translate }}</span>
         <span class="progress-value">
           {{ subscriptionStatus.propertyCount }} / {{ subscriptionStatus.propertyLimit }}
         </span>
@@ -75,22 +75,22 @@
       
       <div *ngIf="progressPercentage >= 80" class="progress-warning">
         <youpez-ibm-icon iconName="warning" iconSize="16"></youpez-ibm-icon>
-        <span>Limite bientôt atteinte</span>
+        <span>{{ (progressPercentage >= 100 ? 'BILLING.WIDGET.LIMIT_REACHED' : 'BILLING.WIDGET.LIMIT_ALMOST_REACHED') | translate }}</span>
       </div>
     </div>
 
     <!-- Informations Premium -->
     <div *ngIf="subscriptionStatus.plan === 'premium'" class="premium-info">
       <div class="premium-item">
-        <span class="label">Montant mensuel :</span>
-        <span class="value">{{ subscriptionStatus.monthlyAmount | number:'1.0-0' }} FCFA</span>
+        <span class="label">{{ 'BILLING.WIDGET.MONTHLY_AMOUNT' | translate }}</span>
+        <span class="value">{{ 'BILLING.WIDGET.FCFA' | translate : { p0: (subscriptionStatus.monthlyAmount | number:'1.0-0') } }}</span>
       </div>
       <div class="premium-item">
-        <span class="label">Biens créés :</span>
+        <span class="label">{{ 'BILLING.WIDGET.PROPERTIES_CREATED_2' | translate }}</span>
         <span class="value">{{ subscriptionStatus.propertyCount }}</span>
       </div>
       <div *ngIf="subscriptionStatus.lastCalculationDate" class="premium-item">
-        <span class="label">Dernier calcul :</span>
+        <span class="label">{{ 'BILLING.WIDGET.LAST_CALCULATION' | translate }}</span>
         <span class="value">{{ subscriptionStatus.lastCalculationDate | date:'dd/MM/yyyy' }}</span>
       </div>
     </div>
@@ -104,7 +104,7 @@
         class="action-btn upgrade-btn"
         (click)="openUpgradeModal()">
         <youpez-ibm-icon iconName="arrow-up" iconSize="16"></youpez-ibm-icon>
-        <span>Voir les tarifs</span>
+        <span>{{ 'BILLING.WIDGET.SEE_PRICES' | translate }}</span>
       </button>
 
       <!-- Bouton Paiement -->
@@ -113,7 +113,7 @@
         class="action-btn payment-btn"
         (click)="openPaymentModal()">
         <youpez-ibm-icon iconName="warning" iconSize="16"></youpez-ibm-icon>
-        <span>Régler les impayés</span>
+        <span>{{ 'BILLING.WIDGET.PAY_UNPAID_INVOICES' | translate }}</span>
       </button>
 
       <!-- Bouton Calculer (Premium) -->
@@ -122,7 +122,7 @@
         class="action-btn calculate-btn"
         (click)="calculateMonthlyAmount()">
         <youpez-ibm-icon iconName="calculator" iconSize="16"></youpez-ibm-icon>
-        <span>Calculer</span>
+        <span>{{ 'BILLING.WIDGET.CALCULATE' | translate }}</span>
       </button>
 
     </div>

@@ -115,11 +115,6 @@ export namespace ContractTemplateAction {
         static readonly type = '[ContractTemplate] Load Default Template';
     }
 
-    // Reindex user templates
-    export class ReindexUserTemplates {
-        static readonly type = '[ContractTemplate] Reindex User Templates';
-    }
-
     // Clear filters
     export class ClearFilters {
         static readonly type = '[ContractTemplate] Clear Filters';

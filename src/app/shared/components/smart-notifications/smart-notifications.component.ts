@@ -1,10 +1,10 @@
-import { TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Component, OnInit, Input, Output, EventEmitter, Inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser, NgIf, NgFor } from '@angular/common';
 import { Router } from '@angular/router';
 import { Observable, interval } from 'rxjs';
-import { take, takeUntil } from 'rxjs/operators';
-import { currentAppLanguage } from '../../services/localization/app-locale';
+import { takeUntil } from 'rxjs/operators';
+import { appLocale, currentAppLanguage } from '../../services/localization/app-locale';
 
 import { BaseComponent } from '../../utils/base-component';
 import { NotificationManagerService, SmartNotification } from '../../services/notification-manager.service';
@@ -24,7 +24,7 @@ interface QuickFilter {
   templateUrl: './smart-notifications.component.html',
   styleUrls: ['./smart-notifications.component.scss'],
   standalone: true,
-  imports: [IbmIconComponent, NgIf, ButtonModule, NgbTooltip, NgFor]
+  imports: [IbmIconComponent, NgIf, ButtonModule, NgbTooltip, NgFor, TranslatePipe]
 })
 export class SmartNotificationsComponent extends BaseComponent implements OnInit {
   @Input() isOpen: boolean = false;
@@ -34,16 +34,13 @@ export class SmartNotificationsComponent extends BaseComponent implements OnInit
   filteredNotifications: SmartNotification[] = [];
   unreadCount: number = 0;
   activeFilter: string = 'all';
-  hasMore: boolean = false;
   relativeTimes: { [notificationId: string]: string } = {};
 
   quickFilters: QuickFilter[] = [
-    { type: 'all', label: 'Toutes', icon: 'notification', count: 0 },
-    { type: 'payment_overdue', label: 'Paiements', icon: 'currency--dollar', count: 0 },
-    { type: 'lease_expiring', label: 'Baux', icon: 'calendar', count: 0 },
-    { type: 'vacancy_alert', label: 'Vacances', icon: 'home', count: 0 },
-    { type: 'maintenance_due', label: 'Maintenance', icon: 'tools', count: 0 },
-    { type: 'revenue_milestone', label: 'Revenus', icon: 'chart--line', count: 0 }
+    { type: 'all', label: 'ALERTS.FILTER_ALL', icon: 'notification', count: 0 },
+    { type: 'server', label: 'ALERTS.FILTER_ACCOUNT', icon: 'information', count: 0 },
+    { type: 'payment_overdue', label: 'ALERTS.FILTER_RENT', icon: 'currency--dollar', count: 0 },
+    { type: 'lease_expiring', label: 'ALERTS.FILTER_LEASES', icon: 'calendar', count: 0 },
   ];
 
   constructor(
@@ -187,21 +184,8 @@ export class SmartNotificationsComponent extends BaseComponent implements OnInit
   }
 
   openSettings(): void {
-    // Ouvrir les paramètres de notification
-    // Préférences de notification : onglet du profil.
-    this.router.navigate([`/${this.currentLang()}/app/profile`], { queryParams: { tab: 'notifications' } });
-    this.close();
-  }
-
-  loadMore(): void {
-    // Charger plus de notifications (pagination)
-    // À implémenter selon les besoins
-  }
-
-  viewAllNotifications(): void {
-    // Pas de page dédiée : le panneau affiche déjà toutes les notifications.
-    this.notificationManager.getNotifications().pipe(take(1))
-      .subscribe((items) => items.filter((n) => !n.isRead).forEach((n) => this.notificationManager.markAsRead(n.id)));
+    // Rapport mensuel et messages WhatsApp se règlent dans le profil.
+    this.router.navigate([`/${this.currentLang()}/app/profile`]);
     this.close();
   }
 
@@ -214,9 +198,6 @@ export class SmartNotificationsComponent extends BaseComponent implements OnInit
     const iconMap = {
       'payment_overdue': 'currency--dollar',
       'lease_expiring': 'calendar',
-      'maintenance_due': 'tools',
-      'vacancy_alert': 'home',
-      'revenue_milestone': 'chart--line'
     };
     
     return iconMap[type] || 'notification';
@@ -237,19 +218,17 @@ export class SmartNotificationsComponent extends BaseComponent implements OnInit
     const now = new Date();
     const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
     
-    if (diffInMinutes < 1) return 'À l\'instant';
-    if (diffInMinutes < 60) return `${diffInMinutes}m`;
-    
+    const ago = (key: string, n?: number) => this.translate.instant(`ALERTS.${key}`, { n });
+    if (diffInMinutes < 1) return ago('NOW');
+    if (diffInMinutes < 60) return ago('MINUTES', diffInMinutes);
+
     const diffInHours = Math.floor(diffInMinutes / 60);
-    if (diffInHours < 24) return `${diffInHours}h`;
-    
+    if (diffInHours < 24) return ago('HOURS', diffInHours);
+
     const diffInDays = Math.floor(diffInHours / 24);
-    if (diffInDays < 7) return `${diffInDays}j`;
-    
-    return date.toLocaleDateString('fr-FR', { 
-      day: 'numeric', 
-      month: 'short' 
-    });
+    if (diffInDays < 7) return ago('DAYS', diffInDays);
+
+    return date.toLocaleDateString(appLocale(), { day: 'numeric', month: 'short' });
   }
 
   getEmptyStateMessage(): string {
@@ -257,7 +236,6 @@ export class SmartNotificationsComponent extends BaseComponent implements OnInit
       return this.translate.instant('APP_ERRORS.NO_NOTIFICATION');
     }
     
-    const filterLabel = this.quickFilters.find(f => f.type === this.activeFilter)?.label || '';
-    return `Aucune notification de type "${filterLabel}".`;
+    return this.translate.instant('ALERTS.NONE_FOR_FILTER');
   }
 }

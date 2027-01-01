@@ -1,3 +1,4 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { currentRent, openLeaseOfRoom, withLeaseRents } from 'src/app/shared/utils/lease-rent';
 import { Component, Input, OnInit, OnDestroy, OnChanges } from '@angular/core';
 import { LocataireModel, RoomModel, LocationModel, LocationState, LocataireState, HistoryLocationPaymentState, PropertyState, PropertyModel } from 'src/app/shared/store';
@@ -232,17 +233,17 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
   getTenantStatusLabel(tenant: LocataireModel): string {
     const status = this.getTenantStatus(tenant);
     switch (status) {
-    case 'active':   return 'Actif';
-    case 'planned':  return 'Planifié';
-    case 'inactive': return 'Inactif';
-    default:         return 'Inconnu';
+    case 'active':   return this.translate.instant('PROPERTY_PANELS.ACTIVE');
+    case 'planned':  return this.translate.instant('PROPERTY_PANELS.SCHEDULED');
+    case 'inactive': return this.translate.instant('PROPERTY_PANELS.INACTIVE');
+    default:         return this.translate.instant('PROPERTY_PANELS.UNKNOWN');
     }
   }
 
   getTenantUnit(tenant: LocataireModel): string | null {
     if (!tenant.room) return null;
     const room = this.units.find(r => this.refOf(r) === this.refOf(tenant.room));
-    return room ? (room.code || `Unité ${room._id?.substring(0, 8)}`) : null;
+    return room ? (room.code || this.translate.instant('PROPERTY_PANELS.UNIT_2', { p0: room._id?.substring(0, 8) })) : null;
   }
 
   getTenantRent(tenant: LocataireModel): number | null {
@@ -274,23 +275,20 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
     return !!location && !location.isRunning && new Date(location.startedAt) > new Date();
   }
 
-  // Méthode pour récupérer l'email réel du locataire
+  /** Coordonnées du locataire lui-même (et non de sa personne de référence). */
   getTenantEmail(tenant: LocataireModel): string {
-    // Utiliser emailRef en priorité, puis email, puis une valeur par défaut
-    return tenant.emailRef || tenant.email || 'Email non renseigné';
+    return tenant.email || '';
   }
 
-  // Méthode pour récupérer le téléphone réel du locataire
   getTenantPhone(tenant: LocataireModel): string {
-    // Utiliser phoneNumberRef en priorité, puis phoneNumber, puis une valeur par défaut
-    return tenant.phoneNumberRef || tenant.phoneNumber || 'Téléphone non renseigné';
+    return tenant.phoneNumber || '';
   }
 
   // === MÉTHODES DE FORMATAGE ===
 
   formatPrice(price: number | null): string {
     if (!price) return '0 FCFA';
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0
@@ -299,7 +297,7 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
 
   formatDate(date: Date | string | undefined): string {
     if (!date) return 'N/A';
-    return new Date(date).toLocaleDateString('fr-FR', {
+    return new Date(date).toLocaleDateString(appLocale(), {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -536,7 +534,7 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
     if (!location) { this.toastr.error(this.translate.instant('NOTIFICATIONS.NO_LOCATION_FOUND'), this.translate.instant('COMMON.ERROR')); return; }
 
     // Récupérer la chambre pour ce locataire via la location
-    const room = location.room ? { _id: location.room } : null;
+    const room = this.units.find((unit) => unit._id === location.room) ?? (location.room ? { _id: location.room } : null);
 
     try {
       const dialogRef = this.dialog.open(ModernContractTerminationModalComponent, {
@@ -552,7 +550,6 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
 
       dialogRef.afterClosed().subscribe(result => {
         if (result) {
-          this.toastr.success(this.translate.instant('NOTIFICATIONS.CONTRACT_TERMINATED_SUCCESS'), this.translate.instant('COMMON.SUCCESS'));
           this.selectedTenant = null;
           // Les données seront automatiquement mises à jour via les observables
         }
@@ -568,12 +565,12 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
   private loadPaymentDataForTenant(tenant: LocataireModel): Promise<{location: LocationModel, room: RoomModel}> {
     return new Promise((resolve, reject) => {
       const room = this.units.find(r => r._id === tenant.room);
-      if (!room) { reject('Unité non trouvée pour ce locataire'); return; }
+      if (!room) { reject(this.translate.instant('PROPERTY_PANELS.UNIT_NOT_FOUND_FOR_THIS_TENANT')); return; }
       // Accepter location active OU future
       const location = this.locations.find(loc =>
         loc.locataire === tenant._id && loc.room === tenant.room && !loc.endedAt
       );
-      if (!location) { reject('Aucune location trouvée pour ce locataire'); return; }
+      if (!location) { reject(this.translate.instant('PROPERTY_PANELS.NO_LEASE_FOUND_FOR_THIS_TENANT')); return; }
       resolve({ location, room });
     });
   }
@@ -712,7 +709,7 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
         fullName: tenant.fullName || '—',
         email: this.getTenantEmail(tenant),
         phoneNumber: this.getTenantPhone(tenant),
-        unit: this.getTenantUnit(tenant) || 'Non assignée',
+        unit: this.getTenantUnit(tenant) || this.translate.instant('PROPERTY_PANELS.NOT_ASSIGNED'),
         rent: this.getTenantRent(tenant) ?? 0,
         entryDate: start,
         tenureMonths,
@@ -721,14 +718,14 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
     });
 
     const columns: ExportColumn[] = [
-      { key: 'fullName', label: 'Nom complet', width: 24 },
+      { key: 'fullName', label: this.translate.instant('PROPERTY_PANELS.FULL_NAME'), width: 24 },
       { key: 'email', label: 'Email', width: 28 },
-      { key: 'phoneNumber', label: 'Téléphone', width: 18 },
-      { key: 'unit', label: 'Unité occupée', width: 16 },
-      { key: 'rent', label: 'Loyer mensuel', formatter: ExportService.formatters.currency, total: true, width: 16 },
-      { key: 'entryDate', label: 'Date d\'entrée', formatter: ExportService.formatters.date, width: 14 },
-      { key: 'tenureMonths', label: 'Ancienneté (mois)', formatter: ExportService.formatters.number, width: 16 },
-      { key: 'status', label: 'Statut', width: 12 }
+      { key: 'phoneNumber', label: this.translate.instant('PROPERTY_PANELS.PHONE'), width: 18 },
+      { key: 'unit', label: this.translate.instant('PROPERTY_PANELS.OCCUPIED_UNIT'), width: 16 },
+      { key: 'rent', label: this.translate.instant('PROPERTY_PANELS.MONTHLY_RENT'), formatter: ExportService.formatters.currency, total: true, width: 16 },
+      { key: 'entryDate', label: this.translate.instant('PROPERTY_PANELS.MOVE_IN_DATE'), formatter: ExportService.formatters.date, width: 14 },
+      { key: 'tenureMonths', label: this.translate.instant('PROPERTY_PANELS.LENGTH_OF_STAY_MONTHS'), formatter: ExportService.formatters.number, width: 16 },
+      { key: 'status', label: this.translate.instant('PROPERTY_PANELS.STATUS'), width: 12 }
     ];
 
     const totalRent = data.reduce((sum, row) => sum + (Number(row.rent) || 0), 0);
@@ -740,9 +737,9 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
     return {
       propertyName,
       metadata: [
-        { label: 'Locataires exportés', value: count },
-        { label: 'Locataires actifs', value: this.getActiveTenants() },
-        { label: 'Loyer mensuel total', value: ExportService.formatters.currency(totalRent) }
+        { label: this.translate.instant('PROPERTY_PANELS.EXPORTED_TENANTS'), value: count },
+        { label: this.translate.instant('PROPERTY_PANELS.ACTIVE_TENANTS'), value: this.getActiveTenants() },
+        { label: this.translate.instant('PROPERTY_PANELS.TOTAL_MONTHLY_RENT'), value: ExportService.formatters.currency(totalRent) }
       ]
     };
   }
@@ -755,10 +752,10 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
     const { propertyName, metadata } = this.getTenantsExportMetadata(data.length, totalRent);
 
     this.exportService.exportToCSV({
-      filename: 'Locataires',
+      filename: this.translate.instant('PROPERTY_PANELS.TENANTS'),
       propertyName,
-      title: 'Liste des locataires',
-      subtitle: `Bien : ${propertyName}`,
+      title: this.translate.instant('PROPERTY_PANELS.TENANT_LIST'),
+      subtitle: this.translate.instant('PROPERTY_PANELS.PROPERTY', { p0: propertyName }),
       metadata,
       columns,
       data
@@ -773,11 +770,11 @@ export class PropertyTenantsComponent implements OnInit, OnDestroy, OnChanges {
     const { propertyName, metadata } = this.getTenantsExportMetadata(data.length, totalRent);
 
     this.exportService.exportToExcel({
-      filename: 'Locataires',
-      sheetName: 'Locataires',
+      filename: this.translate.instant('PROPERTY_PANELS.TENANTS'),
+      sheetName: this.translate.instant('PROPERTY_PANELS.TENANTS'),
       propertyName,
-      title: 'Liste des locataires',
-      subtitle: `Bien : ${propertyName}`,
+      title: this.translate.instant('PROPERTY_PANELS.TENANT_LIST'),
+      subtitle: this.translate.instant('PROPERTY_PANELS.PROPERTY', { p0: propertyName }),
       metadata,
       columns,
       data

@@ -12,6 +12,16 @@ export interface RentPeriod {
     price: number;
 }
 
+/** Résiliation : tout ce que la fenêtre demande (seuls le motif et la date étaient envoyés). */
+export interface LeaseTermination {
+    terminationDate?: string;
+    removeReason?: string;
+    terminationNotes?: string;
+    finalInspectionDate?: string;
+    handoverDate?: string;
+    refundAmount?: number;
+}
+
 export interface LocationModel {
     _id?: string;
     locataire?: string;
@@ -20,6 +30,11 @@ export interface LocationModel {
     property?: string;
     startedAt?: Date;
     endedAt?: Date;
+    /** Fin programmée, encore à venir : le bail court jusqu'à ce jour. */
+    scheduledEndAt?: Date | string | null;
+    terminationNotes?: string;
+    finalInspectionDate?: Date | string | null;
+    handoverDate?: Date | string | null;
     /** Loyer du mois en cours. */
     locationPriceUnit?: number;
     /** Loyers successifs du bail, changement à venir compris (vide : loyer constant). */

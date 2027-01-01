@@ -107,12 +107,16 @@
           </div>
           <div class="app-list__item__content mr-4">
             <div class="app-helper-text-01">{{ 'SIDEBAR.LOGGED_IN_AS' | translate }}</div>
-            <div class="app-expressive-heading-02">{{(authState$ | async)?.profile?.name || 'Utilisateur'}}</div>
+            <div class="app-expressive-heading-02">{{(authState$ | async)?.profile?.name || ''}}</div>
           </div>
         </div>
         <div class="app-list__divider"></div>
         <div class="app-list__item" ngbDropdownItem (click)="navigateToProfile()">
           <div class="app-list__item__content">{{ 'SIDEBAR.PROFILE' | translate }}</div>
+        </div>
+        <!-- La cloche est masquée sur téléphone : accès aux notifications par ce menu. -->
+        <div class="app-list__item" ngbDropdownItem (click)="toggleNotifications()">
+          <div class="app-list__item__content">{{ 'SIDEBAR.NOTIFICATIONS' | translate }}<ng-container *ngIf="unreadNotificationsCount > 0"> ({{ unreadNotificationsCount }})</ng-container></div>
         </div>
         <div class="app-list__item" ngbDropdownItem (click)="navigateToMonthlyReports()">
           <div class="app-list__item__content">📊 {{ 'HEADER.MONTHLY_REPORTS' | translate }}</div>

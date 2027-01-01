@@ -200,7 +200,8 @@ export class RoomState{
             ),
             catchError((error) => {
                 ctx.patchState({ loadingRoom: false });
-                return of(null);
+                // Transmise : sinon la fenêtre se ferme comme après un succès.
+                return throwError(() => error);
             })
         )
     }
@@ -379,13 +380,14 @@ export class RoomState{
                         loadingRoom:false,
                         initLoadingState:"LOADED"
                     })
-                    let status = isActiveForSouscription?"activé":"désactivé";
+                    let status = this._translateService.instant(isActiveForSouscription ? 'NOTIFICATIONS.STATUS_ON' : 'NOTIFICATIONS.STATUS_OFF');
                     this._toastrService.success(this._translateService.instant('NOTIFICATIONS.SUBSCRIPTION_STATUS_UPDATED', { status }), 'Ndewa360°');
                 }
             ),
             catchError((error)=>{
                   ctx.patchState({ loadingRoom: false, initLoadingState: 'NO_LOADED' });
-                  return of(null);
+                  // Transmise : sinon la fenêtre se ferme comme après un succès.
+                  return throwError(() => error);
             })
         )
     }

@@ -6,8 +6,8 @@
 
       <div class="wallet-header__top">
         <div class="wallet-header__info">
-          <h1 class="wallet-header__title">Mon Portefeuille</h1>
-          <p class="wallet-header__subtitle">Gérez vos revenus locatifs et effectuez vos retraits</p>
+          <h1 class="wallet-header__title">{{ 'WALLET_PAGE.MY_WALLET' | translate }}</h1>
+          <p class="wallet-header__subtitle">{{ 'WALLET_PAGE.MANAGE_YOUR_RENTAL_INCOME_AND_MAKE' | translate }}</p>
         </div>
         <div class="wallet-header__actions">
           <button class="wallet-btn wallet-btn--ghost" (click)="refresh()" [disabled]="loading$ | async">
@@ -15,22 +15,22 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
             </svg>
-            Actualiser
+            {{ 'WALLET_PAGE.REFRESH' | translate }}
           </button>
           <button class="wallet-btn wallet-btn--success" (click)="openDepositModal()">
             <svg class="wallet-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
             </svg>
-            Déposer des fonds
+            {{ 'WALLET_PAGE.DEPOSIT_FUNDS' | translate }}
           </button>
           <button class="wallet-btn wallet-btn--primary"
                   (click)="openWithdrawalModal()"
                   [disabled]="!(summary$ | async) || (summary$ | async)?.balance < MIN_WITHDRAWAL || (summary$ | async)?.hasPendingWithdrawal"
-                  [title]="(summary$ | async)?.hasPendingWithdrawal ? 'Un retrait est déjà en cours de traitement' : (summary$ | async)?.balance < MIN_WITHDRAWAL ? 'Solde insuffisant (minimum ' + MIN_WITHDRAWAL + ' FCFA)' : 'Retirer des fonds'">
+                  [title]="(summary$ | async)?.hasPendingWithdrawal ? ('WALLET_PAGE.A_WITHDRAWAL_IS_ALREADY_BEING_PROCESSED' | translate) : (summary$ | async)?.balance < MIN_WITHDRAWAL ? ('WALLET_PAGE.LOW_BALANCE_MIN' | translate: { min: MIN_WITHDRAWAL }) : ('WALLET_PAGE.WITHDRAW_FUNDS' | translate)">
             <svg class="wallet-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
             </svg>
-            Retirer des fonds
+            {{ 'WALLET_PAGE.WITHDRAW_FUNDS' | translate }}
           </button>
         </div>
       </div>
@@ -43,21 +43,21 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
             </svg>
-            Vue d'ensemble
+            {{ 'WALLET_PAGE.OVERVIEW' | translate }}
           </button>
           <button class="wallet-tabs__btn" [class.active]="activeTab === 'rent'" (click)="activeTab = 'rent'" type="button">
             <svg class="wallet-tabs__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
             </svg>
-            Loyers reçus
+            {{ 'WALLET_PAGE.RENT_RECEIVED' | translate }}
             <span class="wallet-tabs__badge" *ngIf="(totalRentPayments$ | async) > 0">{{ totalRentPayments$ | async }}</span>
           </button>
           <button class="wallet-tabs__btn" [class.active]="activeTab === 'deposits'" (click)="activeTab = 'deposits'" type="button">
             <svg class="wallet-tabs__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
             </svg>
-            Dépôts
+            {{ 'WALLET_PAGE.DEPOSITS' | translate }}
             <span class="wallet-tabs__badge" *ngIf="(totalDeposits$ | async) > 0">{{ totalDeposits$ | async }}</span>
           </button>
           <button class="wallet-tabs__btn" [class.active]="activeTab === 'withdrawals'" (click)="activeTab = 'withdrawals'" type="button">
@@ -65,7 +65,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
             </svg>
-            Retraits
+            {{ 'WALLET_PAGE.WITHDRAWALS' | translate }}
           </button>
         </nav>
       </div>
@@ -104,20 +104,20 @@
                 d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0"/>
         </svg>
         <div class="wallet-alert__body">
-          <strong>Retrait en cours de traitement</strong>
+          <strong>{{ 'WALLET_PAGE.WITHDRAWAL_BEING_PROCESSED' | translate }}</strong>
           <div class="wallet-alert__details">
-            <span>Demandé : <strong>{{ formatCurrency(summary.pendingWithdrawal?.amount) }}</strong></span>
+            <span>{{ 'WALLET_PAGE.REQUESTED' | translate }} <strong>{{ formatCurrency(summary.pendingWithdrawal?.amount) }}</strong></span>
             <span class="wallet-alert__sep">·</span>
-            <span>Frais Mobile Money : <strong class="wallet-debit">− {{ formatCurrency(summary.pendingWithdrawal?.fees) }}</strong></span>
+            <span>{{ 'WALLET_PAGE.MOBILE_MONEY_FEES' | translate }} <strong class="wallet-debit">− {{ formatCurrency(summary.pendingWithdrawal?.fees) }}</strong></span>
             <span class="wallet-alert__sep">·</span>
-            <span>Vous recevrez : <strong class="wallet-credit">{{ formatCurrency(summary.pendingWithdrawal?.netAmount) }}</strong></span>
+            <span>{{ 'WALLET_PAGE.YOU_WILL_RECEIVE_2' | translate }} <strong class="wallet-credit">{{ formatCurrency(summary.pendingWithdrawal?.netAmount) }}</strong></span>
             <span class="wallet-alert__sep">·</span>
-            <span>Via {{ getMethodLabel(summary.pendingWithdrawal?.method) }}</span>
+            <span>{{ 'WALLET_PAGE.VIA_2' | translate : { p0: (getMethodLabel(summary.pendingWithdrawal?.method)) } }}</span>
           </div>
           <!-- Indicateur de polling actif -->
           <div *ngIf="pollingWithdrawalId$ | async" class="wallet-alert__polling">
             <span class="wallet-alert__spinner"></span>
-            Vérification du statut en cours…
+            {{ 'WALLET_PAGE.CHECKING_THE_STATUS' | translate }}
           </div>
         </div>
         <span class="wallet-badge wallet-badge--warning">{{ getStatusLabel(summary.pendingWithdrawal?.status) }}</span>
@@ -131,7 +131,7 @@
 
           <div class="wallet-kpi wallet-kpi--primary">
             <div class="wallet-kpi__header">
-              <span class="wallet-kpi__label">Solde disponible</span>
+              <span class="wallet-kpi__label">{{ 'WALLET_PAGE.AVAILABLE_BALANCE_2' | translate }}</span>
               <div class="wallet-kpi__icon wallet-kpi__icon--primary">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -141,24 +141,24 @@
             </div>
             <div class="wallet-kpi__value">{{ formatCurrency(summary.balance) }}</div>
             <div class="wallet-kpi__sub" *ngIf="summary.reservedBalance > 0">
-              {{ formatCurrency(summary.reservedBalance) }} réservé
+              {{ 'WALLET_PAGE.RESERVED' | translate : { p0: formatCurrency(summary.reservedBalance) } }}
             </div>
             <div class="wallet-kpi__actions">
               <button class="wallet-kpi__action wallet-kpi__action--success" (click)="openDepositModal()">
-                Déposer
+                {{ 'WALLET_PAGE.DEPOSIT' | translate }}
               </button>
               <button class="wallet-kpi__action"
                       (click)="openWithdrawalModal()"
                       [disabled]="summary.balance < MIN_WITHDRAWAL || summary.hasPendingWithdrawal"
-                      [title]="summary.hasPendingWithdrawal ? 'Un retrait est déjà en cours' : summary.balance < MIN_WITHDRAWAL ? 'Solde insuffisant' : 'Retirer des fonds'">
-                Retirer
+                      [title]="summary.hasPendingWithdrawal ? ('WALLET_PAGE.A_WITHDRAWAL_IS_ALREADY_IN_PROGRESS' | translate) : summary.balance < MIN_WITHDRAWAL ? ('WALLET_PAGE.INSUFFICIENT_BALANCE' | translate) : ('WALLET_PAGE.WITHDRAW_FUNDS' | translate)">
+                {{ 'WALLET_PAGE.WITHDRAW' | translate }}
               </button>
             </div>
           </div>
 
           <div class="wallet-kpi wallet-kpi--success">
             <div class="wallet-kpi__header">
-              <span class="wallet-kpi__label">Total reçu</span>
+              <span class="wallet-kpi__label">{{ 'WALLET_PAGE.TOTAL_RECEIVED' | translate }}</span>
               <div class="wallet-kpi__icon wallet-kpi__icon--success">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
@@ -166,12 +166,12 @@
               </div>
             </div>
             <div class="wallet-kpi__value">{{ formatCurrency(summary.totalReceived) }}</div>
-            <div class="wallet-kpi__sub">{{ totalRentPayments$ | async }} loyer(s) + {{ totalDeposits$ | async }} dépôt(s)</div>
+            <div class="wallet-kpi__sub">{{ 'WALLET_PAGE.RENT_PAYMENT_S_DEPOSIT_S' | translate : { p0: (totalRentPayments$ | async), p1: (totalDeposits$ | async) } }}</div>
           </div>
 
           <div class="wallet-kpi wallet-kpi--info">
             <div class="wallet-kpi__header">
-              <span class="wallet-kpi__label">Total retiré</span>
+              <span class="wallet-kpi__label">{{ 'WALLET_PAGE.TOTAL_WITHDRAWN' | translate }}</span>
               <div class="wallet-kpi__icon wallet-kpi__icon--info">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
@@ -179,12 +179,12 @@
               </div>
             </div>
             <div class="wallet-kpi__value">{{ formatCurrency(summary.totalWithdrawn) }}</div>
-            <div class="wallet-kpi__sub">Frais prélevés : {{ formatCurrency(summary.totalFees) }}</div>
+            <div class="wallet-kpi__sub">{{ 'WALLET_PAGE.FEES_CHARGED' | translate : { p0: formatCurrency(summary.totalFees) } }}</div>
           </div>
 
           <div class="wallet-kpi wallet-kpi--warning">
             <div class="wallet-kpi__header">
-              <span class="wallet-kpi__label">Frais Mobile Money prélevés</span>
+              <span class="wallet-kpi__label">{{ 'WALLET_PAGE.MOBILE_MONEY_FEES_CHARGED' | translate }}</span>
               <div class="wallet-kpi__icon wallet-kpi__icon--warning">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
@@ -192,7 +192,7 @@
               </div>
             </div>
             <div class="wallet-kpi__value">{{ formatCurrency(summary.totalFees) }}</div>
-            <div class="wallet-kpi__sub">Calculés sur chaque retrait</div>
+            <div class="wallet-kpi__sub">{{ 'WALLET_PAGE.CALCULATED_ON_EACH_WITHDRAWAL' | translate }}</div>
           </div>
 
         </div>
@@ -201,8 +201,8 @@
         <ng-container *ngIf="recentMovements$ | async as recentMovements">
           <div class="wallet-section" *ngIf="recentMovements.length > 0">
             <div class="wallet-section__header">
-              <h2 class="wallet-section__title">Derniers mouvements</h2>
-              <button class="wallet-link" (click)="activeTab = 'rent'">Voir tout →</button>
+              <h2 class="wallet-section__title">{{ 'WALLET_PAGE.LATEST_MOVEMENTS' | translate }}</h2>
+              <button class="wallet-link" (click)="activeTab = 'rent'">{{ 'WALLET_PAGE.SEE_ALL' | translate }}</button>
             </div>
             <div class="wallet-tx-list">
               <div *ngFor="let mv of recentMovements trackBy: trackByFn" class="wallet-tx">
@@ -233,7 +233,7 @@
                           [class.wallet-tx__badge--rent]="mv.kind === 'rent'"
                           [class.wallet-tx__badge--deposit]="mv.kind === 'deposit'"
                           [class.wallet-tx__badge--withdrawal]="mv.kind === 'withdrawal'">
-                      {{ mv.kind === 'rent' ? 'Loyer' : mv.kind === 'deposit' ? 'Dépôt' : 'Retrait' }}
+                      {{ mv.kind === 'rent' ? ('WALLET_PAGE.RENT' | translate) : mv.kind === 'deposit' ? ('WALLET_PAGE.DEPOSIT_2' | translate) : ('WALLET_PAGE.WITHDRAWAL' | translate) }}
                     </span>
                     {{ mv.label }}
                   </div>
@@ -250,7 +250,7 @@
                 <button *ngIf="mv.kind === 'rent'"
                         class="wallet-btn wallet-btn--ghost wallet-btn--xs"
                         (click)="openRentDetail(mv.rentTx)"
-                        title="Voir le détail"
+                        [title]="'WALLET_PAGE.SEE_DETAILS' | translate"
                         style="margin-left:8px;flex-shrink:0">
                   <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width:14px;height:14px">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -270,8 +270,8 @@
                       d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
               </svg>
             </div>
-            <h3>Aucun mouvement pour le moment</h3>
-            <p>Les paiements de loyer effectués par vos locataires apparaîtront ici automatiquement.</p>
+            <h3>{{ 'WALLET_PAGE.NO_MOVEMENT_YET' | translate }}</h3>
+            <p>{{ 'WALLET_PAGE.RENT_PAYMENTS_MADE_BY_YOUR_TENANTS' | translate }}</p>
           </div>
         </ng-container>
 
@@ -287,30 +287,30 @@
                       d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
               </svg>
             </div>
-            <h3>Aucun paiement de loyer reçu</h3>
-            <p>Partagez vos liens de paiement avec vos locataires pour commencer à recevoir des loyers.</p>
+            <h3>{{ 'WALLET_PAGE.NO_RENT_PAYMENT_RECEIVED' | translate }}</h3>
+            <p>{{ 'WALLET_PAGE.SHARE_YOUR_PAYMENT_LINKS_WITH_YOUR' | translate }}</p>
           </div>
 
           <div *ngIf="rentPayments.length > 0" class="wallet-table-wrap">
             <table class="wallet-table">
               <thead>
                 <tr>
-                  <th>Date</th><th>Description</th><th>Référence</th>
-                  <th class="text-right">Montant reçu</th><th class="text-right">Solde après</th><th></th>
+                  <th>{{ 'WALLET_PAGE.DATE' | translate }}</th><th>Description</th><th>{{ 'WALLET_PAGE.REFERENCE' | translate }}</th>
+                  <th class="text-right">{{ 'WALLET_PAGE.AMOUNT_RECEIVED' | translate }}</th><th class="text-right">{{ 'WALLET_PAGE.BALANCE_AFTER' | translate }}</th><th></th>
                 </tr>
               </thead>
               <tbody>
                 <tr *ngFor="let tx of rentPayments trackBy: trackByFn" class="wallet-table__row">
                   <td class="wallet-table__date">{{ formatDate(tx.createdAt) }}</td>
                   <td>
-                    <div>{{ tx.locataire?.fullName || tx.description || 'Loyer reçu' }}</div>
+                    <div>{{ tx.locataire?.fullName || tx.description || ('WALLET_PAGE.RENT_RECEIVED_2' | translate) }}</div>
                     <div *ngIf="tx.locataire?.fullName && tx.room" style="font-size:11px;color:#9ca3af;margin-top:2px">{{ tx.room.code }}</div>
                   </td>
                   <td><span class="wallet-ref">{{ tx.reference || '—' }}</span></td>
                   <td class="text-right"><strong class="wallet-credit">+{{ formatCurrency(tx.amount) }}</strong></td>
                   <td class="text-right wallet-table__balance">{{ formatCurrency(tx.balanceAfter) }}</td>
                   <td class="text-center">
-                    <button class="wallet-btn wallet-btn--ghost wallet-btn--xs" (click)="openRentDetail(tx)" title="Voir le détail">
+                    <button class="wallet-btn wallet-btn--ghost wallet-btn--xs" (click)="openRentDetail(tx)" [title]="'WALLET_PAGE.SEE_DETAILS' | translate">
                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width:14px;height:14px">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
@@ -324,7 +324,7 @@
               <button class="wallet-page-btn" (click)="changeRentPage(rentPage - 1)" [disabled]="rentPage === 1">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
               </button>
-              <span class="wallet-pagination__info">Page {{ rentPage }} / {{ rentTotalPages }}</span>
+              <span class="wallet-pagination__info">{{ 'WALLET_PAGE.PAGE' | translate : { p0: rentPage, p1: rentTotalPages } }}</span>
               <button class="wallet-page-btn" (click)="changeRentPage(rentPage + 1)" [disabled]="rentPage === rentTotalPages">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
               </button>
@@ -336,10 +336,10 @@
       <!-- ═══ DÉPÔTS ═══ -->
       <div *ngIf="activeTab === 'deposits'" class="wallet-view">
         <div class="wallet-section__header mb-4">
-          <h2 class="wallet-section__title">Historique des dépôts</h2>
+          <h2 class="wallet-section__title">{{ 'WALLET_PAGE.DEPOSIT_HISTORY' | translate }}</h2>
           <button class="wallet-btn wallet-btn--success wallet-btn--sm" (click)="openDepositModal()">
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-4 h-4 mr-1"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-            Nouveau dépôt
+            {{ 'WALLET_PAGE.NEW_DEPOSIT' | translate }}
           </button>
         </div>
         <ng-container *ngIf="deposits$ | async as deposits">
@@ -347,19 +347,19 @@
             <div class="wallet-empty__icon">
               <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
             </div>
-            <h3>Aucun dépôt effectué</h3>
-            <p>Déposez des fonds dans votre wallet pour payer automatiquement vos souscriptions.</p>
-            <button class="wallet-btn wallet-btn--success" (click)="openDepositModal()">Déposer maintenant</button>
+            <h3>{{ 'WALLET_PAGE.NO_DEPOSIT_MADE' | translate }}</h3>
+            <p>{{ 'WALLET_PAGE.DEPOSIT_FUNDS_IN_YOUR_WALLET_TO' | translate }}</p>
+            <button class="wallet-btn wallet-btn--success" (click)="openDepositModal()">{{ 'WALLET_PAGE.DEPOSIT_NOW' | translate }}</button>
           </div>
           <div *ngIf="deposits.length > 0" class="wallet-table-wrap">
             <table class="wallet-table">
               <thead>
-                <tr><th>Date</th><th>Description</th><th>Référence</th><th class="text-right">Montant</th><th class="text-right">Solde après</th></tr>
+                <tr><th>{{ 'WALLET_PAGE.DATE' | translate }}</th><th>Description</th><th>{{ 'WALLET_PAGE.REFERENCE' | translate }}</th><th class="text-right">{{ 'WALLET_PAGE.AMOUNT' | translate }}</th><th class="text-right">{{ 'WALLET_PAGE.BALANCE_AFTER' | translate }}</th></tr>
               </thead>
               <tbody>
                 <tr *ngFor="let tx of deposits trackBy: trackByFn" class="wallet-table__row">
                   <td class="wallet-table__date">{{ formatDate(tx.createdAt) }}</td>
-                  <td>{{ tx.description || 'Dépôt' }}</td>
+                  <td>{{ tx.description || ('WALLET_PAGE.DEPOSIT_2' | translate) }}</td>
                   <td><span class="wallet-ref">{{ tx.reference || '—' }}</span></td>
                   <td class="text-right"><strong class="wallet-credit">+{{ formatCurrency(tx.amount) }}</strong></td>
                   <td class="text-right wallet-table__balance">{{ formatCurrency(tx.balanceAfter) }}</td>
@@ -370,7 +370,7 @@
               <button class="wallet-page-btn" (click)="changeDepositPage(depositPage - 1)" [disabled]="depositPage === 1">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
               </button>
-              <span class="wallet-pagination__info">Page {{ depositPage }} / {{ depositTotalPages }}</span>
+              <span class="wallet-pagination__info">{{ 'WALLET_PAGE.PAGE' | translate : { p0: depositPage, p1: depositTotalPages } }}</span>
               <button class="wallet-page-btn" (click)="changeDepositPage(depositPage + 1)" [disabled]="depositPage === depositTotalPages">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
               </button>
@@ -384,15 +384,15 @@
 
         <ng-container *ngIf="{ s: summary$ | async, w: withdrawals$ | async, loading: loading$ | async, deleting: deletingWithdrawalId$ | async } as ctx">
         <div class="wallet-section__header mb-4">
-          <h2 class="wallet-section__title">Historique des retraits</h2>
+          <h2 class="wallet-section__title">{{ 'WALLET_PAGE.WITHDRAWAL_HISTORY' | translate }}</h2>
           <button class="wallet-btn wallet-btn--primary wallet-btn--sm"
                   (click)="openWithdrawalModal()"
                   [disabled]="!ctx.s || ctx.s.balance < MIN_WITHDRAWAL || ctx.s.hasPendingWithdrawal"
-                  [title]="ctx.s?.hasPendingWithdrawal ? 'Un retrait est déjà en cours de traitement' : ctx.s?.balance < MIN_WITHDRAWAL ? 'Solde insuffisant (minimum ' + MIN_WITHDRAWAL + ' FCFA)' : 'Nouveau retrait'">
+                  [title]="ctx.s?.hasPendingWithdrawal ? ('WALLET_PAGE.A_WITHDRAWAL_IS_ALREADY_BEING_PROCESSED' | translate) : ctx.s?.balance < MIN_WITHDRAWAL ? ('WALLET_PAGE.LOW_BALANCE_MIN' | translate: { min: MIN_WITHDRAWAL }) : ('WALLET_PAGE.NEW_WITHDRAWAL' | translate)">
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-4 h-4 mr-1">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
             </svg>
-            Nouveau retrait
+            {{ 'WALLET_PAGE.NEW_WITHDRAWAL' | translate }}
           </button>
         </div>
 
@@ -403,8 +403,8 @@
                     d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
             </svg>
           </div>
-          <h3>Aucun retrait effectué</h3>
-          <p>Votre solde disponible est de <strong>{{ formatCurrency(ctx.s?.balance) }}</strong>. Cliquez sur "Nouveau retrait" pour commencer.</p>
+          <h3>{{ 'WALLET_PAGE.NO_WITHDRAWAL_MADE' | translate }}</h3>
+          <p>{{ 'WALLET_PAGE.YOUR_AVAILABLE_BALANCE_IS' | translate }} <strong>{{ formatCurrency(ctx.s?.balance) }}</strong>{{ 'WALLET_PAGE.CLICK_NEW_WITHDRAWAL_TO_START' | translate }}</p>
         </div>
 
         <div *ngIf="ctx.w?.length > 0" class="wallet-withdrawal-grid">
@@ -443,7 +443,7 @@
                         class="wallet-withdrawal__delete-btn"
                         [disabled]="ctx.deleting === w._id"
                         (click)="openDeleteConfirm(w._id)"
-                        title="Supprimer ce retrait">
+                        [title]="'WALLET_PAGE.DELETE_THIS_WITHDRAWAL' | translate">
                   <svg *ngIf="ctx.deleting !== w._id" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
@@ -455,16 +455,16 @@
 
             <div class="wallet-withdrawal__amounts">
               <div class="wallet-withdrawal__row">
-                <span>Montant demandé</span>
+                <span>{{ 'WALLET_PAGE.REQUESTED_AMOUNT' | translate }}</span>
                 <strong>{{ formatCurrency(w.amount) }}</strong>
               </div>
               <div class="wallet-withdrawal__row wallet-withdrawal__row--fee">
-                <span>Frais Mobile Money</span>
+                <span>{{ 'WALLET_PAGE.MOBILE_MONEY_FEES_2' | translate }}</span>
                 <span class="wallet-debit">− {{ formatCurrency(w.fees) }}</span>
               </div>
               <div class="wallet-withdrawal__divider"></div>
               <div class="wallet-withdrawal__row wallet-withdrawal__row--net">
-                <span>Montant reçu</span>
+                <span>{{ 'WALLET_PAGE.AMOUNT_RECEIVED' | translate }}</span>
                 <strong class="wallet-credit">{{ formatCurrency(w.netAmount) }}</strong>
               </div>
             </div>
@@ -480,7 +480,7 @@
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-3 h-3 inline mr-1">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                 </svg>
-                Traité le {{ formatDate(w.processedAt) }}
+                {{ 'WALLET_PAGE.PROCESSED_ON' | translate : { p0: formatDate(w.processedAt) } }}
               </span>
             </div>
 
@@ -520,7 +520,7 @@
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width:18px;height:18px;margin-right:8px;flex-shrink:0">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
         </svg>
-        Détail du loyer encaissé
+        {{ 'WALLET_PAGE.DETAILS_OF_THE_RENT_RECEIVED' | translate }}
       </h3>
       <button class="wallet-detail-modal__close" (click)="closeRentDetail()">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width:18px;height:18px">
@@ -539,80 +539,80 @@
 
       <!-- Paiement -->
       <div class="wallet-detail-section">
-        <div class="wallet-detail-section__title">Paiement</div>
-        <div class="wallet-detail-row"><span>Date encaissement</span><span>{{ formatDate(selectedRentTx.createdAt) }}</span></div>
+        <div class="wallet-detail-section__title">{{ 'WALLET_PAGE.PAYMENT' | translate }}</div>
+        <div class="wallet-detail-row"><span>{{ 'WALLET_PAGE.COLLECTION_DATE' | translate }}</span><span>{{ formatDate(selectedRentTx.createdAt) }}</span></div>
         <div class="wallet-detail-row" *ngIf="selectedRentTx.datePayment">
-          <span>Date paiement</span><span>{{ formatDate(selectedRentTx.datePayment) }}</span>
+          <span>{{ 'WALLET_PAGE.PAYMENT_DATE' | translate }}</span><span>{{ formatDate(selectedRentTx.datePayment) }}</span>
         </div>
-        <div class="wallet-detail-row"><span>Référence</span><span class="wallet-ref">{{ selectedRentTx.reference || '—' }}</span></div>
-        <div class="wallet-detail-row"><span>Solde après</span><span class="wallet-credit">{{ formatCurrency(selectedRentTx.balanceAfter) }}</span></div>
+        <div class="wallet-detail-row"><span>{{ 'WALLET_PAGE.REFERENCE' | translate }}</span><span class="wallet-ref">{{ selectedRentTx.reference || '—' }}</span></div>
+        <div class="wallet-detail-row"><span>{{ 'WALLET_PAGE.BALANCE_AFTER' | translate }}</span><span class="wallet-credit">{{ formatCurrency(selectedRentTx.balanceAfter) }}</span></div>
       </div>
 
       <!-- Locataire -->
       <div class="wallet-detail-section" *ngIf="selectedRentTx.locataire">
-        <div class="wallet-detail-section__title">Locataire</div>
-        <div class="wallet-detail-row"><span>Nom complet</span><strong>{{ selectedRentTx.locataire.fullName }}</strong></div>
+        <div class="wallet-detail-section__title">{{ 'WALLET_PAGE.TENANT' | translate }}</div>
+        <div class="wallet-detail-row"><span>{{ 'WALLET_PAGE.FULL_NAME' | translate }}</span><strong>{{ selectedRentTx.locataire.fullName }}</strong></div>
         <div class="wallet-detail-row" *ngIf="selectedRentTx.locataire.phoneNumber">
-          <span>Téléphone</span><span>{{ selectedRentTx.locataire.phoneNumber }}</span>
+          <span>{{ 'WALLET_PAGE.PHONE' | translate }}</span><span>{{ selectedRentTx.locataire.phoneNumber }}</span>
         </div>
         <div class="wallet-detail-row" *ngIf="selectedRentTx.locataire.email">
           <span>Email</span><span>{{ selectedRentTx.locataire.email }}</span>
         </div>
         <div class="wallet-detail-row" *ngIf="selectedRentTx.locataire.country">
-          <span>Pays</span><span>{{ selectedRentTx.locataire.country }}</span>
+          <span>{{ 'WALLET_PAGE.COUNTRY' | translate }}</span><span>{{ selectedRentTx.locataire.country }}</span>
         </div>
         <div class="wallet-detail-row" *ngIf="selectedRentTx.locataire.idCardNumber">
-          <span>Pièce d'identité</span>
+          <span>{{ 'WALLET_PAGE.ID_DOCUMENT' | translate }}</span>
           <span>{{ selectedRentTx.locataire.idCardType }} — {{ selectedRentTx.locataire.idCardNumber }}</span>
         </div>
         <div class="wallet-detail-row" *ngIf="selectedRentTx.locataire.fullNameRef">
-          <span>Contact urgence</span>
+          <span>{{ 'WALLET_PAGE.EMERGENCY_CONTACT' | translate }}</span>
           <span>{{ selectedRentTx.locataire.fullNameRef }} — {{ selectedRentTx.locataire.phoneNumberRef }}</span>
         </div>
       </div>
 
       <!-- Chambre -->
       <div class="wallet-detail-section" *ngIf="selectedRentTx.room">
-        <div class="wallet-detail-section__title">Chambre / Unité</div>
-        <div class="wallet-detail-row"><span>Code</span><strong>{{ selectedRentTx.room.code }}</strong></div>
+        <div class="wallet-detail-section__title">{{ 'WALLET_PAGE.ROOM_UNIT' | translate }}</div>
+        <div class="wallet-detail-row"><span>{{ 'WALLET_PAGE.CODE' | translate }}</span><strong>{{ selectedRentTx.room.code }}</strong></div>
         <div class="wallet-detail-row" *ngIf="selectedRentTx.room.type">
-          <span>Type</span><span>{{ selectedRentTx.room.type }}</span>
+          <span>{{ 'WALLET_PAGE.TYPE' | translate }}</span><span>{{ selectedRentTx.room.type }}</span>
         </div>
         <div class="wallet-detail-row">
-          <span>Loyer mensuel</span><span>{{ formatCurrency(selectedRentTx.room.price) }}</span>
+          <span>{{ 'WALLET_PAGE.MONTHLY_RENT' | translate }}</span><span>{{ formatCurrency(selectedRentTx.room.price) }}</span>
         </div>
         <div class="wallet-detail-row" *ngIf="selectedRentTx.room.cautionPrice">
-          <span>Caution</span><span>{{ formatCurrency(selectedRentTx.room.cautionPrice) }}</span>
+          <span>{{ 'WALLET_PAGE.DEPOSIT_3' | translate }}</span><span>{{ formatCurrency(selectedRentTx.room.cautionPrice) }}</span>
         </div>
       </div>
 
       <!-- Bien immobilier -->
       <div class="wallet-detail-section" *ngIf="selectedRentTx.property">
-        <div class="wallet-detail-section__title">Bien immobilier</div>
-        <div class="wallet-detail-row"><span>Nom</span><strong>{{ selectedRentTx.property.name }}</strong></div>
+        <div class="wallet-detail-section__title">{{ 'WALLET_PAGE.PROPERTY' | translate }}</div>
+        <div class="wallet-detail-row"><span>{{ 'WALLET_PAGE.NAME' | translate }}</span><strong>{{ selectedRentTx.property.name }}</strong></div>
         <div class="wallet-detail-row" *ngIf="selectedRentTx.property.location">
-          <span>Adresse</span><span>{{ selectedRentTx.property.location }}</span>
+          <span>{{ 'WALLET_PAGE.ADDRESS' | translate }}</span><span>{{ selectedRentTx.property.location }}</span>
         </div>
         <div class="wallet-detail-row" *ngIf="selectedRentTx.property.propertyType">
-          <span>Type</span><span>{{ selectedRentTx.property.propertyType }}</span>
+          <span>{{ 'WALLET_PAGE.TYPE' | translate }}</span><span>{{ selectedRentTx.property.propertyType }}</span>
         </div>
       </div>
 
       <!-- Contrat de location -->
       <div class="wallet-detail-section" *ngIf="selectedRentTx.location">
-        <div class="wallet-detail-section__title">Contrat de location</div>
-        <div class="wallet-detail-row"><span>Début</span><span>{{ formatDate(selectedRentTx.location.startedAt) }}</span></div>
+        <div class="wallet-detail-section__title">{{ 'WALLET_PAGE.LEASE' | translate }}</div>
+        <div class="wallet-detail-row"><span>{{ 'WALLET_PAGE.START' | translate }}</span><span>{{ formatDate(selectedRentTx.location.startedAt) }}</span></div>
         <div class="wallet-detail-row">
-          <span>Fin</span>
-          <span>{{ selectedRentTx.location.endedAt ? formatDate(selectedRentTx.location.endedAt) : 'En cours' }}</span>
+          <span>{{ 'WALLET_PAGE.END' | translate }}</span>
+          <span>{{ selectedRentTx.location.endedAt ? formatDate(selectedRentTx.location.endedAt) : ('WALLET_PAGE.IN_PROGRESS' | translate) }}</span>
         </div>
         <div class="wallet-detail-row">
-          <span>Loyer contrat</span><strong>{{ formatCurrency(selectedRentTx.location.locationPriceUnit) }}</strong>
+          <span>{{ 'WALLET_PAGE.CONTRACT_RENT' | translate }}</span><strong>{{ formatCurrency(selectedRentTx.location.locationPriceUnit) }}</strong>
         </div>
         <div class="wallet-detail-row">
-          <span>Statut</span>
+          <span>{{ 'WALLET_PAGE.STATUS' | translate }}</span>
           <span [class]="selectedRentTx.location.isRunning ? 'wallet-badge wallet-badge--success' : 'wallet-badge wallet-badge--secondary'">
-            {{ selectedRentTx.location.isRunning ? 'Actif' : 'Terminé' }}
+            {{ selectedRentTx.location.isRunning ? ('WALLET_PAGE.ACTIVE' | translate) : ('WALLET_PAGE.ENDED' | translate) }}
           </span>
         </div>
       </div>
@@ -620,13 +620,13 @@
       <!-- Aucun détail -->
       <div *ngIf="!selectedRentTx.locataire && !selectedRentTx.room && !selectedRentTx.property"
            style="padding:20px;text-align:center;color:#9ca3af;font-size:13px">
-        Détail non disponible pour ce paiement
+        {{ 'WALLET_PAGE.DETAILS_NOT_AVAILABLE_FOR_THIS_PAYMENT' | translate }}
       </div>
 
     </div>
 
     <div class="wallet-detail-modal__footer">
-      <button class="wallet-btn wallet-btn--ghost" (click)="closeRentDetail()">Fermer</button>
+      <button class="wallet-btn wallet-btn--ghost" (click)="closeRentDetail()">{{ 'WALLET_PAGE.CLOSE' | translate }}</button>
     </div>
 
   </div>

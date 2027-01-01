@@ -16,7 +16,7 @@ import {
 import { TemplateSelectionModalComponent, TemplateSelectionData, TemplateSelectionResult } from '../components/template-selection-modal/template-selection-modal.component';
 import { DuplicateTemplateModalComponent } from '../components/duplicate-template-modal/duplicate-template-modal.component';
 import { DeleteConfirmationModalComponent } from '../components/delete-confirmation-modal/delete-confirmation-modal.component';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ExtendedModule } from '@angular/flex-layout/extended';
 import { NgIf, NgFor, NgClass, AsyncPipe, DatePipe } from '@angular/common';
 import { ButtonModule } from 'carbon-components-angular/button';
@@ -38,7 +38,7 @@ export class ContractTemplatesDashboardComponent implements OnInit, OnDestroy {
   loading$: Observable<boolean>;
   loadingStatistics$: Observable<boolean>;
 
-  constructor(
+  constructor(private translate: TranslateService, 
     private router: Router,
     private route: ActivatedRoute,
     private store: Store,
@@ -75,13 +75,6 @@ export class ContractTemplatesDashboardComponent implements OnInit, OnDestroy {
    */
   createNewTemplate(): void {
     this.router.navigate(['create'], { relativeTo: this.route });
-  }
-
-  /**
-   * Réindexer les templates depuis Google Cloud Storage
-   */
-  reindexTemplates(): void {
-    this.store.dispatch(new ContractTemplateAction.ReindexUserTemplates());
   }
 
   /**
@@ -163,9 +156,9 @@ export class ContractTemplatesDashboardComponent implements OnInit, OnDestroy {
       width: '500px',
       maxWidth: '90vw',
       data: {
-        title: 'Supprimer le modèle',
-        message: `Êtes-vous sûr de vouloir supprimer le modèle "${template.name}" ?`,
-        warning: 'Cette action est irréversible. Le fichier sera également supprimé du stockage.',
+        title: this.translate.instant('CONTRACT_EDITOR.DELETE_THE_TEMPLATE'),
+        message: this.translate.instant('CONTRACT_EDITOR.ARE_YOU_SURE_YOU_WANT_TO', { p0: template.name }),
+        warning: this.translate.instant('CONTRACT_EDITOR.THIS_ACTION_CANNOT_BE_UNDONE_THE'),
         confirmText: 'Supprimer',
         cancelText: 'Annuler'
       },

@@ -1,3 +1,4 @@
+import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
 import { Component, ViewEncapsulation, ViewChild, ElementRef, OnInit, OnDestroy, Input, Output, EventEmitter, HostListener } from '@angular/core';
 import { SettingsService } from 'src/@youpez/services/settings.service';
 import { FormGroup, FormBuilder, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -32,6 +33,11 @@ import { ConfirmDeleteComponent } from 'src/app/shared/components/confirm-delete
 
 const COOKIE_KEY = 'ndewa_cookie_consent';
 
+/** Le serveur enregistre « true » / « false » en texte : « false » était lu comme vrai. */
+function isTwelveHour(user: UserProfileModel | null): boolean {
+  return String(user?.isEnglishTimeFormat) === 'true';
+}
+
 @Component({
   selector: 'user-profile-infos',
   templateUrl: './user-profile-infos.component.html',
@@ -65,6 +71,8 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
   cookieConsent: string | null = null;
   isExportingData = false;
   isDeletingAccount = false;
+  /** Page publique, dans la langue affichée. */
+  get privacyPolicyUrl(): string { return `/${this.translate.currentLang || 'fr'}/home/privacy-policy`; }
   deleteConfirmText = '';
   showDeleteConfirm = false;
 
@@ -77,7 +85,7 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
   
-  constructor(
+  constructor(private languageUrl: LanguageUrlService, 
     private settingsService: SettingsService,
       protected formBuilder: FormBuilder,
       private _store: Store,
@@ -141,12 +149,14 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
 
       // Localisation
       location: [this.userProfile?.location || ''],
+      address: [this.userProfile?.address || '', [Validators.maxLength(200)]],
+      cniNumber: [this.userProfile?.cniNumber || '', [Validators.maxLength(50)]],
       country: [this.userProfile?.country || 'Cameroun'],
 
       // Contacts supplémentaires
       whatsappContact: [this.userProfile?.whatsappContact || ''],
       skype: [this.userProfile?.skype || '', [Validators.maxLength(50)]],
-      websiteLink: [this.userProfile?.websiteLink || '', [Validators.pattern('^https?:\\/\\/.+\\..+')]],
+      websiteLink: [this.userProfile?.websiteLink || '', [Validators.pattern('^\\s*(https?:\\/\\/)?[^\\s/]+\\.[^\\s]+\\s*$')]],
 
       // Préférences de localisation
       preferredLanguage: [this.userProfile?.preferredLanguage || 'fr'],
@@ -157,7 +167,7 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
 
       // Préférences d'affichage
       theme: [this.userProfile?.theme || 'light'],  // 'auto' | 'light' | 'dark'
-      isEnglishTimeFormat: [Boolean(this.userProfile?.isEnglishTimeFormat)],
+      isEnglishTimeFormat: [isTwelveHour(this.userProfile)],
       
       // Codes pays pour les téléphones
       phoneCountryCode: ['+237'],
@@ -184,6 +194,8 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
 
         // Localisation
         location: this.userProfile.location || '',
+        address: this.userProfile.address || '',
+        cniNumber: this.userProfile.cniNumber || '',
         country: this.userProfile.country || 'Cameroun',
 
         // Contacts supplémentaires
@@ -200,7 +212,7 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
 
         // Préférences d'affichage
         theme: this.userProfile.theme || 'light',
-        isEnglishTimeFormat: Boolean(this.userProfile.isEnglishTimeFormat)
+        isEnglishTimeFormat: isTwelveHour(this.userProfile)
       });
     }
   }
@@ -213,7 +225,8 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
       )
       .subscribe(() => {
         this.waittingResponse = false;
-        this.toastr.success(this.translate.instant('USER_PROFILE.UPDATE_SUCCESS'), this.translate.instant('COMMON.SUCCESS'));
+        // Langue choisie : l'adresse (/fr, /en) et l'affichage la suivent.
+        this.languageUrl.changeLanguage(this.formGroup.get('preferredLanguage')?.value);
       });
 
     this._ngxsAction
@@ -223,7 +236,6 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
       )
       .subscribe(() => {
         this.waittingResponse = false;
-        this.toastr.error(this.translate.instant('USER_PROFILE.UPDATE_ERROR'), this.translate.instant('COMMON.ERROR'));
       });
   }
 
@@ -359,6 +371,8 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
       skype: 'SKYPE',
       websiteLink: 'WEBSITE',
       location: 'CITY',
+      address: 'ADDRESS',
+      cniNumber: 'ID_NUMBER',
       country: 'COUNTRY'
     };
     return map[fieldName] || 'FULL_NAME';
@@ -386,9 +400,11 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
       // Informations personnelles
       name: rawData.name?.trim() || '',
       // Compte par numéro : son identifiant se change avec un code, dans « Connexion et WhatsApp ».
-      phoneNumber: this.isPhoneAccount() ? null : rawData.phoneNumber ? `${rawData.phoneCountryCode}${rawData.phoneNumber.replace(/[\s\-\(\)]/g, '')}` : '',
+      phoneNumber: this.isPhoneAccount() ? undefined : rawData.phoneNumber ? `${rawData.phoneCountryCode}${rawData.phoneNumber.replace(/[\s\-\(\)]/g, '')}` : '',
       bio: rawData.bio?.trim() || '',
       location: rawData.location?.trim() || '',
+      address: rawData.address?.trim() || '',
+      cniNumber: rawData.cniNumber?.trim() || '',
       country: rawData.country?.trim() || '',
       whatsappContact: rawData.whatsappContact ? `${rawData.whatsappCountryCode}${rawData.whatsappContact.replace(/[\s\-\(\)]/g, '')}` : '',
       skype: rawData.skype?.trim() || '',
@@ -404,7 +420,8 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
       isEnglishTimeFormat: rawData.isEnglishTimeFormat ? 'true' : 'false'
     };
 
-    return FormUtils.removeNullAttribut(userData);
+    if (userData.phoneNumber === undefined) delete userData.phoneNumber;
+    return FormUtils.emptyToNull(userData);
   }
 
   private scrollToFirstError(): void {
@@ -477,7 +494,11 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
   confirmDeleteAccount(): void {
     if (!this.canConfirmDelete() || !this.userProfile?._id) return;
     this.isDeletingAccount = true;
-    this._store.dispatch(new UserProfileAction.DeleteAccount(this.userProfile._id));
+    // Suppression refusée (solde restant, retrait en attente…) : le bouton redevient utilisable.
+    this._store.dispatch(new UserProfileAction.DeleteAccount(this.userProfile._id)).subscribe({
+      complete: () => { this.isDeletingAccount = false; },
+      error: () => { this.isDeletingAccount = false; }
+    });
   }
 
   // --- Signalement problème de sécurité ---
@@ -532,7 +553,7 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
       '+49': 'XXX XXXXXXX'
     };
     const countryCode = this.formGroup?.get('phoneCountryCode')?.value || '+237';
-    return placeholders[countryCode] || 'Numéro de téléphone';
+    return placeholders[countryCode] || this.translate.instant('PROFILE_MENU.PHONE_NUMBER');
   }
 
   getWhatsappPlaceholder(): string {
@@ -544,7 +565,7 @@ export class UserProfileInfosComponent implements OnInit, OnDestroy {
       '+49': 'XXX XXXXXXX'
     };
     const countryCode = this.formGroup?.get('whatsappCountryCode')?.value || '+237';
-    return placeholders[countryCode] || 'Numéro WhatsApp';
+    return placeholders[countryCode] || this.translate.instant('PROFILE_MENU.WHATSAPP_NUMBER');
   }
 
   private parsePhoneNumber(fullNumber: string): {countryCode: string, number: string} {

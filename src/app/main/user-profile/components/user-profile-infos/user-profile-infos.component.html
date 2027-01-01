@@ -110,6 +110,40 @@
           </div>
         </div>
 
+        <!-- Mentions du bailleur reprises dans les contrats de location -->
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="address" class="field-label">{{ 'PROFILE.FIELDS.ADDRESS' | translate }}</label>
+            <input
+              id="address"
+              type="text"
+              formControlName="address"
+              class="field-input"
+              [class.error]="isValid('address')"
+              placeholder="{{ 'PROFILE.PLACEHOLDERS.ADDRESS' | translate }}">
+            <div class="field-error" *ngIf="isValid('address')">
+              <youpez-ibm-icon iconName="warning" iconSize="16"></youpez-ibm-icon>
+              {{ getFieldError('address') }}
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="cniNumber" class="field-label">{{ 'PROFILE.FIELDS.ID_NUMBER' | translate }}</label>
+            <input
+              id="cniNumber"
+              type="text"
+              formControlName="cniNumber"
+              class="field-input"
+              [class.error]="isValid('cniNumber')"
+              placeholder="{{ 'PROFILE.PLACEHOLDERS.ID_NUMBER' | translate }}">
+            <div class="field-error" *ngIf="isValid('cniNumber')">
+              <youpez-ibm-icon iconName="warning" iconSize="16"></youpez-ibm-icon>
+              {{ getFieldError('cniNumber') }}
+            </div>
+          </div>
+        </div>
+        <p class="field-hint" style="text-align:left">{{ 'PROFILE.CONTRACT_HINT' | translate }}</p>
+
         <div class="form-field">
           <label for="bio" class="field-label">{{ 'PROFILE.FIELDS.BIO' | translate }}</label>
           <textarea 
@@ -203,7 +237,7 @@
           <label for="websiteLink" class="field-label">{{ 'PROFILE.FIELDS.WEBSITE' | translate }}</label>
           <input 
             id="websiteLink"
-            type="url" 
+            type="text" inputmode="url"
             formControlName="websiteLink"
             class="field-input"
             [class.error]="isValid('websiteLink')"
@@ -304,31 +338,8 @@
             </select>
           </div>
 
-          <div class="form-field">
-            <label for="numberFormat" class="field-label">{{ 'SETTINGS.NUMBER_FORMAT' | translate }}</label>
-            <select 
-              id="numberFormat"
-              formControlName="numberFormat"
-              class="field-input">
-              <option value="fr-FR">{{ 'SETTINGS.NUMBER_FORMATS.FRENCH_SHORT' | translate }}</option>
-              <option value="en-US">{{ 'SETTINGS.NUMBER_FORMATS.ENGLISH_US_SHORT' | translate }}</option>
-              <option value="en-GB">{{ 'SETTINGS.NUMBER_FORMATS.ENGLISH_UK_SHORT' | translate }}</option>
-            </select>
-          </div>
         </div>
 
-        <div class="form-field">
-          <div class="checkbox-field">
-            <input 
-              id="isEnglishTimeFormat"
-              type="checkbox" 
-              formControlName="isEnglishTimeFormat"
-              class="checkbox-input">
-            <label for="isEnglishTimeFormat" class="checkbox-label">
-              {{ 'SETTINGS.USE_ENGLISH_TIME_FORMAT' | translate }}
-            </label>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -422,7 +433,7 @@
             <h3>{{ 'PROFILE.DANGER.DELETE_TITLE' | translate }}</h3>
             <p>
               {{ 'PROFILE.DANGER.DELETE_DESC' | translate }}
-              <a href="/privacy-policy" target="_blank" rel="noopener">{{ 'PROFILE.DANGER.LEARN_MORE' | translate }}</a>.
+              <a [href]="privacyPolicyUrl" target="_blank" rel="noopener">{{ 'PROFILE.DANGER.LEARN_MORE' | translate }}</a>.
             </p>
             <ul class="delete-info-list">
               <li class="delete-info-list__item delete-info-list__item--deleted">

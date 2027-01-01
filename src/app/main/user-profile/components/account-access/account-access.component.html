@@ -55,10 +55,18 @@
   </div>
 
   <label class="access__switch" *ngIf="whatsapp !== null">
-    <input type="checkbox" class="checkbox-input" [checked]="whatsapp" [disabled]="savingWhatsapp" (change)="toggleWhatsapp($event)">
+    <input type="checkbox" class="checkbox-input" [checked]="whatsapp" [disabled]="saving" (change)="toggleWhatsapp($event)">
     <span>
       <strong>{{ 'PHONE_AUTH.PROFILE.WHATSAPP_TITLE' | translate }}</strong>
       <small>{{ (phoneAccount ? 'PHONE_AUTH.PROFILE.WHATSAPP_TEXT_PHONE' : 'PHONE_AUTH.PROFILE.WHATSAPP_TEXT') | translate }}</small>
+    </span>
+  </label>
+
+  <label class="access__switch" *ngIf="whatsapp !== null && isOwner">
+    <input type="checkbox" class="checkbox-input" [checked]="monthlyReport" [disabled]="saving" (change)="toggleMonthlyReport($event)">
+    <span>
+      <strong>{{ 'PHONE_AUTH.PROFILE.MONTHLY_REPORT_TITLE' | translate }}</strong>
+      <small>{{ 'PHONE_AUTH.PROFILE.MONTHLY_REPORT_TEXT' | translate }}</small>
     </span>
   </label>
 </div>

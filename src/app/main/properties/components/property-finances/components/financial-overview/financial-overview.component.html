@@ -5,10 +5,9 @@
   <div class="overview-header">
     <div class="header-content">
       <div class="header-text">
-        <h2 class="header-title">Situation financière — {{ selectedYear }}</h2>
+        <h2 class="header-title">{{ 'PROPERTY_FINANCES.FINANCIAL_SITUATION_2' | translate : { p0: selectedYear } }}</h2>
         <p class="header-subtitle">
-          État basé sur le cumul des paiements depuis l'entrée de chaque locataire,
-          interprété pour l'année {{ selectedYear }}
+          {{ 'PROPERTY_FINANCES.BASED_ON_ALL_PAYMENTS_SINCE_EACH' | translate : { p0: selectedYear } }}
         </p>
       </div>
       <button (click)="onExportOverview()" class="btn-export">
@@ -16,7 +15,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
         </svg>
-        <span>Exporter</span>
+        <span>{{ 'PROPERTY_FINANCES.EXPORT' | translate }}</span>
       </button>
     </div>
   </div>
@@ -26,9 +25,9 @@
     <div class="section-title-bar">
       <div class="section-badge projection">1</div>
       <div>
-        <h3 class="section-title">Résumé de l'année {{ selectedYear }}</h3>
+        <h3 class="section-title">{{ 'PROPERTY_FINANCES.SUMMARY_OF' | translate : { p0: selectedYear } }}</h3>
         <p class="section-subtitle">
-          Que s'est-il passé cette année ? Combien de loyers sont couverts ?
+          {{ 'PROPERTY_FINANCES.WHAT_HAPPENED_THIS_YEAR_HOW_MUCH' | translate }}
         </p>
       </div>
     </div>
@@ -49,19 +48,20 @@
             </svg>
           </div>
           <div class="metric-info">
-            <p class="metric-label">Couverture {{ selectedYear }}</p>
+            <p class="metric-label">{{ 'PROPERTY_FINANCES.COVERAGE' | translate : { p0: selectedYear } }}</p>
             <p class="metric-value">{{ formatPercentage(metrics.collectionRate) }}</p>
             <p class="metric-description">
-              {{ formatPrice(metrics.totalCoveredInYear) }} couverts
-              sur {{ formatPrice(metrics.totalExpected) }} attendus
+              {{ metrics.totalExpected > 0
+                 ? ('PROPERTY_FINANCES.COVERED_OUT_OF_EXPECTED' | translate : { p0: formatPrice(metrics.totalCoveredInYear), p1: formatPrice(metrics.totalExpected) })
+                 : ('PROPERTY_FINANCES.NOTHING_DUE_YET' | translate : { p0: selectedYear }) }}
             </p>
             <div class="metric-progress">
               <div class="progress-bar">
                 <div class="progress-fill" [style.width.%]="metrics.collectionRateCapped"></div>
               </div>
               <span class="progress-text">
-                {{ metrics.collectionRate >= 95 ? '✅ À jour' :
-                   metrics.collectionRate >= 50 ? '⚠️ Retard modéré' : '🚨 Retard critique' }}
+                {{ metrics.collectionRate >= 95 ? ('PROPERTY_FINANCES.UP_TO_DATE' | translate) :
+                   metrics.collectionRate >= 50 ? ('PROPERTY_FINANCES.MODERATE_DELAY' | translate) : ('PROPERTY_FINANCES.CRITICAL_DELAY' | translate) }}
               </span>
             </div>
           </div>
@@ -82,10 +82,10 @@
             </svg>
           </div>
           <div class="metric-info">
-            <p class="metric-label">Occupation</p>
+            <p class="metric-label">{{ 'PROPERTY_FINANCES.OCCUPANCY' | translate }}</p>
             <p class="metric-value">{{ formatPercentage(metrics.occupancyRate) }}</p>
             <p class="metric-description">
-              {{ metrics.occupiedRooms }} unité(s) occupée(s) sur {{ metrics.totalRooms }}
+              {{ 'PROPERTY_FINANCES.OCCUPIED_UNIT_S_OUT_OF' | translate : { p0: metrics.occupiedRooms, p1: metrics.totalRooms } }}
             </p>
             <div class="metric-progress">
               <div class="progress-bar">
@@ -107,9 +107,9 @@
             </svg>
           </div>
           <div class="metric-info">
-            <p class="metric-label">Loyer moyen</p>
+            <p class="metric-label">{{ 'PROPERTY_FINANCES.AVERAGE_RENT' | translate }}</p>
             <p class="metric-value">{{ formatPrice(metrics.averageRent) }}</p>
-            <p class="metric-description">Par unité occupée / mois</p>
+            <p class="metric-description">{{ 'PROPERTY_FINANCES.PER_OCCUPIED_UNIT_MONTH' | translate }}</p>
           </div>
         </div>
       </div>
@@ -124,9 +124,9 @@
             </svg>
           </div>
           <div class="metric-info">
-            <p class="metric-label">Cautions reçues</p>
+            <p class="metric-label">{{ 'PROPERTY_FINANCES.DEPOSITS_RECEIVED' | translate }}</p>
             <p class="metric-value">{{ formatPrice(metrics.totalDeposits) }}</p>
-            <p class="metric-description">Remboursables en fin de contrat</p>
+            <p class="metric-description">{{ 'PROPERTY_FINANCES.REFUNDABLE_AT_THE_END_OF_THE' | translate }}</p>
           </div>
         </div>
       </div>
@@ -139,10 +139,9 @@
     <div class="section-title-bar">
       <div class="section-badge projection">2</div>
       <div>
-        <h3 class="section-title">Détail mois par mois — {{ selectedYear }}</h3>
+        <h3 class="section-title">{{ 'PROPERTY_FINANCES.MONTH_BY_MONTH' | translate : { p0: selectedYear } }}</h3>
         <p class="section-subtitle">
-          Pour chaque mois : ce qui était attendu, ce qui est couvert par le cumul des paiements,
-          et ce qui a été encaissé dans l'année
+          {{ 'PROPERTY_FINANCES.FOR_EACH_MONTH_WHAT_WAS_EXPECTED' | translate }}
         </p>
       </div>
       <button (click)="onExportMonthlyData()" class="btn-export-small">
@@ -150,7 +149,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
         </svg>
-        <span>Export</span>
+        <span>{{ 'PROPERTY_FINANCES.EXPORT_2' | translate }}</span>
       </button>
     </div>
 
@@ -158,15 +157,15 @@
     <div class="legend-row mb-4">
       <span class="legend-item">
         <span class="legend-dot" style="background:#10b981"></span>
-        Couvert (projection cumul)
+        {{ 'PROPERTY_FINANCES.COVERED_BASED_ON_ALL_PAYMENTS' | translate }}
       </span>
       <span class="legend-item">
         <span class="legend-dot" style="background:rgb(204,140,10)"></span>
-        Encaissé dans {{ selectedYear }}
+        {{ 'PROPERTY_FINANCES.COLLECTED_IN' | translate : { p0: selectedYear } }}
       </span>
       <span class="legend-item">
         <span class="legend-dot" style="background:#e5e7eb; border:1px solid #d1d5db"></span>
-        Attendu
+        {{ 'PROPERTY_FINANCES.EXPECTED' | translate }}
       </span>
     </div>
 
@@ -195,19 +194,19 @@
 
           <div class="progress-values">
             <div class="value-received">
-              <span class="value-label">Couvert</span>
+              <span class="value-label">{{ 'PROPERTY_FINANCES.COVERED' | translate }}</span>
               <span class="value-amount" style="color:#10b981">
                 {{ formatPrice(month.projected ?? 0) }}
               </span>
             </div>
             <div class="value-expected">
-              <span class="value-label">Encaissé</span>
+              <span class="value-label">{{ 'PROPERTY_FINANCES.COLLECTED' | translate }}</span>
               <span class="value-amount" style="color:rgb(204,140,10)">
                 {{ formatPrice(month.received) }}
               </span>
             </div>
             <div class="value-expected">
-              <span class="value-label">Attendu</span>
+              <span class="value-label">{{ 'PROPERTY_FINANCES.EXPECTED' | translate }}</span>
               <span class="value-amount" style="color:#9ca3af">
                 {{ formatPrice(month.expected) }}
               </span>
@@ -234,9 +233,9 @@
     <div class="section-title-bar">
       <div class="section-badge revenue">3</div>
       <div>
-        <h3 class="section-title">Avances et retards</h3>
+        <h3 class="section-title">{{ 'PROPERTY_FINANCES.ADVANCES_AND_ARREARS' | translate }}</h3>
         <p class="section-subtitle">
-          Basés sur la projection du cumul des paiements par rapport aux mois dus à ce jour
+          {{ 'PROPERTY_FINANCES.BASED_ON_ALL_PAYMENTS_COMPARED_WITH' | translate }}
         </p>
       </div>
     </div>
@@ -254,9 +253,9 @@
               </svg>
             </div>
             <div class="item-info">
-              <p class="item-label">Couvert en {{ selectedYear }}</p>
+              <p class="item-label">{{ 'PROPERTY_FINANCES.COVERED_IN' | translate : { p0: selectedYear } }}</p>
               <p class="item-description">
-                Mois de {{ selectedYear }} couverts par le cumul des paiements depuis l'entrée
+                {{ 'PROPERTY_FINANCES.MONTHS_OF_COVERED_BY_ALL_PAYMENTS' | translate : { p0: selectedYear } }}
               </p>
             </div>
             <div class="item-value">
@@ -275,16 +274,16 @@
               </svg>
             </div>
             <div class="item-info">
-              <p class="item-label">Non couvert en {{ selectedYear }}</p>
+              <p class="item-label">{{ 'PROPERTY_FINANCES.NOT_COVERED_IN' | translate : { p0: selectedYear } }}</p>
               <p class="item-description">
-                Mois de {{ selectedYear }} non encore couverts (retards ou mois futurs)
+                {{ 'PROPERTY_FINANCES.MONTHS_OF_NOT_YET_COVERED_ARREARS' | translate : { p0: selectedYear } }}
               </p>
             </div>
             <div class="item-value">
               <p class="value-amount">{{ formatPrice(metrics.yearShortfall) }}</p>
               <div class="loss-percentage" *ngIf="metrics.collectionRate < 100">
                 <span class="loss-rate">
-                  {{ formatPercentage(100 - metrics.collectionRate) }} non couvert
+                  {{ 'PROPERTY_FINANCES.NOT_COVERED' | translate : { p0: formatPercentage(100 - metrics.collectionRate) } }}
                 </span>
               </div>
             </div>
@@ -301,9 +300,9 @@
               </svg>
             </div>
             <div class="item-info">
-              <p class="item-label">Avances des locataires</p>
+              <p class="item-label">{{ 'PROPERTY_FINANCES.TENANT_ADVANCES' | translate }}</p>
               <p class="item-description">
-                Certains locataires ont payé au-delà des mois dus à ce jour
+                {{ 'PROPERTY_FINANCES.SOME_TENANTS_HAVE_PAID_BEYOND_THE' | translate }}
               </p>
             </div>
             <div class="item-value">
@@ -324,9 +323,9 @@
               </svg>
             </div>
             <div class="item-info">
-              <p class="item-label">Retards cumulés</p>
+              <p class="item-label">{{ 'PROPERTY_FINANCES.CUMULATIVE_ARREARS' | translate }}</p>
               <p class="item-description">
-                Loyers non encore couverts par les paiements reçus
+                {{ 'PROPERTY_FINANCES.RENT_NOT_YET_COVERED_BY_THE' | translate }}
               </p>
             </div>
             <div class="item-value">
@@ -348,8 +347,8 @@
               </svg>
             </div>
             <div class="item-info">
-              <p class="item-label">Tous les locataires sont à jour</p>
-              <p class="item-description">Aucun retard ni avance détecté</p>
+              <p class="item-label">{{ 'PROPERTY_FINANCES.ALL_TENANTS_ARE_UP_TO_DATE' | translate }}</p>
+              <p class="item-description">{{ 'PROPERTY_FINANCES.NO_ARREARS_OR_ADVANCE_DETECTED' | translate }}</p>
             </div>
             <div class="item-value">
               <p class="value-amount" style="color:#10b981">✅</p>

@@ -21,10 +21,9 @@
           </svg>
         </div>
         <!-- Texte -->
-        <h2 class="text-2xl font-bold text-gray-900 mb-3">Aucune unite locative</h2>
+        <h2 class="text-2xl font-bold text-gray-900 mb-3">{{ 'PROPERTY_OVERVIEW.NO_RENTAL_UNIT' | translate }}</h2>
         <p class="text-gray-500 text-sm leading-relaxed mb-8 max-w-sm">
-          Votre bien n'a pas encore d'unites. Creez votre premiere chambre, studio ou appartement
-          pour commencer a suivre vos revenus et vos locataires.
+          {{ 'PROPERTY_OVERVIEW.THIS_PROPERTY_HAS_NO_UNIT_YET' | translate }}
         </p>
         <!-- Bouton principal -->
         <button (click)="onQuickAction('go_add_unit')"
@@ -33,10 +32,10 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
           </svg>
-          Ajouter ma premiere unite
+          {{ 'PROPERTY_OVERVIEW.ADD_MY_FIRST_UNIT' | translate }}
         </button>
         <!-- Hint -->
-        <p class="text-xs text-gray-400 mt-4">Gratuit jusqu'a 8 unites par bien sur le plan Free</p>
+        <p class="text-xs text-gray-400 mt-4">{{ 'PROPERTY_OVERVIEW.FREE_WITH_A_SINGLE_PROPERTY_AND' | translate }}</p>
       </div>
     </div>
   </ng-container>
@@ -53,12 +52,11 @@
           </svg>
         </div>
         <!-- Texte -->
-        <h2 class="text-2xl font-bold text-gray-900 mb-3">Aucun locataire enregistre</h2>
+        <h2 class="text-2xl font-bold text-gray-900 mb-3">{{ 'PROPERTY_OVERVIEW.NO_TENANT_REGISTERED' | translate }}</h2>
         <p class="text-gray-500 text-sm leading-relaxed mb-2 max-w-sm">
-          Vous avez <strong class="text-gray-700">{{ (units || []).length }} unite(s)</strong> prete(s) mais aucun locataire.
-          Enregistrez vos locataires pour pouvoir les assigner et suivre les paiements.
+          {{ 'PROPERTY_OVERVIEW.YOU_HAVE' | translate }} <strong class="text-gray-700">{{ 'PROPERTY_OVERVIEW.UNIT_S' | translate : { p0: ((units || []).length) } }}</strong> {{ 'PROPERTY_OVERVIEW.BUT_NO_TENANT_REGISTER_YOUR_TENANTS' | translate }}
         </p>
-        <p class="text-xs text-gray-400 mb-8">Les locataires peuvent etre assignes a une unite apres leur creation.</p>
+        <p class="text-xs text-gray-400 mb-8">{{ 'PROPERTY_OVERVIEW.A_TENANT_CAN_BE_ASSIGNED_TO' | translate }}</p>
         <!-- Bouton principal -->
         <button (click)="onQuickAction('go_add_tenant')"
                 class="inline-flex items-center gap-3 px-8 py-4 rounded-xl text-white font-bold text-base bg-blue-500 hover:bg-blue-600 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
@@ -66,7 +64,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
           </svg>
-          Ajouter mon premier locataire
+          {{ 'PROPERTY_OVERVIEW.ADD_MY_FIRST_TENANT' | translate }}
         </button>
       </div>
     </div>
@@ -84,14 +82,13 @@
           </svg>
         </div>
         <!-- Texte -->
-        <h2 class="text-2xl font-bold text-gray-900 mb-3">Aucun contrat de location actif</h2>
+        <h2 class="text-2xl font-bold text-gray-900 mb-3">{{ 'PROPERTY_OVERVIEW.NO_ACTIVE_LEASE' | translate }}</h2>
         <p class="text-gray-500 text-sm leading-relaxed mb-2 max-w-sm">
-          Vous avez <strong class="text-gray-700">{{ (units || []).length }} unite(s)</strong>
-          et <strong class="text-gray-700">{{ (tenants || []).length }} locataire(s)</strong>.
-          Il ne reste plus qu'a les associer pour activer le suivi des paiements.
+          {{ 'PROPERTY_OVERVIEW.YOU_HAVE' | translate }} <strong class="text-gray-700">{{ 'PROPERTY_OVERVIEW.UNIT_S' | translate : { p0: ((units || []).length) } }}</strong>
+          {{ 'PROPERTY_OVERVIEW.AND' | translate }} <strong class="text-gray-700">{{ 'PROPERTY_OVERVIEW.TENANT_S' | translate : { p0: ((tenants || []).length) } }}</strong>{{ 'PROPERTY_OVERVIEW.JUST_LINK_THEM_TO_START_TRACKING' | translate }}
         </p>
         <p class="text-xs text-gray-400 mb-8">
-          Une fois assigne, les paiements, contrats et statistiques seront disponibles automatiquement.
+          {{ 'PROPERTY_OVERVIEW.ONCE_THE_UNIT_IS_ASSIGNED_PAYMENTS' | translate }}
         </p>
         <!-- Bouton principal -->
         <button (click)="onQuickAction('go_assign_tenant')"
@@ -100,7 +97,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
           </svg>
-          Assigner un locataire maintenant
+          {{ 'PROPERTY_OVERVIEW.ASSIGN_A_TENANT_NOW' | translate }}
         </button>
       </div>
     </div>
@@ -127,12 +124,12 @@
           </div>
           <div class="ml-5 flex-1">
             <p class="text-sm font-semibold text-gray-700 mb-1">{{ 'PROPERTY_DETAILS.OVERVIEW.METRICS.MONTHLY_REVENUE' | translate }}</p>
-            <p class="text-3xl font-bold" style="color: rgb(204, 140, 10);">{{ formatPrice(getActualMonthlyRevenue()) }}</p>
-            <p class="text-xs mt-1"
-               [class.text-green-600]="getRevenueGrowth() >= 0"
-               [class.text-red-600]="getRevenueGrowth() < 0">
-              {{ getRevenueGrowth() >= 0 ? '+' : '' }}{{ getRevenueGrowth() }}% {{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.VS_LAST_MONTH' | translate }}
-            </p>
+            <p class="text-3xl font-bold" style="color: rgb(204, 140, 10);">{{ formatPrice((metrics?.monthlyRevenue || 0)) }}</p>
+            <p class="text-xs mt-1" *ngIf="metrics && metrics.revenueGrowth !== null"
+                   [class.text-green-600]="metrics.revenueGrowth >= 0"
+                   [class.text-red-600]="metrics.revenueGrowth < 0">
+                  {{ 'PROPERTY_OVERVIEW.COLLECTED_VS_LAST_MONTH' | translate: { value: (metrics.revenueGrowth >= 0 ? '+' : '') + metrics.revenueGrowth } }}
+                </p>
           </div>
         </div>
       </div>
@@ -147,8 +144,8 @@
           </div>
           <div class="ml-5 flex-1">
             <p class="text-sm font-semibold text-gray-700 mb-1">{{ 'PROPERTY_DETAILS.OVERVIEW.METRICS.OCCUPANCY_RATE' | translate }}</p>
-            <p class="text-3xl font-bold text-blue-600">{{ formatPercentage(getActualOccupancyRate()) }}</p>
-            <p class="text-xs text-gray-600 mt-1">{{ getOccupiedUnitsCount() }}/{{ getTotalUnitsCount() }} {{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.UNITS' | translate }} {{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.OCCUPIED' | translate | lowercase }}</p>
+            <p class="text-3xl font-bold text-blue-600">{{ formatPercentage(metrics?.occupancyRate || 0) }}</p>
+            <p class="text-xs text-gray-600 mt-1">{{ metrics?.occupiedUnits || 0 }}/{{ getTotalUnitsCount() }} {{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.UNITS' | translate }} {{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.OCCUPIED' | translate | lowercase }}</p>
           </div>
         </div>
       </div>
@@ -162,13 +159,10 @@
             </svg>
           </div>
           <div class="ml-5 flex-1">
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ 'PROPERTY_DETAILS.OVERVIEW.METRICS.ESTIMATED_VALUE' | translate }}</p>
-            <!-- Affiche getActualMonthlyRevenue() * 12 : projection théorique basée sur l'occupation actuelle -->
-            <!-- Note : l'onglet Finance > Vue d'ensemble affiche totalExpected (calcul précis du backend) -->
-            <p class="text-3xl font-bold text-purple-600">{{ formatPrice(getActualMonthlyRevenue() * 12) }}</p>
+            <p class="text-sm font-semibold text-gray-700 mb-1">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.ANNUAL_PROJECTION' | translate }}</p>
+            <p class="text-3xl font-bold text-purple-600">{{ formatPrice((metrics?.monthlyRevenue || 0) * 12) }}</p>
             <p class="text-xs text-gray-600 mt-1">
-              {{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.ANNUAL_PROJECTION' | translate }}
-              <span class="text-gray-400 text-xs ml-1">(occupation actuelle × 12)</span>
+              {{ 'PROPERTY_OVERVIEW.CURRENT_OCCUPANCY_X12' | translate }}
             </p>
           </div>
         </div>
@@ -185,10 +179,10 @@
           <div class="ml-5 flex-1">
             <p class="text-sm font-semibold text-gray-700 mb-1">{{ 'PROPERTY_DETAILS.OVERVIEW.METRICS.ANNUAL_YIELD' | translate }}</p>
             <p class="text-3xl font-bold text-green-600">
-              {{ getAnnualYield() > 0 ? getAnnualYield() + '%' : ('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NOT_AVAILABLE_SHORT' | translate) }}
+              {{ financialSummary?.annualYield ? financialSummary?.annualYield + '%' : ('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NOT_AVAILABLE_SHORT' | translate) }}
             </p>
             <p class="text-xs text-gray-600 mt-1">
-              {{ getAnnualYield() > 0 ? getYieldStatus() : ('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.SET_PROPERTY_VALUE' | translate) }}
+              {{ financialSummary?.annualYield ? getYieldStatus() : ('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.SET_PROPERTY_VALUE' | translate) }}
             </p>
           </div>
         </div>
@@ -227,11 +221,11 @@
             <div class="space-y-3">
               <div class="flex justify-between">
                 <span class="text-sm text-gray-700">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.CURRENT_MONTHLY' | translate }}</span>
-                <span class="font-bold text-green-700">{{ formatPrice(getActualMonthlyRevenue()) }}</span>
+                <span class="font-bold text-green-700">{{ formatPrice((metrics?.monthlyRevenue || 0)) }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-sm text-gray-700">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.ANNUAL_PROJECTION' | translate }} <span class="text-gray-400 text-xs">(occupation actuelle × 12)</span></span>
-                <span class="font-bold text-green-700">{{ formatPrice(getActualMonthlyRevenue() * 12) }}</span>
+                <span class="text-sm text-gray-700">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.ANNUAL_PROJECTION' | translate }} <span class="text-gray-400 text-xs">({{ 'PROPERTY_OVERVIEW.CURRENT_OCCUPANCY_X12' | translate }})</span></span>
+                <span class="font-bold text-green-700">{{ formatPrice((metrics?.monthlyRevenue || 0) * 12) }}</span>
               </div>
             </div>
           </div>
@@ -247,11 +241,11 @@
             <div class="space-y-3">
               <div class="flex justify-between">
                 <span class="text-sm text-gray-700">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.MONTHLY_CHARGES' | translate }}</span>
-                <span class="font-bold text-red-700">{{ formatPrice(getActualMonthlyExpenses()) }}</span>
+                <span class="font-bold text-red-700">{{ formatPrice(financialSummary?.monthlyExpenses || 0) }}</span>
               </div>
               <div class="flex justify-between">
                 <span class="text-sm text-gray-700">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.MANAGEMENT_FEES' | translate }}</span>
-                <span class="font-bold text-red-700">{{ formatPrice(getActualManagementFees()) }}</span>
+                <span class="font-bold text-red-700">{{ formatPrice(financialSummary?.managementFees || 0) }}</span>
               </div>
             </div>
           </div>
@@ -267,11 +261,11 @@
             <div class="space-y-3">
               <div class="flex justify-between">
                 <span class="text-sm text-gray-700">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NET_PROFIT_MONTH' | translate }}</span>
-                <span class="font-bold text-blue-700">{{ formatPrice(getActualNetProfit()) }}</span>
+                <span class="font-bold text-blue-700">{{ formatPrice(financialSummary?.netProfit || 0) }}</span>
               </div>
               <div class="flex justify-between">
                 <span class="text-sm text-gray-700">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.ANNUAL_YIELD' | translate }}</span>
-                <span class="font-bold text-blue-700">{{ getAnnualYield() }}%</span>
+                <span class="font-bold text-blue-700">{{ financialSummary?.annualYield ? financialSummary?.annualYield + '%' : ('PROPERTY_OVERVIEW.NOT_PROVIDED' | translate) }}</span>
               </div>
             </div>
           </div>
@@ -321,7 +315,7 @@
 
               <div class="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
                 <span class="text-sm font-medium text-gray-700">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.ESTIMATED_VALUE' | translate }}</span>
-                <span class="font-bold text-purple-700">{{ formatPrice(getPropertyValue()) }}</span>
+                <span class="font-bold text-purple-700">{{ financialSummary?.propertyValue ? formatPrice(financialSummary?.propertyValue || 0) : ('PROPERTY_OVERVIEW.NOT_PROVIDED' | translate) }}</span>
               </div>
             </div>
           </div>
@@ -348,12 +342,12 @@
 
               <div class="flex items-center justify-between p-3 bg-teal-50 rounded-lg">
                 <span class="text-sm font-medium text-gray-700">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.TOTAL_SURFACE' | translate }}</span>
-                <span class="font-bold text-teal-700">{{ property?.totalSurface || getEstimatedSurface() }} m²</span>
+                <span class="font-bold text-teal-700">{{ property?.totalSurface ? property?.totalSurface + ' m²' : ('PROPERTY_OVERVIEW.NOT_PROVIDED' | translate) }}</span>
               </div>
 
               <div class="flex items-center justify-between p-3 bg-purple-50 rounded-lg" *ngIf="property?.propertyType">
                 <span class="text-sm font-medium text-gray-700">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.PROPERTY_TYPE' | translate }}</span>
-                <span class="font-bold text-purple-700">{{ getPropertyTypeLabel(property?.propertyType) }}</span>
+                <span class="font-bold text-purple-700">{{ getPropertyType() }}</span>
               </div>
 
               <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg" *ngIf="property?.buildingYear">
@@ -383,7 +377,7 @@
         <div class="border-t border-gray-200 pt-6 mb-6">
           <h5 class="text-sm font-semibold text-gray-900 mb-4">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.ADMINISTRATIVE_INFO' | translate }}</h5>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="text-center p-4 bg-gray-50 rounded-lg border border-gray-300">
               <div class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.CREATION_DATE' | translate }}</div>
               <div class="text-sm font-bold text-gray-900">{{ formatDate(property?.createdAt) || ('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NOT_AVAILABLE_SHORT' | translate) }}</div>
@@ -394,23 +388,7 @@
               <div class="text-sm font-bold text-gray-900">{{ getPropertyAge() }}</div>
             </div>
 
-            <div class="text-center p-4 bg-gray-50 rounded-lg border border-gray-300">
-              <div class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.LAST_INSPECTION' | translate }}</div>
-              <div class="text-sm font-bold"
-                   [class.text-gray-900]="getLastInspectionDate()"
-                   [class.text-gray-500]="!getLastInspectionDate()">
-                {{ getLastInspectionDate() ? formatDate(getLastInspectionDate()) : ('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NO_INSPECTION' | translate) }}
-              </div>
-            </div>
 
-            <div class="text-center p-4 bg-gray-50 rounded-lg border border-gray-300">
-              <div class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NEXT_MAINTENANCE' | translate }}</div>
-              <div class="text-sm font-bold"
-                   [class.text-gray-900]="getNextMaintenanceDate()"
-                   [class.text-gray-500]="!getNextMaintenanceDate()">
-                {{ getNextMaintenanceDate() ? formatDate(getNextMaintenanceDate()) : ('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NO_MAINTENANCE_SCHEDULED' | translate) }}
-              </div>
-            </div>
           </div>
         </div>
 
@@ -423,13 +401,13 @@
             <div>
               <h6 class="text-xs font-medium text-gray-600 uppercase tracking-wide mb-3">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.BASIC_EQUIPMENT' | translate }}</h6>
               <div class="space-y-2">
-                <div class="flex items-center justify-between p-2 bg-green-50 rounded border border-green-200">
-                  <span class="text-sm text-gray-700">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.ELECTRICITY' | translate }}</span>
-                  <span class="text-green-600">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.AVAILABLE' | translate }}</span>
-                </div>
-                <div class="flex items-center justify-between p-2 bg-green-50 rounded border border-green-200">
+                <div class="flex items-center justify-between p-2 rounded border"
+                     [class.bg-green-50]="property?.hasWater !== false" [class.border-green-200]="property?.hasWater !== false"
+                     [class.bg-red-50]="!(property?.hasWater !== false)" [class.border-red-200]="!(property?.hasWater !== false)">
                   <span class="text-sm text-gray-700">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.RUNNING_WATER' | translate }}</span>
-                  <span class="text-green-600">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.AVAILABLE' | translate }}</span>
+                  <span [class.text-green-600]="property?.hasWater !== false" [class.text-red-600]="!(property?.hasWater !== false)">
+                    {{ (property?.hasWater !== false ? 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.AVAILABLE' : 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NOT_AVAILABLE') | translate }}
+                  </span>
                 </div>
                 <div class="flex items-center justify-between p-2 rounded border"
                      [class.bg-green-50]="property?.hasParking"
@@ -442,9 +420,13 @@
                     {{ property?.hasParking ? ('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.AVAILABLE' | translate) : ('PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NOT_AVAILABLE' | translate) }}
                   </span>
                 </div>
-                <div class="flex items-center justify-between p-2 bg-green-50 rounded border border-green-200">
+                <div class="flex items-center justify-between p-2 rounded border"
+                     [class.bg-green-50]="property?.hasSecurity" [class.border-green-200]="property?.hasSecurity"
+                     [class.bg-red-50]="!(property?.hasSecurity)" [class.border-red-200]="!(property?.hasSecurity)">
                   <span class="text-sm text-gray-700">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.SECURITY' | translate }}</span>
-                  <span class="text-green-600">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.SECURITY_GUARD' | translate }}</span>
+                  <span [class.text-green-600]="property?.hasSecurity" [class.text-red-600]="!(property?.hasSecurity)">
+                    {{ (property?.hasSecurity ? 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.AVAILABLE' : 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NOT_AVAILABLE') | translate }}
+                  </span>
                 </div>
               </div>
             </div>
@@ -453,14 +435,14 @@
             <div>
               <h6 class="text-xs font-medium text-gray-600 uppercase tracking-wide mb-3">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.ADDITIONAL_SERVICES' | translate }}</h6>
               <div class="flex flex-wrap gap-2">
-                <span *ngFor="let amenity of propertyAmenities"
+                <span *ngFor="let amenity of amenities"
                       class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border-2 border-gray-200 text-gray-700 hover:border-primary-500 hover:text-primary-600 transition-colors">
                   <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                   </svg>
-                  {{ amenity }}
+                  {{ amenity | translate }}
                 </span>
-                <span *ngIf="propertyAmenities.length === 0" class="text-gray-500 italic text-sm">
+                <span *ngIf="amenities.length === 0" class="text-gray-500 italic text-sm">
                   {{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.NO_ADDITIONAL_SERVICES' | translate }}
                 </span>
               </div>
@@ -512,7 +494,7 @@
         <div class="mt-3 pt-3 border-t border-gray-100">
           <div class="flex justify-between text-sm">
             <span class="text-gray-600">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.ACTIVE_TENANTS' | translate }} :</span>
-            <span class="font-medium text-gray-900">{{ (tenants || []).length }}</span>
+            <span class="font-medium text-gray-900">{{ activeTenants }}</span>
           </div>
           <div class="flex justify-between text-sm">
             <span class="text-gray-600">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.AVERAGE_RENT' | translate }} :</span>
@@ -532,7 +514,7 @@
             </div>
             {{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.FINANCES' | translate }}
           </h3>
-          <div class="flex items-center text-sm" style="color: rgb(164, 112, 8);">
+          <div *ngIf="metrics && metrics.revenueGrowth !== null" class="flex items-center text-sm" style="color: rgb(164, 112, 8);">
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
             </svg>
@@ -544,7 +526,7 @@
         <div class="mb-4">
           <div class="text-center p-4 rounded-lg" style="background: linear-gradient(135deg, rgba(204, 140, 10, 0.1), rgba(250, 220, 77, 0.1));">
             <div class="text-2xl font-bold" style="color: rgb(164, 112, 8);">{{ formatPrice(metrics?.monthlyRevenue || 0) }}</div>
-            <div class="text-sm text-gray-600">Revenus mensuels actuels</div>
+            <div class="text-sm text-gray-600">{{ 'PROPERTY_OVERVIEW.CURRENT_MONTHLY_INCOME' | translate }}</div>
           </div>
         </div>
 
@@ -654,10 +636,10 @@
           </div>
 
           <!-- Croissance -->
-          <div>
+          <div *ngIf="metrics && metrics.revenueGrowth !== null">
             <div class="flex justify-between text-sm mb-1">
               <span class="text-gray-600">{{ 'PROPERTY_DETAILS.OVERVIEW.HARD_CODED_TEXTS.VISUAL_METRICS.GROWTH' | translate }}</span>
-              <span class="font-medium">{{ metrics?.revenueGrowth ?? 0 }}%</span>
+              <span class="font-medium">{{ metrics.revenueGrowth }}%</span>
             </div>
             <div class="w-full bg-gray-200 rounded-full h-2">
               <div class="h-2 rounded-full"

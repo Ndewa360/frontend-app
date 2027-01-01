@@ -1,3 +1,4 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges } from '@angular/core';
 import {
   CautionToRefund,
@@ -156,7 +157,7 @@ export class DepositsSummaryComponent implements OnInit, OnChanges {
         cautionPayments: roomCaution.cautionPayments,
         lastCautionPayment: roomCaution.lastCautionPayment,
         status: this.mapCautionStatusToDepositStatus(roomCaution.cautionStatus, depositRate),
-        tenantName: roomCaution.tenant?.fullName && roomCaution.tenant.fullName !== 'Locataire inconnu' 
+        tenantName: roomCaution.tenant?.fullName && roomCaution.tenant.fullName !== this.translateService.instant('PROPERTY_FINANCES.UNKNOWN_TENANT') 
           ? roomCaution.tenant.fullName 
           : undefined,
         tenantId: roomCaution.tenant?._id,
@@ -296,7 +297,7 @@ export class DepositsSummaryComponent implements OnInit, OnChanges {
   
   formatCurrency(amount: number): string {
     if (amount === null || amount === undefined || isNaN(amount)) return '0 FCFA';
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0

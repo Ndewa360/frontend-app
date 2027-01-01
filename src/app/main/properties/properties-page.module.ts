@@ -15,7 +15,6 @@ import { ListPropertyComponent } from './list-property/list-property.component';
 import { UpdatePropertyComponent } from './update-property/update-property.component';
 import { HomePropertyComponent } from './home-property/home-property.component';
 import { PropertyDetailsCompleteComponent } from './property-details-complete/property-details-complete.component';
-import { PropertyOverviewCardComponent } from './components/property-overview-card/property-overview-card.component';
 import { PropertyTenantsComponent } from './components/property-tenants/property-tenants.component';
 import { PropertyHistoryComponent } from './components/property-history/property-history.component';
 import { PropertyFinancesComponent } from './components/property-finances/property-finances.component';
@@ -28,8 +27,6 @@ import { DepositsSummaryComponent } from './components/property-finances/compone
 import { MonthlyRevenueAnalysisComponent } from './components/property-finances/components/monthly-revenue-analysis/monthly-revenue-analysis.component';
 import { TenantPaymentTrackingComponent } from './components/property-finances/components/tenant-payment-tracking/tenant-payment-tracking.component';
 import { UnitDetailsPanelComponent } from './components/unit-details-panel/unit-details-panel.component';
-import { UnitPaymentsTabComponent } from './components/unit-details-panel/components/unit-payments-tab/unit-payments-tab.component';
-import { AddPaymentModalComponent } from './components/unit-details-panel/components/add-payment-modal/add-payment-modal.component';
 import { GeneratePaymentLinkModalComponent } from './components/generate-payment-link-modal/generate-payment-link-modal.component';
 import { ContractViewerModalComponent } from './components/contract-viewer-modal/contract-viewer-modal.component';
 import { PropertyGalleryComponent } from './components/property-gallery/property-gallery.component';
@@ -58,7 +55,6 @@ import { Error404Component } from '../errors/error404/error404.component';
     UpdatePropertyComponent,
     HomePropertyComponent,
     PropertyDetailsCompleteComponent,
-    PropertyOverviewCardComponent,
     PropertyTenantsComponent,
     PropertyHistoryComponent,
     PropertyFinancesComponent,
@@ -71,8 +67,6 @@ import { Error404Component } from '../errors/error404/error404.component';
     MonthlyRevenueAnalysisComponent,
     TenantPaymentTrackingComponent,
     UnitDetailsPanelComponent,
-    UnitPaymentsTabComponent,
-    AddPaymentModalComponent,
     GeneratePaymentLinkModalComponent,
     ContractViewerModalComponent,
     PropertyGalleryComponent,

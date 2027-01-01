@@ -130,9 +130,9 @@ export namespace UserProfileAction
     }
 
     // Actions pour les préférences de localisation
-    export class UpdateUserLanguagePreference
+    export class InitUserLanguage
     {
-        static readonly type = '[UserProfile] Update User Language Preference'
+        static readonly type = '[UserProfile] Init User Language';
         constructor(public languageCode: string){}
     }
 

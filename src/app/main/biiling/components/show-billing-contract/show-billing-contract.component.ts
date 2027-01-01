@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, ElementRef, OnInit, OnDestroy, ViewChild, ViewEncapsulation, inject } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
@@ -15,7 +16,7 @@ import { PublicConfigService } from 'src/app/shared/services/public-config/publi
   styleUrls: ['./show-billing-contract.component.css'],
   encapsulation: ViewEncapsulation.None,
   standalone: true,
-  imports: [FlexModule, ButtonModule, IbmIconComponent, NgIf, LoadingModule]
+  imports: [FlexModule, ButtonModule, IbmIconComponent, NgIf, LoadingModule, TranslatePipe]
 })
 export class ShowBillingContractComponent implements OnInit, OnDestroy {
   readonly siteContact = inject(PublicConfigService).contact();

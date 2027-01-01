@@ -1,10 +1,10 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { StatisticState, StatisticAction } from 'src/app/shared/store';
 import { StatisticPaymentOfAllPropertyByYear } from 'src/app/shared/store/statistic-data/statistic.model';
-import { PerformanceAlertsService } from 'src/app/main/statistics/services/performance-alerts.service';
 import { ExtendedModule } from '@angular/flex-layout/extended';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'carbon-components-angular';
@@ -119,7 +119,6 @@ export class ModernFinancialDashboardComponent implements OnInit, OnDestroy {
 
   constructor(
     private store: Store,
-    private performanceAlertsService: PerformanceAlertsService,
     private translationUtils: TranslationUtilsService,
     private translate: TranslateService
   ) {
@@ -186,7 +185,6 @@ export class ModernFinancialDashboardComponent implements OnInit, OnDestroy {
     this.buildGlobalMetrics(yearData);
     this.buildMonthlyParkData(yearData);
     this.applySortProperties();
-    this.performanceAlertsService.loadAlertsFromRecapitulation(yearData);
   }
 
   private buildPropertiesSummary(yearData: StatisticPaymentOfAllPropertyByYear): void {
@@ -468,7 +466,7 @@ export class ModernFinancialDashboardComponent implements OnInit, OnDestroy {
 
   formatPrice(value: number): string {
     if (!value && value !== 0) return '0 FCFA';
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency', currency: 'XAF', minimumFractionDigits: 0
     }).format(value);
   }

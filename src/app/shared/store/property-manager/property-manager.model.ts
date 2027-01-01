@@ -48,13 +48,8 @@ export interface AssignExistingManagerPayload extends ManagerContact {
   permissions: ManagerPermission[];
 }
 
-export const PERMISSION_LABELS: Record<ManagerPermission, string> = {
-  VIEW_PROPERTY: 'Voir le bien',
-  MANAGE_UNITS: 'Gérer les unités',
-  MANAGE_TENANTS: 'Gérer les locataires',
-  MANAGE_CONTRACTS: 'Gérer les contrats',
-  MANAGE_PAYMENTS: 'Gérer les paiements',
-  VIEW_FINANCES: 'Voir les finances',
-  MANAGE_FINANCES: 'Gérer les finances',
-  FULL_ACCESS: 'Accès complet',
-};
+/** Droits proposés, dans l'ordre d'affichage. Libellés : PROPERTY_MANAGERS.PERMISSIONS.<droit>. */
+export const MANAGER_PERMISSIONS: ManagerPermission[] = [
+  'VIEW_PROPERTY', 'MANAGE_UNITS', 'MANAGE_TENANTS', 'MANAGE_CONTRACTS',
+  'MANAGE_PAYMENTS', 'VIEW_FINANCES', 'MANAGE_FINANCES', 'FULL_ACCESS',
+];

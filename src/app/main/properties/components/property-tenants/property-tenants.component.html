@@ -207,7 +207,7 @@
                   <!-- Photo de profil si elle existe -->
                   <img loading="lazy" *ngIf="tenant.profilePicture"
                        [src]="tenant.profilePicture"
-                       [alt]="tenant.fullName || 'Locataire'"
+                       [alt]="tenant.fullName || ('PROPERTY_PANELS.TENANT' | translate)"
                        class="w-full h-full object-cover">
 
                   <!-- Initiales si pas de photo -->
@@ -248,11 +248,11 @@
 
                     <!-- Informations de contact avec vraies données -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-600">
-                      <div class="flex items-center" *ngIf="getTenantEmail(tenant) !== 'Email non renseigné'">
+                      <div class="flex items-center" *ngIf="getTenantEmail(tenant)">
                         <i class="fas fa-envelope mr-2 text-blue-500"></i>
                         {{ getTenantEmail(tenant) }}
                       </div>
-                      <div class="flex items-center" *ngIf="getTenantPhone(tenant) !== 'Téléphone non renseigné'">
+                      <div class="flex items-center" *ngIf="getTenantPhone(tenant)">
                         <i class="fas fa-phone mr-2 text-green-500"></i>
                         {{ getTenantPhone(tenant) }}
                       </div>

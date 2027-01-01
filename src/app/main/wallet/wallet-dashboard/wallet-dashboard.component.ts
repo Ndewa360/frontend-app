@@ -1,4 +1,5 @@
-import { TranslatePipe } from '@ngx-translate/core';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { trackByFn } from '../../../shared/utils/track-by.util';
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -53,7 +54,7 @@ export class WalletDashboardComponent implements OnInit, OnDestroy {
   readonly MIN_WITHDRAWAL = 500;
   readonly MAX_WITHDRAWAL = 500_000; // plafond Mobile Money par retrait
 
-  constructor(
+  constructor(private translate: TranslateService, 
     private store: Store,
     private dialog: MatDialog,
     private route: ActivatedRoute,
@@ -158,12 +159,12 @@ export class WalletDashboardComponent implements OnInit, OnDestroy {
   closeRentDetail(): void { this.selectedRentTx = null; }
 
   getRentTypeLabel(type: string | null): string {
-    return type === 'CAUTION' ? 'Caution' : type === 'MIXED' ? 'Loyer + Caution' : 'Loyer';
+    return type === 'CAUTION' ? this.translate.instant('WALLET_PAGE.DEPOSIT_3') : type === 'MIXED' ? this.translate.instant('WALLET_PAGE.RENT_DEPOSIT') : this.translate.instant('WALLET_PAGE.RENT');
   }
 
   getPaymentMethodLabel(method: string | null): string {
     const labels: Record<string, string> = {
-      MOBILE_MONEY: 'Mobile Money', CARD: 'Carte bancaire', CASH: 'Espèces', WALLET: 'Wallet'
+      MOBILE_MONEY: 'Mobile Money', CARD: this.translate.instant('WALLET_PAGE.BANK_CARD'), CASH: this.translate.instant('WALLET_PAGE.CASH'), WALLET: 'Wallet'
     };
     return labels[method] || method || '—';
   }
@@ -189,18 +190,18 @@ export class WalletDashboardComponent implements OnInit, OnDestroy {
   get depositTotalPages(): number { return Math.ceil((this.store.selectSnapshot(WalletState.totalDeposits) || 0) / this.pageSize) || 1; }
 
   formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XAF', minimumFractionDigits: 0 }).format(amount || 0);
+    return new Intl.NumberFormat(appLocale(), { style: 'currency', currency: 'XAF', minimumFractionDigits: 0 }).format(amount || 0);
   }
 
   formatDate(d: any): string {
     if (!d) return 'N/A';
-    return new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+    return new Date(d).toLocaleDateString(appLocale(), { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
   getTxLabel(type: string): string {
     const labels: Record<string, string> = {
-      CREDIT_RENT: 'Loyer reçu', CREDIT_DEPOSIT: 'Dépôt', DEBIT_WITHDRAWAL: 'Retrait',
-      DEBIT_FEE: 'Frais', DEBIT_SUBSCRIPTION: 'Souscription', REFUND: 'Remboursement'
+      CREDIT_RENT: this.translate.instant('WALLET_PAGE.RENT_RECEIVED_2'), CREDIT_DEPOSIT: this.translate.instant('WALLET_PAGE.DEPOSIT_2'), DEBIT_WITHDRAWAL: this.translate.instant('WALLET_PAGE.WITHDRAWAL'),
+      DEBIT_FEE: this.translate.instant('WALLET_PAGE.FEES'), DEBIT_SUBSCRIPTION: this.translate.instant('WALLET_PAGE.SUBSCRIPTION'), REFUND: this.translate.instant('WALLET_PAGE.REFUND')
     };
     return labels[type] || type;
   }
@@ -211,7 +212,7 @@ export class WalletDashboardComponent implements OnInit, OnDestroy {
 
   getStatusLabel(status: string): string {
     const labels: Record<string, string> = {
-      PENDING: 'En attente', PROCESSING: 'En cours', COMPLETED: 'Effectué', FAILED: 'Échoué', CANCELLED: 'Annulé'
+      PENDING: this.translate.instant('WALLET_PAGE.PENDING'), PROCESSING: this.translate.instant('WALLET_PAGE.IN_PROGRESS'), COMPLETED: this.translate.instant('WALLET_PAGE.COMPLETED'), FAILED: this.translate.instant('WALLET_PAGE.FAILED'), CANCELLED: this.translate.instant('WALLET_PAGE.CANCELLED')
     };
     return labels[status] || status;
   }
@@ -226,7 +227,7 @@ export class WalletDashboardComponent implements OnInit, OnDestroy {
   getMethodLabel(method: string): string {
     const labels: Record<string, string> = {
       MTN_MONEY: 'MTN Mobile Money', ORANGE_MONEY: 'Orange Money',
-      EASY_TRANSACT: 'Easy Transact', FLUTTERWAVE: 'Flutterwave', BANK: 'Virement bancaire', WALLET: 'Wallet'
+      EASY_TRANSACT: 'Easy Transact', FLUTTERWAVE: 'Flutterwave', BANK: this.translate.instant('WALLET_PAGE.BANK_TRANSFER'), WALLET: 'Wallet'
     };
     return labels[method] || method;
   }

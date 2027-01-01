@@ -1,8 +1,9 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { adjustForInitialBalance, anniversaryDate, coveredMonths, leaseRentSchedule, rentAt } from 'src/app/shared/utils/lease-rent';
 import { Component, Inject, OnInit } from '@angular/core';
 import { escapeHtml } from 'src/app/shared/utils/html-escape';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { LocationModel, LocationPaymentType } from 'src/app/shared/store';
 import { LocationPaymentService } from 'src/app/shared/store/payment-location/location-payment.service';
@@ -46,7 +47,7 @@ export interface PaymentReceiptData {
   templateUrl: './payment-receipt-modal.component.html',
   styleUrls: ['./payment-receipt-modal.component.scss'],
   standalone: true,
-  imports: [NgIf]
+  imports: [NgIf, TranslatePipe]
 })
 export class PaymentReceiptModalComponent implements OnInit {
 
@@ -70,26 +71,26 @@ export class PaymentReceiptModalComponent implements OnInit {
 
   getPaymentTypeLabel(): string {
     switch (this.data.payment.paymentLocationType) {
-    case 'LOCATION': return 'Loyer mensuel';
-    case 'CAUTION': return 'Caution / Dépôt de garantie';
-    default: return 'Paiement';
+    case 'LOCATION': return this.translate.instant('PROPERTY_PANELS.MONTHLY_RENT');
+    case 'CAUTION': return this.translate.instant('PROPERTY_PANELS.SECURITY_DEPOSIT');
+    default: return this.translate.instant('PROPERTY_PANELS.PAYMENT');
     }
   }
 
   getPaymentMethodLabel(): string {
     switch (this.data.payment.paymentMethod) {
-    case 'CASH':          return 'Espèces';
-    case 'BANK_TRANSFER': return 'Virement bancaire';
+    case 'CASH':          return this.translate.instant('PROPERTY_PANELS.CASH');
+    case 'BANK_TRANSFER': return this.translate.instant('PROPERTY_PANELS.BANK_TRANSFER');
     case 'MOBILE_MONEY':  return 'Mobile Money';
-    case 'CHECK':         return 'Chèque';
-    case 'CARD':          return 'Carte bancaire';
-    case 'OTHER':         return 'Autre';
-    default: return this.data.payment.paymentMethod || 'Non spécifié';
+    case 'CHECK':         return this.translate.instant('PROPERTY_PANELS.CHEQUE');
+    case 'CARD':          return this.translate.instant('PROPERTY_PANELS.BANK_CARD');
+    case 'OTHER':         return this.translate.instant('PROPERTY_PANELS.OTHER');
+    default: return this.data.payment.paymentMethod || this.translate.instant('PROPERTY_PANELS.NOT_SPECIFIED');
     }
   }
 
   formatPrice(amount: number): string {
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0
@@ -98,7 +99,7 @@ export class PaymentReceiptModalComponent implements OnInit {
 
   formatDate(date: Date | string): string {
     if (!date) return 'N/A';
-    return new Date(date).toLocaleDateString('fr-FR', {
+    return new Date(date).toLocaleDateString(appLocale(), {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -121,7 +122,7 @@ export class PaymentReceiptModalComponent implements OnInit {
     const rent = leaseRentSchedule(loc, this.data.room);
     if (!loc?.startedAt || !rentAt(rent, new Date())) {
       return new Date(this.data.payment.datePayment)
-        .toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+        .toLocaleDateString(appLocale(), { month: 'long', year: 'numeric' });
     }
     // Date d'entrée depuis le contrat — jamais depuis datePayment
     const entryDate = new Date(loc.startedAt);
@@ -144,14 +145,14 @@ export class PaymentReceiptModalComponent implements OnInit {
 
     if (moisApres <= moisAvant) {
       // Paiement partiel qui ne complète pas encore un mois entier
-      return 'Paiement partiel (mois non encore couvert)';
+      return this.translate.instant('PROPERTY_PANELS.PARTIAL_PAYMENT_MONTH_NOT_FULLY_COVERED');
     }
 
     const debutCouverture = anniversaryDate(entryDate, moisAvant);
     const finCouverture   = new Date(anniversaryDate(entryDate, moisApres).getTime() - 1);
 
-    const fmt = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
-    return `${fmt(debutCouverture)} au ${fmt(finCouverture)}`;
+    const fmt = (d: Date) => d.toLocaleDateString(appLocale(), { day: '2-digit', month: 'long', year: 'numeric' });
+    return `${fmt(debutCouverture)} – ${fmt(finCouverture)}`;
   }
 
   /** Paiements de loyer du bail : la caution ne couvre aucun mois. */
@@ -186,19 +187,19 @@ export class PaymentReceiptModalComponent implements OnInit {
     const diff = fullMonthsCovered - monthsDue;
 
     if (adjusted <= 0) {
-      return monthsDue > 0 ? `Aucun paiement — ${monthsDue} mois dus` : 'Aucun paiement';
+      return monthsDue > 0 ? this.translate.instant('PROPERTY_PANELS.NO_PAYMENT_MONTH_S_DUE', { p0: monthsDue }) : this.translate.instant('PROPERTY_PANELS.NO_PAYMENT');
     }
     if (diff > 0) {
-      return `En avance — ${diff} mois`;
+      return this.translate.instant('PROPERTY_PANELS.IN_ADVANCE_MONTH_S', { p0: diff });
     }
     if (diff === 0) {
-      return 'À jour';
+      return this.translate.instant('PROPERTY_PANELS.UP_TO_DATE');
     }
     const lateMonths = Math.abs(diff);
     const rate = monthsDue > 0 ? (fullMonthsCovered / monthsDue) * 100 : 0;
     return rate >= 50
-      ? `En retard — ${lateMonths} mois`
-      : `Critique — ${lateMonths} mois de retard`;
+      ? this.translate.instant('PROPERTY_PANELS.LATE_MONTH_S', { p0: lateMonths })
+      : this.translate.instant('PROPERTY_PANELS.CRITICAL_MONTH_S_LATE', { p0: lateMonths });
   }
 
   downloadPdf(): void {
@@ -257,7 +258,7 @@ export class PaymentReceiptModalComponent implements OnInit {
     const tenantName = escapeHtml(this.data.tenant?.fullName || 'N/A');
     const tenantEmail = escapeHtml(this.data.tenant?.email || '');
     const tenantPhone = escapeHtml(this.data.tenant?.phoneNumber || '');
-    const ownerName = escapeHtml(this.data.owner?.name || 'Propriétaire');
+    const ownerName = escapeHtml(this.data.owner?.name || this.translate.instant('PROPERTY_PANELS.LANDLORD'));
     const ownerEmail = escapeHtml(this.data.owner?.email || '');
     const ownerPhone = escapeHtml(this.data.owner?.phoneNumber || '');
     const propertyName = escapeHtml(this.data.propertyName || '');

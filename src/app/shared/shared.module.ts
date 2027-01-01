@@ -4,7 +4,6 @@ import {YoupezModule} from '../../@youpez/youpez.module';
 import { ClickOutsideDirective } from './directives/click-outside.directive';
 import { NgxsModule } from '@ngxs/store';
 import { RouterModule } from '@angular/router';
-import { NoDataComponent } from './components/no-data/no-data.component';
 import { SmartNotificationsComponent } from './components/smart-notifications/smart-notifications.component';
 import { ToastrModule } from 'ngx-toastr';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -22,7 +21,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { EmailConfirmationBannerComponent } from './components/email-confirmation-banner/email-confirmation-banner.component';
 
 const DECLARATIONS = [
-  NoDataComponent, FileSizePipe, FileUploadComponent,
+  FileSizePipe, FileUploadComponent,
   ScrollRevealDirective, CountUpDirective,
   SmartNotificationsComponent, LoadingOverlayComponent,
   ContractTemplateSelectorComponent, SubscriptionLimitModalComponent,
@@ -43,7 +42,7 @@ const DECLARATIONS = [
     ...DECLARATIONS
   ],
   exports: [
-    YoupezModule, NoDataComponent, NgxsModule,
+    YoupezModule, NgxsModule,
     RouterModule, ToastrModule, MatDialogModule, FormsModule, ReactiveFormsModule,
     TranslateModule,
     ...DECLARATIONS

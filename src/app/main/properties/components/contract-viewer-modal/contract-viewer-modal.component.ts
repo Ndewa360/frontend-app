@@ -314,7 +314,7 @@ export class ContractViewerModalComponent implements OnInit, OnDestroy {
    */
   getRoomInfo(): string {
     const room = this.data.room;
-    return `Unité ${room.code || room._id} - ${room.type || 'Type non spécifié'}`;
+    return this.translate.instant('PROPERTY_PANELS.UNIT', { p0: room.code || room._id, p1: room.type || 'Type non spécifié' });
   }
 
   /**

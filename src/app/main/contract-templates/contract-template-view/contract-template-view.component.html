@@ -22,7 +22,7 @@
       <button
         class="action-btn secondary"
         (click)="duplicateTemplate()"
-        title="Dupliquer ce modèle">
+        [title]="'CONTRACT_EDITOR.DUPLICATE_THIS_TEMPLATE' | translate">
         <i class="fas fa-copy"></i>
         <span>{{ 'CONTRACT_TEMPLATES.VIEWER.DUPLICATE' | translate }}</span>
       </button>
@@ -31,7 +31,7 @@
         class="action-btn primary"
         (click)="editTemplate()"
         [disabled]="template.isSystemDefault"
-        [title]="template.isSystemDefault ? 'Le modèle système ne peut pas être modifié' : 'Modifier ce modèle'">
+        [title]="template.isSystemDefault ? ('CONTRACT_EDITOR.THE_SYSTEM_TEMPLATE_CANNOT_BE_EDITED' | translate) : ('CONTRACT_EDITOR.EDIT_THIS_TEMPLATE' | translate)">
         <i class="fas fa-edit"></i>
         <span>{{ template.isSystemDefault ? ('CONTRACT_TEMPLATES.VIEWER.READ_ONLY' | translate) : ('CONTRACT_TEMPLATES.VIEWER.EDIT' | translate) }}</span>
       </button>
@@ -39,7 +39,7 @@
         class="action-btn danger"
         (click)="deleteTemplate()"
         *ngIf="!template.isSystemDefault"
-        title="Supprimer ce modèle">
+        [title]="'CONTRACT_EDITOR.DELETE_THIS_TEMPLATE' | translate">
         <i class="fas fa-trash"></i>
         <span>{{ 'CONTRACT_TEMPLATES.VIEWER.DELETE' | translate }}</span>
       </button>

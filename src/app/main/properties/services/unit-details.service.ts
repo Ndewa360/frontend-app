@@ -1,3 +1,5 @@
+import { TranslateService } from '@ngx-translate/core';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { anniversaryDate, coveredMonths, leaseRentSchedule } from 'src/app/shared/utils/lease-rent';
 import { Injectable } from '@angular/core';
 import { Store } from '@ngxs/store';
@@ -36,7 +38,7 @@ export class UnitDetailsService {
   private currentUnitSubject = new BehaviorSubject<UnitDetailsData | null>(null);
   public currentUnit$ = this.currentUnitSubject.asObservable();
 
-  constructor(private store: Store) {}
+  constructor(private translate: TranslateService, private store: Store) {}
 
   /**
    * Charge toutes les données nécessaires pour une unité
@@ -199,26 +201,26 @@ export class UnitDetailsService {
     let str = "";
     switch (room.type) {
       case 'room':
-        str = `Chambre #${room.code}`;
+        str = this.translate.instant('UNIT_LABELS.ROOM', { p0: room.code });
         break;
       case 'studio':
-        str = `Studio #${room.code}`;
+        str = this.translate.instant('UNIT_LABELS.STUDIO', { p0: room.code });
         break;
       case 'simple_apartment':
-        str = `Appartement #${room.code}`;
+        str = this.translate.instant('UNIT_LABELS.APARTMENT', { p0: room.code });
         break;
       case 'furnished_apartment':
-        str = `Appartement Meublé #${room.code}`;
+        str = this.translate.instant('UNIT_LABELS.FURNISHED_APARTMENT', { p0: room.code });
         break;    
       default:
-        str = `Unité #${room.code}`;
+        str = this.translate.instant('UNIT_LABELS.UNIT', { p0: room.code });
         break;
     }
     return str;
   }
 
   private formatPaymentDateLong(date: Date | string): string {
-    return new Date(date).toLocaleDateString('fr-FR', {
+    return new Date(date).toLocaleDateString(appLocale(), {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
@@ -227,7 +229,7 @@ export class UnitDetailsService {
   }
 
   private formatPrice(price: number): string {
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0
@@ -258,10 +260,10 @@ export class UnitDetailsService {
   getRoomStatusLabel(room: RoomModel): string {
     const status = this.getRoomStatus(room);
     switch (status) {
-      case 'available': return 'Disponible';
-      case 'occupied': return 'Occupée';
-      case 'maintenance': return 'En maintenance';
-      default: return 'Statut inconnu';
+      case 'available': return this.translate.instant('UNIT_LABELS.AVAILABLE');
+      case 'occupied': return this.translate.instant('UNIT_LABELS.OCCUPIED');
+      case 'maintenance': return this.translate.instant('UNIT_LABELS.UNDER_MAINTENANCE');
+      default: return this.translate.instant('UNIT_LABELS.UNKNOWN_STATUS');
     }
   }
 }

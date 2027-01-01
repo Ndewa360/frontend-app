@@ -2,21 +2,22 @@ import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, combineLatest, of } from 'rxjs';
-import { map, filter, catchError, distinctUntilChanged } from 'rxjs/operators';
+import { map, catchError, debounceTime, distinctUntilChanged, startWith } from 'rxjs/operators';
+import { TranslateService } from '@ngx-translate/core';
 import { environment } from 'src/environments/environment';
 import { AuthTokenState } from '../store/auth-token';
 import { silentHttp } from '../http/http-error-context';
 import { RealtimeEvent, RealtimeService } from '../../core/realtime';
 import { Store } from '@ngxs/store';
 import { ToastrService } from 'ngx-toastr';
-import { RoomState, LocationState, LocationPaymentState } from '../store';
-import { RoomModel } from '../store/rooms/room.model';
+import { LocataireState, LocationState, PropertyState, RoomState } from '../store';
 import { LocationModel } from '../store/location/location.model';
-import { LocationPaymentModel } from '../store/payment-location/location-payment.model';
+import { PropertyModel } from '../store/properties/property.model';
+import { appLocale } from './localization/app-locale';
 
 export interface SmartNotification {
   id: string;
-  type: 'payment_overdue' | 'lease_expiring' | 'maintenance_due' | 'vacancy_alert' | 'revenue_milestone' | 'server';
+  type: 'payment_overdue' | 'lease_expiring' | 'server';
   /** `server` : notification persistée par le backend (lecture synchronisée). */
   source?: 'local' | 'server';
   priority: 'low' | 'medium' | 'high' | 'critical';
@@ -27,34 +28,27 @@ export interface SmartNotification {
   data?: any;
   createdAt: Date;
   isRead: boolean;
-  autoHide?: boolean;
-  hideAfter?: number; // en millisecondes
 }
+
+/** Ce qu'on retient d'une alerte calculée : première apparition, lue, supprimée. */
+interface AlertMemory { at: number; read?: boolean; removed?: boolean }
 
 @Injectable({
   providedIn: 'root'
 })
 export class NotificationManagerService {
   private notifications$ = new BehaviorSubject<SmartNotification[]>([]);
-  private notificationSettings = {
-    paymentReminders: true,
-    leaseExpirations: true,
-    maintenanceAlerts: true,
-    vacancyAlerts: true,
-    revenueReports: true,
-    soundEnabled: true,
-    emailNotifications: true
-  };
 
   constructor(
     private store: Store,
     private toastr: ToastrService,
     private http: HttpClient,
+    private translate: TranslateService,
     private realtime: RealtimeService,
     @Inject(PLATFORM_ID) private platformId: object,
   ) {
-    this.initializeNotificationSystem();
     if (isPlatformBrowser(this.platformId)) {
+      this.initializeAlerts();
       this.initializeServerNotifications();
     }
   }
@@ -162,195 +156,112 @@ export class NotificationManagerService {
     }
   }
 
-  /**
-   * Initialise le système de notifications intelligentes
-   */
-  private initializeNotificationSystem(): void {
-    // Surveiller les paiements en retard
-    this.monitorOverduePayments();
-    
-    // Surveiller les baux qui expirent
-    this.monitorLeaseExpirations();
-    
-    // Surveiller les chambres vacantes
-    this.monitorVacancies();
-    
-    // Surveiller les objectifs de revenus
-    this.monitorRevenueGoals();
-  }
+  // ─── Alertes calculées à partir des données affichées ─────────────────────
+
+  private static readonly ALERTS_KEY = 'ndewa360.alerts';
+  private static readonly LEASE_END_DAYS = 30;
 
   /**
-   * Surveille les paiements en retard
-   * Note: Cette fonctionnalité nécessiterait une logique métier plus complexe
-   * pour déterminer les paiements en retard basée sur les dates d'échéance
+   * Loyers en retard (chiffre du serveur, une alerte par bien) et baux dont la
+   * fin prévue approche. Elles s'ajoutent à la cloche sans ouvrir de fenêtre,
+   * suivent les données et la langue, et restent lues ou supprimées après un
+   * rechargement.
    */
-  private monitorOverduePayments(): void {
-    // Pour l'instant, on surveille les locations actives sans paiements récents
+  private initializeAlerts(): void {
     combineLatest([
-      this.store.select(LocationPaymentState.selectStateLocationPayments),
-      this.store.select(LocationState.selectStateLocations)
-    ]).pipe(
-      filter(([payments, locations]) => Array.isArray(payments) && Array.isArray(locations)),
-      map(([payments, locations]) => {
-        const today = new Date();
-        const thirtyDaysAgo = new Date(today.getTime() - (30 * 24 * 60 * 60 * 1000));
-
-        // Trouver les locations actives sans paiements récents
-        const locationsWithoutRecentPayments = locations.filter(location => {
-          if (!location.isRunning) return false;
-
-          const recentPayments = payments.filter(payment =>
-            payment.location === location._id &&
-            new Date(payment.datePayment) > thirtyDaysAgo
-          );
-
-          return recentPayments.length === 0;
-        });
-
-        return locationsWithoutRecentPayments;
-      }),
-      filter(overdueLocations => overdueLocations.length > 0)
-    ).subscribe(overdueLocations => {
-      overdueLocations.forEach(location => {
-        this.createNotification({
-          type: 'payment_overdue',
-          priority: 'high',
-          title: 'Paiement potentiellement en retard',
-          message: `Aucun paiement reçu depuis 30 jours pour cette location`,
-          actionLabel: 'Voir détails',
-          actionRoute: `/app/properties/details/${location.property}#finances`,
-          data: { locationId: location._id, propertyId: location.property }
-        });
-      });
+      this.store.select(PropertyState.selectStateProperties),
+      this.store.select(LocationState.selectStateLocations),
+      this.store.select(RoomState.selectStateRooms),
+      this.store.select(LocataireState.selectStateLocataires),
+      this.translate.onLangChange.pipe(startWith(null)),
+    ]).pipe(debounceTime(300)).subscribe(([properties, leases, rooms, tenants]) => {
+      const alerts = [
+        ...(properties || []).map((property) => this.overdueAlert(property)),
+        ...(leases || []).map((lease) => this.leaseEndAlert(
+          lease,
+          (rooms || []).find((room) => room._id === String(lease.room))?.code || '',
+          (tenants || []).find((tenant) => tenant._id === String(lease.locataire))?.fullName || '',
+        )),
+      ].filter((alert): alert is SmartNotification => !!alert);
+      this.publishAlerts(alerts);
     });
   }
 
-  /**
-   * Surveille les baux qui expirent bientôt
-   */
-  private monitorLeaseExpirations(): void {
-    this.store.select(state => state.locations?.locations || []).pipe(
-      filter(locations => Array.isArray(locations) && locations.length > 0),
-      map(locations => {
-        const today = new Date();
-        const thirtyDaysFromNow = new Date(today.getTime() + (30 * 24 * 60 * 60 * 1000));
-
-        return locations.filter((location: LocationModel) => {
-          if (!location.endedAt || !location.isRunning) return false;
-          const endDate = new Date(location.endedAt);
-          return endDate <= thirtyDaysFromNow && endDate > today;
-        });
-      }),
-      filter(expiringLeases => expiringLeases.length > 0)
-    ).subscribe(expiringLeases => {
-      expiringLeases.forEach((lease: LocationModel) => {
-        const daysUntilExpiry = this.getDaysUntilDate(lease.endedAt!.toString());
-
-        this.createNotification({
-          type: 'lease_expiring',
-          priority: daysUntilExpiry <= 7 ? 'high' : 'medium',
-          title: 'Bail bientôt expiré',
-          message: `Un bail expire dans ${daysUntilExpiry} jours`,
-          actionLabel: 'Voir détails',
-          actionRoute: `/app/properties/details/${lease.property}#tenants`,
-          data: { leaseId: lease._id, locataireId: lease.locataire }
-        });
-      });
+  private overdueAlert(property: PropertyModel): SmartNotification | null {
+    const count = property.overduePayments || 0;
+    if (!count) return null;
+    return this.alert({
+      // Le nombre fait partie de l'identité : un retard de plus redevient « non lu ».
+      id: `overdue:${property._id}:${count}`,
+      type: 'payment_overdue',
+      priority: 'high',
+      title: this.translate.instant('ALERTS.OVERDUE_TITLE', { property: property.name }),
+      message: this.translate.instant(count > 1 ? 'ALERTS.OVERDUE_MANY' : 'ALERTS.OVERDUE_ONE', { n: count }),
+      actionRoute: `/app/properties/details/${property._id}`,
+      data: { propertyName: property.name },
     });
   }
 
-  /**
-   * Surveille les chambres vacantes depuis longtemps
-   */
-  private monitorVacancies(): void {
-    this.store.select(state => state.rooms?.rooms || []).pipe(
-      filter(rooms => Array.isArray(rooms) && rooms.length > 0),
-      map(rooms => {
-        return rooms.filter((room: RoomModel) => {
-          // Pour l'instant, on considère les chambres libres
-          // Note: lastOccupiedDate n'existe pas dans le modèle actuel
-          return room.isFree;
-        });
-      }),
-      filter(longVacantRooms => longVacantRooms.length > 0)
-    ).subscribe(longVacantRooms => {
-      longVacantRooms.forEach((room: RoomModel) => {
-        this.createNotification({
-          type: 'vacancy_alert',
-          priority: 'medium',
-          title: 'Unité disponible',
-          message: `L'unité ${room.code} est actuellement libre`,
-          actionLabel: 'Voir détails',
-          actionRoute: `/app/properties/details/${room.property}#units`,
-          data: { roomId: room._id, propertyId: room.property }
-        });
-      });
+  private leaseEndAlert(lease: LocationModel, unit: string, tenant: string): SmartNotification | null {
+    if (!lease.scheduledEndAt || lease.endedAt || !lease.isRunning) return null;
+    const end = new Date(lease.scheduledEndAt);
+    const days = Math.ceil((end.getTime() - Date.now()) / 86_400_000);
+    if (days < 0 || days > NotificationManagerService.LEASE_END_DAYS) return null;
+    const date = end.toLocaleDateString(appLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
+    return this.alert({
+      id: `lease-end:${lease._id}:${end.toISOString().slice(0, 10)}`,
+      type: 'lease_expiring',
+      priority: days <= 7 ? 'high' : 'medium',
+      title: this.translate.instant('ALERTS.LEASE_END_TITLE', { unit }),
+      message: this.translate.instant('ALERTS.LEASE_END', { date }),
+      actionRoute: `/app/properties/details/${lease.property}`,
+      data: { roomLabel: unit, locataireName: tenant },
     });
   }
 
-  /**
-   * Surveille les objectifs de revenus
-   */
-  private monitorRevenueGoals(): void {
-    // Logique pour surveiller les objectifs de revenus mensuels/annuels
-    this.store.select(state => state.statistics).subscribe(stats => {
-      if (stats.monthlyRevenue && stats.revenueGoal) {
-        const achievementRate = (stats.monthlyRevenue / stats.revenueGoal) * 100;
-        
-        if (achievementRate >= 100) {
-          this.createNotification({
-            type: 'revenue_milestone',
-            priority: 'low',
-            title: 'Objectif atteint !',
-            message: `Félicitations ! Vous avez atteint ${achievementRate.toFixed(1)}% de votre objectif mensuel`,
-            autoHide: true,
-            hideAfter: 10000
-          });
-        }
-      }
-    });
+  private alert(content: Omit<SmartNotification, 'createdAt' | 'isRead'>): SmartNotification {
+    return { source: 'local', actionLabel: 'NOTIFICATION_DETAIL.ACTIONS.OPEN_PROPERTY', createdAt: new Date(), isRead: false, ...content };
   }
 
-  /**
-   * Crée une nouvelle notification
-   */
-  createNotification(notification: Partial<SmartNotification>): void {
-    const newNotification: SmartNotification = {
-      id: this.generateId(),
-      createdAt: new Date(),
-      isRead: false,
-      ...notification
-    } as SmartNotification;
+  private publishAlerts(alerts: SmartNotification[]): void {
+    const known = this.readAlerts();
+    for (const { id } of alerts) known[id] ??= { at: Date.now() };
+    this.saveAlerts(known);
+    const visible = alerts
+      .filter((alert) => !known[alert.id].removed)
+      .map((alert) => ({ ...alert, createdAt: new Date(known[alert.id].at), isRead: !!known[alert.id].read }));
+    const server = this.notifications$.value.filter((n) => n.source === 'server');
+    this.notifications$.next([...server, ...visible].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()));
+  }
 
-    const currentNotifications = this.notifications$.value;
-    
-    // Éviter les doublons
-    const exists = currentNotifications.some(n => 
-      n.type === newNotification.type && 
-      JSON.stringify(n.data) === JSON.stringify(newNotification.data)
-    );
-    
-    if (!exists) {
-      this.notifications$.next([newNotification, ...currentNotifications]);
-      this.showToastNotification(newNotification);
-      
-      // Auto-hide si configuré
-      if (newNotification.autoHide && newNotification.hideAfter) {
-        setTimeout(() => {
-          this.markAsRead(newNotification.id);
-        }, newNotification.hideAfter);
-      }
+  private readAlerts(): Record<string, AlertMemory> {
+    try {
+      return JSON.parse(localStorage.getItem(NotificationManagerService.ALERTS_KEY) || '{}') || {};
+    } catch {
+      return {};
     }
+  }
+
+  private saveAlerts(known: Record<string, AlertMemory>): void {
+    // Les 200 plus récentes suffisent : les anciennes ne correspondent plus à rien.
+    const kept = Object.entries(known).sort((a, b) => b[1].at - a[1].at).slice(0, 200);
+    try {
+      localStorage.setItem(NotificationManagerService.ALERTS_KEY, JSON.stringify(Object.fromEntries(kept)));
+    } catch { /* stockage indisponible : l'alerte sera de nouveau non lue */ }
+  }
+
+  private rememberAlert(id: string, change: Partial<AlertMemory>): void {
+    const known = this.readAlerts();
+    known[id] = { ...(known[id] || { at: Date.now() }), ...change };
+    this.saveAlerts(known);
   }
 
   /**
    * Affiche une notification toast
    */
   private showToastNotification(notification: SmartNotification): void {
-    if (!this.notificationSettings.soundEnabled) return;
-
     const toastConfig = {
-      timeOut: notification.autoHide ? notification.hideAfter : 5000,
+      timeOut: 5000,
       closeButton: true,
       progressBar: true,
       tapToDismiss: true
@@ -381,6 +292,7 @@ export class NotificationManagerService {
       n.id === notificationId ? { ...n, isRead: true } : n
     );
     this.notifications$.next(notifications);
+    if (target && target.source !== 'server') this.rememberAlert(notificationId, { read: true });
     if (target?.source === 'server' && !target.isRead) {
       this.http.put(`${this.api}/${notificationId}/read`, {}, { context: silentHttp() })
         .pipe(catchError(() => of(null))).subscribe();
@@ -394,6 +306,7 @@ export class NotificationManagerService {
     const target = this.notifications$.value.find(n => n.id === notificationId);
     const notifications = this.notifications$.value.filter(n => n.id !== notificationId);
     this.notifications$.next(notifications);
+    if (target && target.source !== 'server') this.rememberAlert(notificationId, { removed: true });
     if (target?.source === 'server') {
       this.http.put(`${this.api}/${notificationId}/archive`, {}, { context: silentHttp() })
         .pipe(catchError(() => of(null))).subscribe();
@@ -423,16 +336,5 @@ export class NotificationManagerService {
     return this.getUnreadNotifications().pipe(
       map(notifications => notifications.length)
     );
-  }
-
-  // Méthodes utilitaires
-  private generateId(): string {
-    return Date.now().toString(36) + Math.random().toString(36).substring(2);
-  }
-
-  private getDaysUntilDate(date: string): number {
-    const today = new Date();
-    const targetDate = new Date(date);
-    return Math.ceil((targetDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
   }
 }

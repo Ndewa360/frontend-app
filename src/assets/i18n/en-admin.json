@@ -1756,6 +1756,18 @@
         "WHATSAPP_ADMIN_NUMBERS": {
           "LABEL": "Team numbers",
           "HELP": "Receive administration alerts. Example: +237 6XX XX XX XX."
+        },
+        "COMPANY_NAME": {
+          "LABEL": "Company name",
+          "HELP": "Printed at the top of subscription invoices."
+        },
+        "COMPANY_ADDRESS": {
+          "LABEL": "Company address",
+          "HELP": "Printed on invoices. Empty: no address is shown."
+        },
+        "COMPANY_LEGAL_NOTICE": {
+          "LABEL": "Invoice legal notice",
+          "HELP": "Trade register, taxpayer number… Printed at the bottom of invoices when filled in."
         }
       }
     },

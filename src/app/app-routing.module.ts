@@ -1,6 +1,6 @@
 import { translationChunksResolver } from './shared/services/localization/translation-chunks.service';
 import { NgModule } from '@angular/core';
-import { Routes, RouterModule } from '@angular/router';
+import { Routes, RouterModule, UrlSegment } from '@angular/router';
 import { InitialLoadingDataResolver, PublicDataResolver } from './shared/resolvers';
 import { AuthGuard } from './shared/guard';
 import { SelectivePreloadingStrategy } from './shared/services/preloading/selective-preloading-strategy';
@@ -15,10 +15,19 @@ function getBrowserLang(): string {
 }
 
 
+/**
+ * Premier segment « fr » ou « en » seulement. Avec `:lang`, « /contact » était
+ * lu comme une langue et menait à « /contact/home » (introuvable), et aucune
+ * des redirections sans langue plus bas ne s'appliquait.
+ */
+export function languageMatcher(segments: UrlSegment[]) {
+	return ['fr', 'en'].includes(segments[0]?.path) ? { consumed: segments.slice(0, 1), posParams: { lang: segments[0] } } : null;
+}
+
 const routes: Routes = [
 	// Routes avec langue
 	{
-		path: ':lang',
+		matcher: languageMatcher,
 		children: [
 			{
 				path: 'app',
@@ -52,14 +61,11 @@ const routes: Routes = [
 				loadChildren: () => import('./support/support.module').then(m => m.SupportModule)
 			},
 			{
+				// Page de collecte masquée tant que l'équipe présentée et le don ne sont
+				// pas réels (le don n'envoyait qu'un message). Pour la rouvrir :
+				// loadChildren: () => import('./fundraising/fundraising.module').then(m => m.FundraisingModule)
 				path: 'fundraising',
-				resolve:{
-					"publicData": PublicDataResolver
-				},
-				data:{
-					breadcrumb: 'Collecte de Fonds'
-				},
-				loadChildren: () => import('./fundraising/fundraising.module').then(m => m.FundraisingModule)
+				redirectTo: 'home'
 			},
 			{
 				path: 'admin',
@@ -142,6 +148,10 @@ const routes: Routes = [
 		path: 'home',
 		redirectTo: getBrowserLang() + '/home'
 	},
+	// Adresses courtes (e-mails, partages) des pages publiques.
+	...['contact', 'tarifs', 'team', 'terms', 'privacy-policy'].map((path) => ({
+		path, pathMatch: 'full' as const, redirectTo: `${getBrowserLang()}/home/${path}`
+	})),
 	{
 		path: '**',
 		component: Error404Component

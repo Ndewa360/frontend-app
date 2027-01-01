@@ -1,3 +1,4 @@
+import { TranslateService } from '@ngx-translate/core';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
@@ -21,13 +22,13 @@ import { LocataireModel, RoomModel } from '../store';
 })
 export class AssignationAssistantService {
 
-  constructor(private http: HttpClient) { }
+  constructor(private translate: TranslateService, private http: HttpClient) { }
 
   // ─── Génération des écritures (miroir exact de l'algo backend) ───────────
 
   genererEcrituresComptables(config: AssignationConfig, chambre: RoomModel): EcritureComptablePreview[] {
     if (!config || !config.configurationFinanciere || !chambre) {
-      throw new Error('Configuration ou chambre manquante');
+      throw new Error(this.translate.instant('ASSIGNMENT_PAGE.MISSING_CONFIGURATION_OR_UNIT'));
     }
 
     switch (config.typeAssignation) {
@@ -45,7 +46,7 @@ export class AssignationAssistantService {
           new Date(config.dateEffet)
         );
       default:
-        throw new Error(`Type d'assignation non supporte: ${config.typeAssignation}`);
+        throw new Error(this.translate.instant('ASSIGNMENT_PAGE.UNSUPPORTED_ASSIGNMENT_TYPE', { p0: config.typeAssignation }));
     }
   }
 
@@ -74,11 +75,11 @@ export class AssignationAssistantService {
     if (montantPourLoyer > 0) {
       ecritures.push({
         type: TypeEcritureComptable.PAIEMENT_AVANCE,
-        libelle: 'Paiement initial - Avance de loyer',
+        libelle: this.translate.instant('ASSIGNMENT_PAGE.INITIAL_PAYMENT_RENT_IN_ADVANCE'),
         montant: montantPourLoyer,
         sens: 'CREDIT',
         compte: '512000',
-        description: `Paiement initial de ${montantPourLoyer} FCFA - Chambre ${chambre.code}`
+        description: this.translate.instant('ASSIGNMENT_PAGE.INITIAL_PAYMENT_OF_FCFA_UNIT', { p0: montantPourLoyer, p1: chambre.code })
       });
     }
 
@@ -86,21 +87,21 @@ export class AssignationAssistantService {
     if (cautionUnite > 0) {
       ecritures.push({
         type: TypeEcritureComptable.DETTE_CAUTION,
-        libelle: 'Dette caution',
+        libelle: this.translate.instant('ASSIGNMENT_PAGE.DEPOSIT_DUE'),
         montant: cautionUnite,
         sens: 'DEBIT',
         compte: 'DETTE_LOCATAIRE',
-        description: `Caution requise - Chambre ${chambre.code}`
+        description: this.translate.instant('ASSIGNMENT_PAGE.DEPOSIT_REQUIRED_UNIT', { p0: chambre.code })
       });
 
       if (montantCaution > 0) {
         ecritures.push({
           type: TypeEcritureComptable.PAIEMENT_CAUTION,
-          libelle: montantCaution < cautionUnite ? 'Paiement partiel caution' : 'Paiement caution',
+          libelle: montantCaution < cautionUnite ? this.translate.instant('ASSIGNMENT_PAGE.PARTIAL_DEPOSIT_PAYMENT') : this.translate.instant('ASSIGNMENT_PAGE.DEPOSIT_PAYMENT'),
           montant: montantCaution,
           sens: 'CREDIT',
           compte: '512000',
-          description: `Caution payee - Chambre ${chambre.code}`
+          description: this.translate.instant('ASSIGNMENT_PAGE.DEPOSIT_PAID_UNIT', { p0: chambre.code })
         });
       }
     }
@@ -150,11 +151,11 @@ export class AssignationAssistantService {
     if (montantDuTotal > 0) {
       ecritures.push({
         type: TypeEcritureComptable.DETTE_AVANCE,
-        libelle: `Dette loyer (${moisLabel} mois)`,
+        libelle: this.translate.instant('ASSIGNMENT_PAGE.RENT_DUE_MONTH_S', { p0: moisLabel }),
         montant: montantDuTotal,
         sens: 'DEBIT',
         compte: 'DETTE_LOCATAIRE',
-        description: `Loyer du depuis ${dateEntreeCalculee.toLocaleDateString()} - Chambre ${chambre.code}`
+        description: this.translate.instant('ASSIGNMENT_PAGE.RENT_DUE_SINCE_UNIT', { p0: dateEntreeCalculee.toLocaleDateString(), p1: chambre.code })
       });
     }
 
@@ -162,11 +163,11 @@ export class AssignationAssistantService {
     if (montantPaye > 0) {
       ecritures.push({
         type: TypeEcritureComptable.PAIEMENT_AVANCE,
-        libelle: 'Paiements effectues',
+        libelle: this.translate.instant('ASSIGNMENT_PAGE.PAYMENTS_MADE'),
         montant: Math.round(montantPaye * 100) / 100,
         sens: 'CREDIT',
         compte: '512000',
-        description: `Paiements cumules - Chambre ${chambre.code}`
+        description: this.translate.instant('ASSIGNMENT_PAGE.TOTAL_PAYMENTS_UNIT', { p0: chambre.code })
       });
     }
 
@@ -174,21 +175,21 @@ export class AssignationAssistantService {
     if (chambre.shouldPayCaution && chambre.cautionPrice > 0) {
       ecritures.push({
         type: TypeEcritureComptable.DETTE_CAUTION,
-        libelle: 'Dette caution',
+        libelle: this.translate.instant('ASSIGNMENT_PAGE.DEPOSIT_DUE'),
         montant: chambre.cautionPrice,
         sens: 'DEBIT',
         compte: 'DETTE_LOCATAIRE',
-        description: `Caution requise - Chambre ${chambre.code}`
+        description: this.translate.instant('ASSIGNMENT_PAGE.DEPOSIT_REQUIRED_UNIT', { p0: chambre.code })
       });
 
       if (cautionVersee > 0) {
         ecritures.push({
           type: TypeEcritureComptable.PAIEMENT_CAUTION,
-          libelle: 'Caution versee',
+          libelle: this.translate.instant('ASSIGNMENT_PAGE.DEPOSIT_PAID'),
           montant: cautionVersee,
           sens: 'CREDIT',
           compte: '165000',
-          description: `Caution existante - Chambre ${chambre.code}`
+          description: this.translate.instant('ASSIGNMENT_PAGE.EXISTING_DEPOSIT_UNIT', { p0: chambre.code })
         });
       }
     }
@@ -248,10 +249,10 @@ export class AssignationAssistantService {
     const validation: ValidationEtape = { isValid: true, erreurs: [], avertissements: [] };
     switch (etape) {
       case 'SELECTION_LOCATAIRE':
-        if (!data.locataireId) { validation.erreurs.push('Vous devez selectionner un locataire'); validation.isValid = false; }
+        if (!data.locataireId) { validation.erreurs.push(this.translate.instant('ASSIGNMENT_PAGE.YOU_MUST_SELECT_A_TENANT')); validation.isValid = false; }
         break;
       case 'SELECTION_CHAMBRE':
-        if (!data.chambreId) { validation.erreurs.push('Vous devez selectionner une chambre'); validation.isValid = false; }
+        if (!data.chambreId) { validation.erreurs.push(this.translate.instant('ASSIGNMENT_PAGE.YOU_MUST_SELECT_A_UNIT')); validation.isValid = false; }
         break;
     }
     return validation;
@@ -281,8 +282,8 @@ export class AssignationAssistantService {
 
   verifierCompatibilite(locataire: LocataireModel, chambre: RoomModel): Observable<ValidationEtape> {
     const validation: ValidationEtape = { isValid: true, erreurs: [], avertissements: [] };
-    if (!chambre.isFree) { validation.erreurs.push('Cette chambre est deja occupee'); validation.isValid = false; }
-    if (locataire.room)  { validation.avertissements.push('Ce locataire est deja assigne a une autre chambre'); }
+    if (!chambre.isFree) { validation.erreurs.push(this.translate.instant('ASSIGNMENT_PAGE.THIS_UNIT_IS_ALREADY_OCCUPIED')); validation.isValid = false; }
+    if (locataire.room)  { validation.avertissements.push(this.translate.instant('ASSIGNMENT_PAGE.THIS_TENANT_IS_ALREADY_ASSIGNED_TO')); }
     return of(validation);
   }
 

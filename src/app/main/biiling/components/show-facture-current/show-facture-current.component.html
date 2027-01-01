@@ -104,7 +104,6 @@
             <div class="app-row app-row--center  p-2">
                 <div>
                     <div class="app-expressive-heading-03 font-bold mb-2">{{ 'BILLING.INVOICE.SERVICE_FEES' | translate }}</div>
-                    <!-- <div class="app-label-01">Montant total des frais et d'informations de paiement</div> -->
                 </div>
             </div>
         </div>
@@ -131,7 +130,7 @@
             </div>
         </div>
         <div fxLayout="row wrap" class="app-card__blocks app-border-t p-2">
-            <ibm-table-container class="w-full">
+            <ibm-table-container class="w-full max-w-full overflow-x-auto">
                         
                 <ng-template #dateEntryTemplate let-data="data">
                     {{data | date:'mediumDate'}}
@@ -163,10 +162,6 @@
                                 <img loading="lazy" src="./../../../../../assets/img/utils/loading-gif.gif" width="20" alt="" srcset="">
                               </div>
                           </div>
-                        <!-- formControlName="isInternalKitchen"  <div class="app-mini-sidebar__list__item__pill mr-2"  (click)="removeAssignLocationRoom(data.location)"  container="body" ngbTooltip="Mettre fin à la location">
-                            <mat-icon svgIcon="person_remove_alt_1" class="text-red"></mat-icon>
-                        </div> -->
-                        <!--   -->
                     </div>
                 </ng-template>
             
@@ -193,26 +188,6 @@
                 </ng-template>
                 <ibm-pagination [model]="model" (selectPage)="selectPage($event)"></ibm-pagination>
             </ibm-table-container>
-        </div>
-    
-        <div fxLayout="row wrap" class="app-card__blocks app-border-t p-2 header-footer-billing">
-            <div fxFlex="100%" fxFlex.gt-md="50%" >
-                <div class="flex justify-between app-card__block">
-                    <div>
-                        <div class="app-productive-heading-03 fond-extrabold">{{ 'BILLING.INVOICE.TOTAL_TAXES' | translate }}</div>
-                    </div>   
-                </div>
-            </div>
-            <div fxFlex="100%" fxFlex.gt-md="50%" class="app-card__block">
-                <div class="flex md:justify-end">
-                    <div>
-                        <div class="app-productive-heading-03 fond-extrabold ">
-                            <span *ngIf="getTotalTaxes() === 0; else hasMoney2">0</span>
-                            <ng-template #hasMoney2>{{ getTotalTaxes() | currency : getDefaultCurrency(): 'symbol' : '1.0-0' }} </ng-template>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
     

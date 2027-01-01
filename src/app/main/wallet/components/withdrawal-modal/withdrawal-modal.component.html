@@ -9,8 +9,8 @@
         </svg>
       </div>
       <div>
-        <h2 class="wmodal__title">Demande de retrait</h2>
-        <p class="wmodal__subtitle">Solde disponible : <strong>{{ formatCurrency(data.balance) }}</strong></p>
+        <h2 class="wmodal__title">{{ 'WALLET_PAGE.WITHDRAWAL_REQUEST' | translate }}</h2>
+        <p class="wmodal__subtitle">{{ 'WALLET_PAGE.AVAILABLE_BALANCE' | translate }} <strong>{{ formatCurrency(data.balance) }}</strong></p>
       </div>
     </div>
     <button class="wmodal__close" (click)="close()" [disabled]="loading">
@@ -29,12 +29,12 @@
         </svg>
         <span *ngIf="step === 'method'">1</span>
       </div>
-      <span class="wmodal__step-label">Méthode</span>
+      <span class="wmodal__step-label">{{ 'WALLET_PAGE.METHOD' | translate }}</span>
     </div>
     <div class="wmodal__step-line"></div>
     <div class="wmodal__step" [class.active]="step === 'details'">
       <div class="wmodal__step-dot"><span>2</span></div>
-      <span class="wmodal__step-label">Détails</span>
+      <span class="wmodal__step-label">{{ 'WALLET_PAGE.DETAILS' | translate }}</span>
     </div>
   </div>
 
@@ -44,9 +44,9 @@
     <!-- ══ ÉTAPE 1 — CHOIX DE LA MÉTHODE ══ -->
     <ng-container *ngIf="step === 'method'">
 
-      <p class="wmodal__step-title">Comment souhaitez-vous recevoir votre retrait ?</p>
+      <p class="wmodal__step-title">{{ 'WALLET_PAGE.HOW_WOULD_YOU_LIKE_TO_RECEIVE' | translate }}</p>
 
-      <p *ngIf="!methods.length" role="status">Les retraits sont momentanément indisponibles. Votre solde est conservé, réessayez plus tard.</p>
+      <p *ngIf="!methods.length" role="status">{{ 'WALLET_PAGE.WITHDRAWALS_ARE_TEMPORARILY_UNAVAILABLE_YOUR_BAL' | translate }}</p>
       <div class="wmodal__methods">
         <button *ngFor="let m of methods trackBy: trackByFn" type="button"
                 class="wmodal__method-btn"
@@ -72,7 +72,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
         </svg>
-        Toutes les transactions sont sécurisées et chiffrées
+        {{ 'WALLET_PAGE.ALL_TRANSACTIONS_ARE_SECURE_AND_ENCRYPTED' | translate }}
       </p>
 
     </ng-container>
@@ -100,23 +100,23 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
           </svg>
-          Montant à retirer
+          {{ 'WALLET_PAGE.AMOUNT_TO_WITHDRAW' | translate }}
         </label>
         <div class="wmodal__amount-wrap">
           <input type="number" formControlName="amount" class="wmodal__input"
                  [class.wmodal__input--error]="form.get('amount')?.invalid && form.get('amount')?.touched"
-                 [placeholder]="'Min. ' + formatCurrency(minAmount)">
+                 [placeholder]="('WALLET_PAGE.MIN' | translate) + formatCurrency(minAmount)">
           <span class="wmodal__currency">FCFA</span>
-          <button type="button" class="wmodal__max-btn" (click)="setMaxAmount()" [disabled]="loading">Max</button>
+          <button type="button" class="wmodal__max-btn" (click)="setMaxAmount()" [disabled]="loading">{{ 'WALLET_PAGE.MAX' | translate }}</button>
         </div>
         <div *ngIf="form.get('amount')?.invalid && form.get('amount')?.touched" class="wmodal__error">
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
           </svg>
-          <span *ngIf="form.get('amount')?.errors?.['min']">Minimum {{ formatCurrency(minAmount) }}</span>
-          <span *ngIf="form.get('amount')?.errors?.['max']">Montant trop élevé (max {{ formatCurrency(maxAmount) }})</span>
-          <span *ngIf="form.get('amount')?.errors?.['required']">Montant requis</span>
+          <span *ngIf="form.get('amount')?.errors?.['min']">{{ 'WALLET_PAGE.MINIMUM' | translate : { p0: formatCurrency(minAmount) } }}</span>
+          <span *ngIf="form.get('amount')?.errors?.['max']">{{ 'WALLET_PAGE.AMOUNT_TOO_HIGH_MAX' | translate : { p0: formatCurrency(maxAmount) } }}</span>
+          <span *ngIf="form.get('amount')?.errors?.['required']">{{ 'WALLET_PAGE.AMOUNT_REQUIRED' | translate }}</span>
         </div>
       </div>
 
@@ -127,7 +127,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
           </svg>
-          Numéro {{ selectedMethodDef?.label }}
+          {{ 'WALLET_PAGE.NUMBER' | translate : { p0: (selectedMethodDef?.label) } }}
         </label>
         <div class="wmodal__phone-wrap">
           <span class="wmodal__prefix">+237</span>
@@ -158,10 +158,10 @@
                   d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
           </svg>
           <span *ngIf="selectedMethodDef?.value === 'ORANGE_MONEY'">
-            Numéros Orange : <strong>69X</strong>, <strong>65[5-9]X</strong>, <strong>66X</strong>
+            {{ 'WALLET_PAGE.ORANGE_NUMBERS' | translate }} <strong>69X</strong>, <strong>65[5-9]X</strong>, <strong>66X</strong>
           </span>
           <span *ngIf="selectedMethodDef?.value === 'MTN_MONEY'">
-            Numéros MTN : <strong>67X</strong>, <strong>68X</strong>, <strong>65[0-4]X</strong>
+            {{ 'WALLET_PAGE.MTN_NUMBERS' | translate }} <strong>67X</strong>, <strong>68X</strong>, <strong>65[0-4]X</strong>
           </span>
         </div>
 
@@ -177,15 +177,15 @@
         <div class="wmodal__mobile-instructions">
           <div class="wmodal__instruction">
             <div class="wmodal__instruction-num">1</div>
-            <span>Saisissez votre numéro et confirmez</span>
+            <span>{{ 'WALLET_PAGE.ENTER_YOUR_NUMBER_AND_CONFIRM' | translate }}</span>
           </div>
           <div class="wmodal__instruction">
             <div class="wmodal__instruction-num">2</div>
-            <span>Vous recevrez une notification sur votre téléphone</span>
+            <span>{{ 'WALLET_PAGE.YOU_WILL_RECEIVE_A_NOTIFICATION_ON' | translate }}</span>
           </div>
           <div class="wmodal__instruction">
             <div class="wmodal__instruction-num">3</div>
-            <span>Le montant sera crédité sous 24h ouvrées</span>
+            <span>{{ 'WALLET_PAGE.THE_AMOUNT_WILL_BE_CREDITED_WITHIN' | translate }}</span>
           </div>
         </div>
       </div>
@@ -197,7 +197,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/>
           </svg>
-          IBAN / Numéro de compte
+          {{ 'WALLET_PAGE.IBAN_ACCOUNT_NUMBER' | translate }}
         </label>
         <input type="text" formControlName="recipient" class="wmodal__input"
                [class.wmodal__input--error]="form.get('recipient')?.invalid && form.get('recipient')?.touched"
@@ -207,28 +207,28 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
           </svg>
-          Champ requis (minimum 6 caractères)
+          {{ 'WALLET_PAGE.REQUIRED_FIELD_AT_LEAST_6_CHARACTERS' | translate }}
         </div>
       </div>
 
       <!-- Récapitulatif -->
       <div class="wmodal__recap" *ngIf="form.value.amount > 0">
-        <div class="wmodal__recap-title">Récapitulatif</div>
+        <div class="wmodal__recap-title">{{ 'WALLET_PAGE.SUMMARY' | translate }}</div>
         <div class="wmodal__recap-row">
-          <span>Montant demandé</span>
+          <span>{{ 'WALLET_PAGE.REQUESTED_AMOUNT' | translate }}</span>
           <strong>{{ formatCurrency(form.value.amount) }}</strong>
         </div>
         <div class="wmodal__recap-row wmodal__recap-row--fee">
-          <span>Frais Mobile Money (1,5 %, au coût)</span>
+          <span>{{ 'WALLET_PAGE.MOBILE_MONEY_FEES_1_5_AT' | translate }}</span>
           <span class="wmodal__fee">− {{ formatCurrency(fees) }}</span>
         </div>
         <div class="wmodal__recap-divider"></div>
         <div class="wmodal__recap-row wmodal__recap-row--net">
-          <span>Vous recevrez</span>
+          <span>{{ 'WALLET_PAGE.YOU_WILL_RECEIVE' | translate }}</span>
           <strong class="wmodal__net">{{ formatCurrency(netAmount) }}</strong>
         </div>
         <div class="wmodal__recap-row">
-          <span>Via</span>
+          <span>{{ 'WALLET_PAGE.VIA' | translate }}</span>
           <strong>{{ selectedMethodDef?.label }}</strong>
         </div>
       </div>
@@ -248,13 +248,13 @@
 
   <!-- FOOTER étape 1 -->
   <div class="wmodal__footer wmodal__footer--single" *ngIf="step === 'method'">
-    <button type="button" class="wmodal__btn wmodal__btn--secondary" (click)="close()">Annuler</button>
+    <button type="button" class="wmodal__btn wmodal__btn--secondary" (click)="close()">{{ 'WALLET_PAGE.CANCEL' | translate }}</button>
   </div>
 
   <!-- FOOTER étape 2 -->
   <div class="wmodal__footer" *ngIf="step === 'details'">
     <button type="button" class="wmodal__btn wmodal__btn--secondary" (click)="backToMethod()" [disabled]="loading">
-      Retour
+      {{ 'WALLET_PAGE.BACK' | translate }}
     </button>
     <button type="button" class="wmodal__btn"
             [class.wmodal__btn--orange]="selectedMethodDef?.value === 'ORANGE_MONEY'"
@@ -268,7 +268,7 @@
       <svg *ngIf="!loading" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
       </svg>
-      {{ loading ? 'Traitement en cours…' : 'Confirmer le retrait' }}
+      {{ loading ? ('WALLET_PAGE.PROCESSING' | translate) : ('WALLET_PAGE.CONFIRM_WITHDRAWAL' | translate) }}
     </button>
   </div>
 

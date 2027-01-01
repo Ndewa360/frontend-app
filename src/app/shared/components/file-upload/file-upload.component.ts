@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { DOCUMENT, NgIf, NgFor } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, EventEmitter, Inject, Input, OnChanges, OnInit, Output, ViewChild } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -7,7 +8,7 @@ import { DomSanitizer } from '@angular/platform-browser';
   templateUrl: './file-upload.component.html',
   styleUrls: ['./file-upload.component.scss'],
   standalone: true,
-  imports: [NgIf, NgFor]
+  imports: [NgIf, NgFor, TranslatePipe]
 })
 export class FileUploadComponent implements OnInit,AfterViewInit, OnChanges {
  

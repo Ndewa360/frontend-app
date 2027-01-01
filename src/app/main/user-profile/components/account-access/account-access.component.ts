@@ -32,7 +32,8 @@ export class AccountAccessComponent implements OnInit {
   readonly standalone = { standalone: true };
 
   whatsapp: boolean | null = null;
-  savingWhatsapp = false;
+  monthlyReport = true;
+  saving = false;
 
   open: 'phone' | 'email' | null = null;
   phone = '';
@@ -56,26 +57,38 @@ export class AccountAccessComponent implements OnInit {
   readonly verify = (code: string) => this.api.confirmPhoneChange(this.phone.trim(), code);
 
   ngOnInit(): void {
-    this.http.get<{ data: { notifWhatsapp: boolean } }>(`${environment.apiUrl}/user/settings`, { context: silentHttp() })
+    this.http.get<{ data: { notifWhatsapp: boolean; notifMonthlyReport?: boolean } }>(`${environment.apiUrl}/user/settings`, { context: silentHttp() })
       .pipe(map((response) => response.data)).subscribe({
-        next: (settings) => (this.whatsapp = settings.notifWhatsapp !== false),
+        next: (settings) => {
+          this.whatsapp = settings.notifWhatsapp !== false;
+          this.monthlyReport = settings.notifMonthlyReport !== false;
+        },
         error: () => (this.whatsapp = null),
       });
   }
 
   get phoneAccount(): boolean { return this.user?.loginMethod === 'phone'; }
+  get isOwner(): boolean { return this.user?.userType === 'PROPERTY_OWNER'; }
   get phoneValid(): boolean { return isPhone(this.phone); }
   get emailValid(): boolean { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim()); }
 
   toggleWhatsapp(event: Event): void {
+    this.saveSwitch(event, 'notifWhatsapp', 'PHONE_AUTH.PROFILE.WHATSAPP', (on) => (this.whatsapp = on));
+  }
+
+  toggleMonthlyReport(event: Event): void {
+    this.saveSwitch(event, 'notifMonthlyReport', 'PHONE_AUTH.PROFILE.MONTHLY_REPORT', (on) => (this.monthlyReport = on));
+  }
+
+  private saveSwitch(event: Event, setting: string, text: string, apply: (on: boolean) => void): void {
     const box = event.target as HTMLInputElement;
     const wanted = box.checked;
-    this.savingWhatsapp = true;
-    this.http.put(`${environment.apiUrl}/user/settings`, { notifWhatsapp: wanted }, { context: silentHttp() })
-      .pipe(finalize(() => (this.savingWhatsapp = false))).subscribe({
+    this.saving = true;
+    this.http.put(`${environment.apiUrl}/user/settings`, { [setting]: wanted }, { context: silentHttp() })
+      .pipe(finalize(() => (this.saving = false))).subscribe({
         next: () => {
-          this.whatsapp = wanted;
-          this.toastr.success(this.translate.instant(wanted ? 'PHONE_AUTH.PROFILE.WHATSAPP_ON' : 'PHONE_AUTH.PROFILE.WHATSAPP_OFF'), 'Ndewa360°');
+          apply(wanted);
+          this.toastr.success(this.translate.instant(`${text}_${wanted ? 'ON' : 'OFF'}`), 'Ndewa360°');
         },
         error: () => {
           box.checked = !wanted;

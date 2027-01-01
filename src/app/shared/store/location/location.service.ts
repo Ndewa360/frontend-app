@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { LocationModel } from "./location.model";
+import {LeaseTermination, LocationModel } from "./location.model";
 import { HttpClient } from "@angular/common/http";
 import { Observable, combineLatest, of, } from "rxjs";
 import { ApiResultFormat } from "../global";
@@ -58,12 +58,14 @@ export class LocationService
 
     }
 
-    removeAssignationLocation(locationId: string, description: string, terminationDate?: string): Observable<ApiResultFormat<LocationModel>>
+    removeAssignationLocation(locationId: string, termination: LeaseTermination): Observable<ApiResultFormat<LocationModel>>
     {
-        const bodyToSend: any = {};
-        if (description) bodyToSend.removeReason = description;
-        if (terminationDate) bodyToSend.terminationDate = terminationDate;
-        return this._httpClient.put<ApiResultFormat<LocationModel>>(`${environment.apiUrl}/location/remove-assignation/${locationId}`, bodyToSend);
+        return this._httpClient.put<ApiResultFormat<LocationModel>>(`${environment.apiUrl}/location/remove-assignation/${locationId}`, termination);
+    }
+
+    cancelScheduledEnd(locationId: string): Observable<ApiResultFormat<LocationModel>>
+    {
+        return this._httpClient.put<ApiResultFormat<LocationModel>>(`${environment.apiUrl}/location/cancel-scheduled-end/${locationId}`, {});
     }
 
     getLocations(propertyId:string):Observable<ApiResultFormat<LocationModel[]>>

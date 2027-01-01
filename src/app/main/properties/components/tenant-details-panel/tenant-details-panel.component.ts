@@ -1,4 +1,6 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { currentRent } from 'src/app/shared/utils/lease-rent';
+import { ScheduledLeaseEndComponent } from '../scheduled-lease-end/scheduled-lease-end.component';
 import { UpcomingRentComponent } from '../upcoming-rent/upcoming-rent.component';
 import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges } from '@angular/core';
 import { trigger, state, style, transition, animate } from '@angular/animations';
@@ -13,6 +15,7 @@ import { LocataireModel, RoomModel, LocationModel, LocationState, RoomState, Loc
 import { ModernPaymentModalComponent } from '../modern-payment-modal/modern-payment-modal.component';
 import { ModernDeletePaymentModalComponent } from '../modern-delete-payment-modal/modern-delete-payment-modal.component';
 import { PaymentReceiptModalComponent } from '../payment-receipt-modal/payment-receipt-modal.component';
+import { PaymentDetailsModalComponent } from '../payment-details-modal/payment-details-modal.component';
 import { AssignLocationModalService } from 'src/app/main/assign-location/services/assign-location-modal.service';
 import { GeneratePaymentLinkModalComponent } from '../generate-payment-link-modal/generate-payment-link-modal.component';
 import { NgIf, NgFor } from '@angular/common';
@@ -65,7 +68,7 @@ interface TenantPaymentGroup {
     ])
   ],
   standalone: true,
-  imports: [UpcomingRentComponent, NgIf, NgFor, TranslatePipe]
+  imports: [ScheduledLeaseEndComponent, UpcomingRentComponent, NgIf, NgFor, TranslatePipe]
 })
 export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges {
   @Input() isOpen: boolean = false;
@@ -277,11 +280,11 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
   }
 
   getTenantEmail(): string {
-    return this.tenant?.emailRef || this.tenant?.email || this.translate.instant('TENANT_DETAILS.DEFAULTS.NO_EMAIL');
+    return this.tenant?.email || this.translate.instant('TENANT_DETAILS.DEFAULTS.NO_EMAIL');
   }
 
   getTenantPhone(): string {
-    return this.tenant?.phoneNumberRef || this.tenant?.phoneNumber || this.translate.instant('TENANT_DETAILS.DEFAULTS.NO_PHONE');
+    return this.tenant?.phoneNumber || this.translate.instant('TENANT_DETAILS.DEFAULTS.NO_PHONE');
   }
 
   getTenantStatus(): 'active' | 'inactive' | 'pending' {
@@ -352,7 +355,7 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
 
   formatPrice(price: number | null | undefined): string {
     if (!price) return this.translate.instant('TENANT_DETAILS.DEFAULTS.PRICE_ZERO');
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0
@@ -361,7 +364,7 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
 
   formatDate(date: Date | string | null | undefined): string {
     if (!date) return this.translate.instant('TENANT_DETAILS.DEFAULTS.DATE_NA');
-    return new Date(date).toLocaleDateString('fr-FR', {
+    return new Date(date).toLocaleDateString(appLocale(), {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -399,6 +402,12 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
         }
       });
     }
+  }
+
+  /** Bail ouvert du locataire, lu dans l'état (à jour après une programmation ou une annulation de fin). */
+  get openLease(): LocationModel | null {
+    return (this.store.selectSnapshot(LocationState.selectStateLocations) as LocationModel[] || [])
+      .find((lease) => !lease.endedAt && lease._id === this.currentLocation?._id) ?? null;
   }
 
   onViewContract(): void {
@@ -594,6 +603,27 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
   }
 
   /**
+   * Ouvre les détails d'un paiement (avec accès au reçu)
+   */
+  onViewPayment(payment: LocationPaymentModel): void {
+    if (!payment) return;
+    const room = this.getHistoryForPayment(payment)?.room
+      ?? this.store.selectSnapshot(RoomState.selectStateRoom(this.refOf(payment.room)));
+    this.dialog.open(PaymentDetailsModalComponent, {
+      width: '520px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
+      data: {
+        payment,
+        tenantName: this.tenant?.fullName,
+        roomName: room?.code
+      }
+    }).afterClosed().subscribe(result => {
+      if (result === 'receipt') this.onViewReceipt(payment);
+    });
+  }
+
+  /**
    * Ouvre le modal de reçu d'un paiement
    */
   onViewReceipt(payment: LocationPaymentModel): void {
@@ -612,7 +642,7 @@ export class TenantDetailsPanelComponent implements OnInit, OnDestroy, OnChanges
       maxHeight: '90vh',
       data: {
         payment,
-        tenant: this.tenant ? { fullName: this.tenant.fullName, email: this.tenant.email || this.tenant.emailRef, phoneNumber: this.tenant.phoneNumber || this.tenant.phoneNumberRef } : null,
+        tenant: this.tenant ? { fullName: this.tenant.fullName, email: this.tenant.email, phoneNumber: this.tenant.phoneNumber } : null,
         room: room ? { code: room.code, price: room.price, type: room.type } : null,
         owner: owner ? { name: owner.name || owner.fullName, email: owner.email, phoneNumber: owner.phoneNumber } : null,
         location: history?.location ?? this.currentLocation,

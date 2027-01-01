@@ -1,18 +1,14 @@
+import { monthName, toLocalIsoDate } from 'src/app/shared/utils/local-date';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
+import { FormerTenantsComponent } from './components/former-tenants/former-tenants.component';
 import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
-import {
-  StatisticAction,
-  StatisticPaymentStateType,
-  RoomModel,
-  LocataireModel,
-  LocationModel
-} from 'src/app/shared/store';
+import { StatisticAction, StatisticPaymentStateType, RoomModel, LocataireModel, LocationModel, PropertyState } from 'src/app/shared/store';
 import { StatisticState } from 'src/app/shared/store/statistic-data/statistic.state';
 import { ExcelExportService } from 'src/app/shared/services/excel-export.service';
-import { PerformanceAlertsService } from 'src/app/main/statistics/services/performance-alerts.service';
 import { MonthlyRevenueAnalysisComponent } from './components/monthly-revenue-analysis/monthly-revenue-analysis.component';
 import { DepositsSummaryComponent } from './components/deposits-summary/deposits-summary.component';
 import { TenantPaymentTrackingComponent } from './components/tenant-payment-tracking/tenant-payment-tracking.component';
@@ -34,7 +30,7 @@ export interface ExportData {
   templateUrl: './property-finances.component.html',
   styleUrls: ['./property-finances.component.scss'],
   standalone: true,
-  imports: [NgIf, FormsModule, NgFor, SelectModule, NgClass, ExtendedModule, IbmIconComponent, FinancialOverviewComponent, TenantPaymentTrackingComponent, DepositsSummaryComponent, MonthlyRevenueAnalysisComponent, TranslatePipe]
+  imports: [FormerTenantsComponent, NgIf, FormsModule, NgFor, SelectModule, NgClass, ExtendedModule, IbmIconComponent, FinancialOverviewComponent, TenantPaymentTrackingComponent, DepositsSummaryComponent, MonthlyRevenueAnalysisComponent, TranslatePipe]
 })
 export class PropertyFinancesComponent implements OnInit, OnDestroy, OnChanges {
   @Input() propertyId: string = '';
@@ -64,18 +60,17 @@ export class PropertyFinancesComponent implements OnInit, OnDestroy, OnChanges {
   constructor(
     private store: Store,
     private excelExportService: ExcelExportService,
-    private translate: TranslateService,
-    private performanceAlertsService: PerformanceAlertsService
+    private translate: TranslateService
   ) {
     this.initializeFinanceTabs();
   }
 
   private initializeFinanceTabs(): void {
     this.financeTabs = [
-      { id: 'situation', label: 'Situation financière', icon: 'analytics' },
-      { id: 'tenants',   label: 'Locataires',           icon: 'user'      },
-      { id: 'deposits',  label: 'Cautions',             icon: 'security'  },
-      { id: 'monthly',   label: 'Revenus encaissés',    icon: 'money'     }
+      { id: 'situation', label: this.translate.instant('PROPERTY_FINANCES.FINANCIAL_SITUATION'), icon: 'analytics' },
+      { id: 'tenants',   label: this.translate.instant('PROPERTY_FINANCES.TENANTS'),           icon: 'user'      },
+      { id: 'deposits',  label: this.translate.instant('PROPERTY_FINANCES.DEPOSITS'),             icon: 'security'  },
+      { id: 'monthly',   label: this.translate.instant('PROPERTY_FINANCES.RENT_COLLECTED'),    icon: 'money'     }
     ];
   }
 
@@ -127,10 +122,6 @@ export class PropertyFinancesComponent implements OnInit, OnDestroy, OnChanges {
         this.backendData = backendData;
         if (backendData && backendData.length > 0) {
           this.isLoading = false;
-          this.performanceAlertsService.loadAlertsFromEnrichedData(
-            backendData[0],
-            `Propriété ${this.propertyId}`
-          );
         }
       },
       error: (error) => {
@@ -163,10 +154,6 @@ export class PropertyFinancesComponent implements OnInit, OnDestroy, OnChanges {
     return this.hasFinancialData() ? 100 : 0;
   }
   
-  getDataQualityLabel(): string {
-    return this.hasFinancialData() ? 'Excellente' : 'Insuffisante';
-  }
-
   hasPartialData(): boolean {
     return this.hasFinancialData();
   }
@@ -217,10 +204,10 @@ export class PropertyFinancesComponent implements OnInit, OnDestroy, OnChanges {
 
   getSectionLabel(section: string): string {
     const labels = {
-      'situation': 'Situation financière',
-      'tenants':   'Locataires',
-      'deposits':  'Cautions',
-      'monthly':   'Revenus encaissés'
+      'situation': this.translate.instant('PROPERTY_FINANCES.FINANCIAL_SITUATION'),
+      'tenants':   this.translate.instant('PROPERTY_FINANCES.TENANTS'),
+      'deposits':  this.translate.instant('PROPERTY_FINANCES.DEPOSITS'),
+      'monthly':   this.translate.instant('PROPERTY_FINANCES.RENT_COLLECTED')
     };
     return labels[section as keyof typeof labels] || section;
   }
@@ -247,18 +234,23 @@ export class PropertyFinancesComponent implements OnInit, OnDestroy, OnChanges {
     }
   }
 
+  private get propertyName(): string {
+    const property = this.store.selectSnapshot(PropertyState.selectStateProperties)?.find((p) => p._id === this.propertyId);
+    return property?.name || this.propertyId || '';
+  }
+
   private exportToExcel(exportData: ExportData): void {
     try {
       this.excelExportService.exportToExcel(exportData.data, exportData.filename, {
         sheetName: this.getSheetName(),
         includeMetadata: true,
-        title: `${this.getSectionLabel(this.activeSection)} — Rapport financier`,
-        subtitle: `Bien : ${this.propertyId}`,
+        title: this.translate.instant('PROPERTY_FINANCES.REPORT_TITLE', { section: this.getSectionLabel(this.activeSection) }),
+        subtitle: this.translate.instant('PROPERTY_FINANCES.PROPERTY_2', { p0: this.propertyName }),
         metadata: {
-          'Bien / Propriété': this.propertyId,
-          'Année': this.selectedYear,
-          'Section': this.getSectionLabel(this.activeSection),
-          'Date d\'export': new Date().toLocaleDateString('fr-FR')
+          [this.translate.instant('PROPERTY_FINANCES.PROPERTY_3')]: this.propertyName,
+          [this.translate.instant('PROPERTY_FINANCES.YEAR')]: this.selectedYear,
+          [this.translate.instant('PROPERTY_FINANCES.SECTION')]: this.getSectionLabel(this.activeSection),
+          [this.translate.instant('PROPERTY_FINANCES.EXPORT_DATE')]: new Date().toLocaleDateString(appLocale())
         }
       });
     } catch (error) {
@@ -275,35 +267,39 @@ export class PropertyFinancesComponent implements OnInit, OnDestroy, OnChanges {
 
   private getSheetName(): string {
     const sectionNames = {
-      situation: 'Situation financière',
-      tenants:   'Locataires',
-      deposits:  'Cautions',
-      monthly:   'Revenus encaissés'
+      situation: this.translate.instant('PROPERTY_FINANCES.FINANCIAL_SITUATION'),
+      tenants:   this.translate.instant('PROPERTY_FINANCES.TENANTS'),
+      deposits:  this.translate.instant('PROPERTY_FINANCES.DEPOSITS'),
+      monthly:   this.translate.instant('PROPERTY_FINANCES.RENT_COLLECTED')
     };
-    return sectionNames[this.activeSection] || 'Données financières';
+    return sectionNames[this.activeSection] || this.translate.instant('PROPERTY_FINANCES.FINANCIAL_DATA');
   }
 
   private convertToCSV(data: any[]): string {
     if (!data || data.length === 0) return '';
 
     const headers = Object.keys(data[0]);
+    // Excel en français attend le point-virgule
+    const separator = appLocale() === 'fr-FR' ? ';' : ',';
     const escape = (value: any): string => {
       if (value === null || value === undefined) return '';
-      const text = String(value);
+      let text = String(value);
+      // Un nom commençant par « = » serait exécuté comme une formule par le tableur
+      if (/^(=|@|[+-](?![\d\s(.]))/.test(text)) text = `'${text}`;
       return /[",\n\r;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
     };
 
-    const rows: string[] = [headers.map(escape).join(',')];
+    const rows: string[] = [headers.map(escape).join(separator)];
     data.forEach(row => {
-      rows.push(headers.map(header => escape(row[header])).join(','));
+      rows.push(headers.map(header => escape(row[header])).join(separator));
     });
 
     // Synthèse en fin de fichier (le tableau reste propre et exploitable)
     rows.push('');
-    rows.push([escape('Rapport généré le'), escape(new Date().toLocaleString('fr-FR'))].join(','));
-    rows.push([escape('Bien / Propriété'), escape(this.propertyId)].join(','));
-    rows.push([escape('Année'), escape(this.selectedYear)].join(','));
-    rows.push([escape('Section'), escape(this.getSectionLabel(this.activeSection))].join(','));
+    rows.push([escape(this.translate.instant('PROPERTY_FINANCES.REPORT_GENERATED_ON')), escape(new Date().toLocaleString(appLocale()))].join(separator));
+    rows.push([escape(this.translate.instant('PROPERTY_FINANCES.PROPERTY_3')), escape(this.propertyName)].join(separator));
+    rows.push([escape(this.translate.instant('PROPERTY_FINANCES.YEAR')), escape(this.selectedYear)].join(separator));
+    rows.push([escape(this.translate.instant('PROPERTY_FINANCES.SECTION')), escape(this.getSectionLabel(this.activeSection))].join(separator));
 
     // BOM UTF-8 pour les accents dans Excel
     return `\uFEFF${rows.join('\r\n')}`;
@@ -313,7 +309,7 @@ export class PropertyFinancesComponent implements OnInit, OnDestroy, OnChanges {
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
-    const date = new Date().toISOString().slice(0, 10);
+    const date = toLocalIsoDate();
 
     link.setAttribute('href', url);
     link.setAttribute('download', `${filename}_${date}.csv`);
@@ -370,7 +366,7 @@ export class PropertyFinancesComponent implements OnInit, OnDestroy, OnChanges {
 
   formatPrice(price: number | null | undefined): string {
     if (!price) return '0 FCFA';
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0
@@ -382,22 +378,18 @@ export class PropertyFinancesComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   getMonthName(monthIndex: number): string {
-    const months = [
-      'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
-      'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
-    ];
-    return months[monthIndex] || 'Mois inconnu';
+    return monthName(monthIndex);
   }
 
   getPaymentStateLabel(state: StatisticPaymentStateType): string {
     switch (state) {
-    case StatisticPaymentStateType.PAYED: return 'Payé';
-    case StatisticPaymentStateType.UNPAYED: return 'Non payé';
-    case StatisticPaymentStateType.PARTIAL_PAYMENT: return 'Paiement partiel';
-    case StatisticPaymentStateType.WAITING: return 'En attente';
-    case StatisticPaymentStateType.ENDED_CONTRACT: return 'Contrat terminé';
-    case StatisticPaymentStateType.NO_CONTRACT: return 'Pas de contrat';
-    default: return 'Inconnu';
+    case StatisticPaymentStateType.PAYED: return this.translate.instant('PROPERTY_FINANCES.PAID');
+    case StatisticPaymentStateType.UNPAYED: return this.translate.instant('PROPERTY_FINANCES.UNPAID');
+    case StatisticPaymentStateType.PARTIAL_PAYMENT: return this.translate.instant('PROPERTY_FINANCES.PARTIAL_PAYMENT');
+    case StatisticPaymentStateType.WAITING: return this.translate.instant('PROPERTY_FINANCES.PENDING');
+    case StatisticPaymentStateType.ENDED_CONTRACT: return this.translate.instant('PROPERTY_FINANCES.CONTRACT_ENDED');
+    case StatisticPaymentStateType.NO_CONTRACT: return this.translate.instant('PROPERTY_FINANCES.NO_CONTRACT');
+    default: return this.translate.instant('PROPERTY_FINANCES.UNKNOWN');
     }
   }
 

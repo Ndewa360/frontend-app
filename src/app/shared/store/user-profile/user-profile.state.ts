@@ -210,6 +210,17 @@ export class UserProfileState {
                         'Ndewa360°',
                         { timeOut: 10000 }
                     );
+                } else if (data.onboarding?.propertyCreated) {
+                    const o = data.onboarding;
+                    const units = (o.roomsRequested ?? 0) - (o.roomsCreated ?? 0);
+                    const tenants = (o.tenantsRequested ?? 0) - (o.tenantsCreated ?? 0);
+                    if (units > 0 || tenants > 0) {
+                        this._toastrService.warning(
+                            this._translateService.instant('ONBOARDING.ERRORS.PARTIAL', { units, tenants }), 'Ndewa360°', { timeOut: 15000 });
+                    }
+                    if (o.tenantsCreated > 0) {
+                        this._toastrService.info(this._translateService.instant('ONBOARDING.LINK_TENANTS'), 'Ndewa360°', { timeOut: 15000 });
+                    }
                 }
             }),
             catchError((error) => {
@@ -379,9 +390,6 @@ export class UserProfileState {
                     waitingForUserProfilSaved: false,
                     lastError: error?.error?.message || this._translateService.instant('APP_ERRORS.PROFILE_UPDATE')
                 });
-                let message = error?.error?.message;
-                if (!message) message = this._translateService.instant('NOTIFICATIONS.GENERIC_ERROR_RETRY');
-                this._toastrService.error(message, 'Ndewa360°');
                 return throwError(() => error);
             })
         );
@@ -451,40 +459,17 @@ export class UserProfileState {
         );
     }
 
-    @Action(UserProfileAction.UpdateUserLanguagePreference)
-    updateUserLanguagePreference(ctx: StateContext<UserProfileStateModel>, { languageCode }: UserProfileAction.UpdateUserLanguagePreference) {
-        const state = ctx.getState();
-        const currentUserProfile = state.userProfile;
-
-        if (!currentUserProfile) {
-            return of(null);
-        }
-
-        const updatedProfile = {
-            ...currentUserProfile,
-            preferredLanguage: languageCode
-        };
-
-        ctx.patchState({
-            waitingForUserProfilSaved: true
-        });
-
-        return this._userProfilesService.updateUserProfile(updatedProfile, currentUserProfile._id).pipe(
-            tap((result) => {
-                ctx.patchState({
-                    waitingForUserProfilSaved: false,
-                    userProfile: updatedProfile,
-                });
-                this._toastrService.success(this._translateService.instant('NOTIFICATIONS.LANGUAGE_UPDATED_SUCCESS'), 'Ndewa360°');
+    /** Langue du profil encore vide : enregistrée sans message. */
+    @Action(UserProfileAction.InitUserLanguage)
+    initUserLanguage(ctx: StateContext<UserProfileStateModel>, { languageCode }: UserProfileAction.InitUserLanguage) {
+        const id = ctx.getState().userProfile?._id;
+        if (!id) return of(null);
+        return this._userProfilesService.saveLanguage(languageCode, id).pipe(
+            tap(() => {
+                const profile = ctx.getState().userProfile;
+                if (profile?._id === id) ctx.patchState({ userProfile: { ...profile, preferredLanguage: languageCode } });
             }),
-            catchError((error) => {
-                ctx.patchState({
-                    waitingForUserProfilSaved: false,
-                    lastError: error?.error?.message || this._translateService.instant('APP_ERRORS.LANGUAGE_UPDATE')
-                });
-                this._toastrService.error(this._translateService.instant('NOTIFICATIONS.LANGUAGE_UPDATE_ERROR'), 'Ndewa360°');
-                return throwError(() => error);
-            })
+            catchError(() => of(null))
         );
     }
 
@@ -581,7 +566,7 @@ export class UserProfileState {
             }),
             catchError((error) => {
                 ctx.patchState({ loadingUserProfile: false, lastError: error?.error?.message });
-                this._toastrService.error(error?.error?.message || this._translateService.instant('APP_ERRORS.ACCOUNT_DELETE'), 'Ndewa360°');
+                // Motif du refus déjà affiché par l'intercepteur HTTP.
                 return throwError(() => error);
             })
         );

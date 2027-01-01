@@ -104,7 +104,7 @@
          BLOC EMPTY-STATE — affiché quand aucune propriété n'existe.
          Remplace les deux vues (liste + dashboard) tant qu'il n'y a rien.
     ══════════════════════════════════════════════════════════════════ -->
-    <ng-container *ngIf="!isLoading && propertyCount === 0">
+    <ng-container *ngIf="!isLoading && !managedLoading && propertyCount === 0 && managedCount === 0">
       <div class="flex flex-col items-center justify-center min-h-[65vh] px-4 py-12">
         <div class="w-full max-w-xl bg-white rounded-2xl border-2 border-dashed p-12 flex flex-col items-center text-center shadow-sm"
              style="border-color: rgb(204,140,10);">
@@ -168,7 +168,7 @@
 
     <!-- Vue Liste des Propriétés — masquée si aucune propriété -->
     <div
-      *ngIf="propertyCount > 0"
+      *ngIf="propertyCount + managedCount > 0"
       class="view-container"
       [class.active]="currentView === 'properties'"
       [class.hidden]="currentView !== 'properties'">
@@ -177,7 +177,7 @@
 
     <!-- Vue Dashboard Financier — masquée si aucune propriété -->
     <div
-      *ngIf="propertyCount > 0"
+      *ngIf="propertyCount + managedCount > 0"
       class="view-container"
       [class.active]="currentView === 'dashboard'"
       [class.hidden]="currentView !== 'dashboard'">

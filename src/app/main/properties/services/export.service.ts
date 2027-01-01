@@ -1,7 +1,9 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Injectable } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { toLocalIsoDate } from 'src/app/shared/utils/local-date';
+import { currentAppLanguage } from 'src/app/shared/services/localization/app-locale';
 
 export interface ExportColumn {
   key: string;
@@ -35,7 +37,12 @@ export interface ExportOptions {
 })
 export class ExportService {
 
-  constructor(private toastr: ToastrService, private translate: TranslateService) {}
+  /** Les formateurs sont statiques : ils lisent la traduction du service. */
+  private static i18n: TranslateService;
+
+  constructor(private toastr: ToastrService, private translate: TranslateService) {
+    ExportService.i18n = translate;
+  }
 
   /**
    * Exporter en CSV (UTF-8 avec BOM, prêt pour Excel)
@@ -86,7 +93,7 @@ export class ExportService {
     // Feuille de résumé (titre, métadonnées, totaux)
     if (options.includeSummary !== false) {
       const summarySheet = this.buildSummarySheet(XLSX, options);
-      XLSX.utils.book_append_sheet(workbook, summarySheet, 'Résumé');
+      XLSX.utils.book_append_sheet(workbook, summarySheet, this.translate.instant('EXPORTS.SUMMARY'));
     }
 
     // Feuille de données
@@ -116,7 +123,7 @@ export class ExportService {
       })
     };
 
-    const sheetName = options.sheetName || 'Données';
+    const sheetName = options.sheetName || this.translate.instant('EXPORTS.DATA');
     XLSX.utils.book_append_sheet(workbook, worksheet, this.safeSheetName(sheetName));
 
     const fileName = this.generateFileName(options.filename, options.propertyName, 'xlsx');
@@ -128,27 +135,27 @@ export class ExportService {
    */
   private buildSummarySheet(XLSX: any, options: ExportOptions): any {
     const rows: any[][] = [];
-    const title = options.title || `Rapport ${options.sheetName || options.filename}`;
+    const title = options.title || this.translate.instant('EXPORTS.REPORT', { p0: options.sheetName || options.filename });
 
     rows.push([title]);
-    rows.push([options.subtitle || 'Récapitulatif généré par Ndewa360']);
+    rows.push([options.subtitle || this.translate.instant('EXPORTS.SUMMARY_GENERATED_BY_NDEWA360')]);
     rows.push([]);
-    rows.push(['Date de génération', new Date().toLocaleString('fr-FR')]);
-    if (options.propertyName) rows.push(['Bien / Propriété', options.propertyName]);
+    rows.push([this.translate.instant('EXPORTS.GENERATED_ON'), new Date().toLocaleString(appLocale())]);
+    if (options.propertyName) rows.push([this.translate.instant('EXPORTS.PROPERTY'), options.propertyName]);
     (options.metadata || []).forEach(item => rows.push([item.label, item.value]));
-    rows.push(['Nombre d\'enregistrements', options.data.length]);
-    rows.push(['Colonnes exportées', options.columns.length]);
+    rows.push([this.translate.instant('EXPORTS.NUMBER_OF_RECORDS'), options.data.length]);
+    rows.push([this.translate.instant('EXPORTS.EXPORTED_COLUMNS'), options.columns.length]);
 
     const totalColumns = options.columns.filter(col => col.total);
     if (totalColumns.length > 0) {
       rows.push([]);
-      rows.push(['TOTAUX']);
+      rows.push([this.translate.instant('EXPORTS.TOTALS')]);
       totalColumns.forEach(col => {
         const total = options.data.reduce(
           (sum, item) => sum + (Number(this.getNestedValue(item, col.key)) || 0),
           0
         );
-        rows.push([`Total ${col.label}`, col.formatter ? col.formatter(total) : total]);
+        rows.push([this.translate.instant('EXPORTS.TOTAL', { p0: col.label }), col.formatter ? col.formatter(total) : total]);
       });
     }
 
@@ -168,19 +175,21 @@ export class ExportService {
     const headers = options.columns.map(col => col.label);
     const rows: string[] = [];
 
-    rows.push(headers.map(header => this.escapeCSVValue(header)).join(','));
+    // Excel en français attend le point-virgule : avec la virgule, tout tenait dans une colonne.
+    const separator = currentAppLanguage() === 'en' ? ',' : ';';
+    rows.push(headers.map(header => this.escapeCSVValue(header)).join(separator));
 
     options.data.forEach(item => {
       rows.push(
         options.columns
           .map(col => this.escapeCSVValue(this.getCellValue(item, col)))
-          .join(',')
+          .join(separator)
       );
     });
 
     const totalRow = this.buildTotalRow(options);
     if (totalRow) {
-      rows.push(totalRow.map(value => this.escapeCSVValue(value)).join(','));
+      rows.push(totalRow.map(value => this.escapeCSVValue(value)).join(separator));
     }
 
     // BOM UTF-8 pour un affichage correct des accents dans Excel
@@ -232,9 +241,11 @@ export class ExportService {
       return '""';
     }
 
-    const stringValue = String(value);
+    let stringValue = String(value);
+    // Un nom commençant par « = » serait exécuté comme une formule par le tableur.
+    if (/^(=|@|[+-](?![\d\s(.]))/.test(stringValue)) stringValue = `'${stringValue}`;
 
-    if (/[",\n\r]/.test(stringValue)) {
+    if (/[",;\n\r]/.test(stringValue)) {
       return `"${stringValue.replace(/"/g, '""')}"`;
     }
 
@@ -254,7 +265,7 @@ export class ExportService {
    * Nettoyer le nom de feuille (31 caractères max, caractères interdits)
    */
   private safeSheetName(name: string): string {
-    return (name || 'Données')
+    return (name || this.translate.instant('EXPORTS.DATA'))
       .replace(/[\\/?*[\]:]/g, ' ')
       .substring(0, 31);
   }
@@ -323,18 +334,18 @@ export class ExportService {
     date: (value: any) => {
       if (!value) return 'N/A';
       const date = new Date(value);
-      return date.toLocaleDateString('fr-FR');
+      return date.toLocaleDateString(appLocale());
     },
 
     dateTime: (value: any) => {
       if (!value) return 'N/A';
       const date = new Date(value);
-      return date.toLocaleString('fr-FR');
+      return date.toLocaleString(appLocale());
     },
 
     currency: (value: any) => {
       if (!value || isNaN(value)) return '0 FCFA';
-      return new Intl.NumberFormat('fr-FR', {
+      return new Intl.NumberFormat(appLocale(), {
         style: 'currency',
         currency: 'XAF',
         minimumFractionDigits: 0
@@ -343,23 +354,23 @@ export class ExportService {
 
     number: (value: any) => {
       if (value === null || value === undefined || isNaN(value)) return '0';
-      return new Intl.NumberFormat('fr-FR').format(value);
+      return new Intl.NumberFormat(appLocale()).format(value);
     },
 
     boolean: (value: any) => {
-      return value ? 'Oui' : 'Non';
+      return value ? ExportService.i18n.instant('EXPORTS.YES') : ExportService.i18n.instant('EXPORTS.NO');
     },
 
     status: (value: any) => {
       const statusMap: { [key: string]: string } = {
-        'available': 'Disponible',
-        'occupied': 'Occupée',
-        'maintenance': 'En maintenance',
-        'active': 'Actif',
-        'inactive': 'Inactif',
-        'paid': 'Payé',
-        'unpaid': 'Non payé',
-        'pending': 'En attente'
+        'available': ExportService.i18n.instant('EXPORTS.AVAILABLE'),
+        'occupied': ExportService.i18n.instant('EXPORTS.OCCUPIED'),
+        'maintenance': ExportService.i18n.instant('EXPORTS.UNDER_MAINTENANCE'),
+        'active': ExportService.i18n.instant('EXPORTS.ACTIVE'),
+        'inactive': ExportService.i18n.instant('EXPORTS.INACTIVE'),
+        'paid': ExportService.i18n.instant('EXPORTS.PAID'),
+        'unpaid': ExportService.i18n.instant('EXPORTS.UNPAID'),
+        'pending': ExportService.i18n.instant('EXPORTS.PENDING')
       };
       return statusMap[value] || value || 'N/A';
     }

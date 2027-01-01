@@ -47,7 +47,7 @@
           type="text"
           class="search-input"
           [formControl]="searchControl"
-          placeholder="Rechercher un pays..."
+          [placeholder]="'SELECTORS.SEARCH_FOR_A_COUNTRY' | translate"
           [disabled]="disabled"
           autocomplete="off">
       </div>
@@ -60,7 +60,7 @@
         <!-- Message si aucun résultat -->
         <div class="no-results" *ngIf="(filteredCountries$ | async)?.length === 0">
           <i class="fas fa-search"></i>
-          <span>Aucun pays trouvé</span>
+          <span>{{ 'SELECTORS.NO_COUNTRY_FOUND' | translate }}</span>
         </div>
         
         <!-- Liste des pays -->
@@ -96,7 +96,7 @@
       <div class="loading-container" *ngIf="loading$ | async">
         <div class="loading-item">
           <i class="fas fa-spinner fa-spin"></i>
-          <span>Chargement des pays...</span>
+          <span>{{ 'SELECTORS.LOADING_COUNTRIES' | translate }}</span>
         </div>
       </div>
     </div>

@@ -2,12 +2,9 @@ import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { RoomModel } from 'src/app/shared/store';
 
-export type ViewMode = 'sidebar' | 'modal' | 'overlay';
-
 export interface UnitDetailsViewState {
   isOpen: boolean;
   selectedRoom: RoomModel | null;
-  viewMode: ViewMode;
 }
 
 @Injectable({
@@ -16,56 +13,22 @@ export interface UnitDetailsViewState {
 export class UnitDetailsViewService {
   private viewStateSubject = new BehaviorSubject<UnitDetailsViewState>({
     isOpen: false,
-    selectedRoom: null,
-    viewMode: this.getInitialViewMode()
+    selectedRoom: null
   });
 
   public viewState$: Observable<UnitDetailsViewState> = this.viewStateSubject.asObservable();
 
-  constructor() {
-    // Écouter les changements de taille d'écran
-    window.addEventListener('resize', () => {
-      this.updateViewMode();
-    });
-  }
-
-  private getInitialViewMode(): ViewMode {
-    const width = window.innerWidth;
-    
-    if (width < 768) {
-      return 'modal'; // Mobile : Modal plein écran
-    } else if (width < 1024) {
-      return 'overlay'; // Tablet : Overlay partiel
-    } else {
-      return 'sidebar'; // Desktop : Panneau latéral
-    }
-  }
-
-  private updateViewMode(): void {
-    const currentState = this.viewStateSubject.value;
-    const newViewMode = this.getInitialViewMode();
-    
-    if (currentState.viewMode !== newViewMode) {
-      this.viewStateSubject.next({
-        ...currentState,
-        viewMode: newViewMode
-      });
-    }
-  }
-
   openUnitDetails(room: RoomModel): void {
     this.viewStateSubject.next({
       isOpen: true,
-      selectedRoom: room,
-      viewMode: this.getInitialViewMode()
+      selectedRoom: room
     });
   }
 
   closeUnitDetails(): void {
     this.viewStateSubject.next({
       isOpen: false,
-      selectedRoom: null,
-      viewMode: this.viewStateSubject.value.viewMode
+      selectedRoom: null
     });
   }
 
@@ -88,10 +51,6 @@ export class UnitDetailsViewService {
 
   getSelectedRoom(): RoomModel | null {
     return this.viewStateSubject.value.selectedRoom;
-  }
-
-  getViewMode(): ViewMode {
-    return this.viewStateSubject.value.viewMode;
   }
 
   /**

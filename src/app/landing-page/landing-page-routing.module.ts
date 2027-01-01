@@ -3,7 +3,6 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { HomeComponent } from './components/home/home.component';
 import { TeamComponent } from './components/team/team.component';
-import { LandingAltComponent } from './components/landing-alt/landing-alt.component';
 import { AboutComponent } from './components/about/about.component';
 import { LandingLayoutComponent } from 'src/@youpez/layout/landing/landing-layout/landing-layout.component';
 import { ContactComponent } from './components/contact/contact.component';
@@ -25,8 +24,9 @@ const routes: Routes = [
         pathMatch: 'full'
       },
       {
+        // Ancienne page d'accueil retirée : ses boutons ne menaient nulle part
         path: 'landing-alt',
-        component: LandingAltComponent,
+        redirectTo: '',
         pathMatch: 'full'
       },
       {

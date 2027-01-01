@@ -1,7 +1,6 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import { ShowBiilingComponent } from './components/show-biiling/show-biiling.component';
-import { LoadingLocataireDataResolver, LoadingSouscriptionDataResolver } from 'src/app/shared/resolvers';
+import { LoadingSouscriptionDataResolver } from 'src/app/shared/resolvers';
 import { ChoisePlanComponent } from './components/choise-plan/choise-plan.component';
 import { BillingPageComponent } from './billing-page/billing-page.component';
 import { ShowFactureCurrentComponent } from './components/show-facture-current/show-facture-current.component';
@@ -9,6 +8,7 @@ import { PlanListComponent } from './components/plan-list/plan-list.component';
 import { SubscriptionDashboardComponent } from './components/subscription-dashboard/subscription-dashboard.component';
 
 const routes: Routes = [
+  { path: '', redirectTo: 'plan/dashboard', pathMatch: 'full' },
   {
     path: 'plan', 
     component: BillingPageComponent,
@@ -38,13 +38,6 @@ const routes: Routes = [
   {
     path: 'choix-plan', 
     component: ChoisePlanComponent,
-  },
-  {
-    path: ':locataireID/billing/:billingID', 
-    component: ShowBiilingComponent,
-    resolve:{
-      data:LoadingLocataireDataResolver
-    },
   },
 ];
 

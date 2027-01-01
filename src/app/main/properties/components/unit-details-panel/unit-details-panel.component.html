@@ -55,7 +55,7 @@
           <!-- État PDF de l'unité : locataire actuel, historique, paiements et arriérés -->
           <button (click)="downloadSituationPdf()" [disabled]="exportingSituation"
                   class="p-2 rounded-lg hover:bg-carbon-layer-03 transition-colors duration-200 focus-carbon"
-                  title="Télécharger l'état PDF de l'unité" aria-label="Télécharger l'état PDF de l'unité">
+                  [title]="'PROPERTY_PANELS.DOWNLOAD_THE_UNIT_STATEMENT_PDF' | translate" [attr.aria-label]="'PROPERTY_PANELS.DOWNLOAD_THE_UNIT_STATEMENT_PDF' | translate">
             <svg *ngIf="!exportingSituation" class="w-6 h-6 text-custom-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
             </svg>
@@ -122,7 +122,7 @@
           <div class="h-48 bg-gradient-to-br from-gray-100 to-gray-200 relative overflow-hidden">
             <img loading="lazy" *ngIf="getRoomMainImage(); else defaultImage"
                  [src]="getRoomMainImage()"
-                 [alt]="'Photo de l\'unité ' + room?.code"
+                 [alt]="'PROPERTY_PANELS.UNIT_PHOTO' | translate : { code: room?.code }"
                  class="w-full h-full object-cover">
             <ng-template #defaultImage>
               <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-custom-primary-light to-custom-primary">
@@ -130,7 +130,7 @@
                   <svg class="w-16 h-16 mx-auto mb-2 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
                   </svg>
-                  <p class="text-sm font-medium opacity-80">{{ room?.code || 'Unité' }}</p>
+                  <p class="text-sm font-medium opacity-80">{{ room?.code || ('PROPERTY_PANELS.UNIT_3' | translate) }}</p>
                 </div>
               </div>
             </ng-template>
@@ -487,6 +487,7 @@
 
           <!-- Informations du locataire -->
           <div class="p-8">
+            <app-scheduled-lease-end [lease]="openLease" [canCancel]="propertyAccessService.canManageContracts(propertyId)"></app-scheduled-lease-end>
             <!-- Message d'attente si location future sans tenant chargé -->
             <div *ngIf="isFutureLocation() && !unitData?.tenant"
                  class="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-center space-x-3">
@@ -698,9 +699,9 @@
               <svg class="w-5 h-5 text-carbon-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
               </svg>
-              <h3 class="text-base font-semibold text-carbon-primary">Historique des locataires</h3>
+              <h3 class="text-base font-semibold text-carbon-primary">{{ 'PROPERTY_PANELS.TENANT_HISTORY' | translate }}</h3>
             </div>
-            <span class="text-sm text-carbon-secondary">{{ getPastTenantHistories().length }} ancien(s)</span>
+            <span class="text-sm text-carbon-secondary">{{ 'PROPERTY_PANELS.FORMER_TENANT_S' | translate : { p0: getPastTenantHistories().length } }}</span>
           </div>
           <div class="divide-y divide-carbon-subtle">
             <div *ngFor="let history of getPastTenantHistories()" class="px-6 py-4 flex items-start justify-between gap-4">
@@ -710,9 +711,9 @@
                 <p *ngIf="getHistoryReason(history)" class="text-xs text-carbon-tertiary mt-1">{{ getHistoryReason(history) }}</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">Terminé</span>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">{{ 'PROPERTY_PANELS.ENDED' | translate }}</span>
                 <button *ngIf="propertyAccessService.canManagePayments(propertyId)" (click)="setActiveTab(2)"
-                        class="text-xs font-medium text-custom-primary hover:underline">Paiements</button>
+                        class="text-xs font-medium text-custom-primary hover:underline">{{ 'PROPERTY_PANELS.PAYMENTS' | translate }}</button>
               </div>
             </div>
           </div>
@@ -889,7 +890,7 @@
             <div class="p-8">
               <div class="space-y-3">
                 <div *ngFor="let payment of tenantGroup.payments; trackBy: trackByPaymentId"
-                     class="flex items-center justify-between p-4 bg-carbon-layer-01 rounded-lg border border-carbon-subtle hover:shadow-md transition-all duration-200">
+                     class="flex flex-wrap items-center justify-between gap-3 p-4 bg-carbon-layer-01 rounded-lg border border-carbon-subtle hover:shadow-md transition-all duration-200">
 
                   <div class="flex items-center space-x-4">
                     <div class="p-2 rounded-lg"
@@ -927,7 +928,7 @@
                     <!-- Bouton Reçu -->
                     <button (click)="onViewReceipt(payment)"
                             class="p-2 text-yellow-600 hover:bg-yellow-50 rounded-lg transition-colors duration-200"
-                            title="Voir le reçu">
+                            [title]="'PROPERTY_PANELS.VIEW_THE_RECEIPT' | translate">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                       </svg>
@@ -942,7 +943,7 @@
                       </svg>
                     </button>
 
-                    <button (click)="onEditPayment(payment)"
+                    <button *ngIf="!(payment.transaction || payment)?.paymentTransactionRef" (click)="onEditPayment(payment)"
                             class="p-2 text-custom-primary hover:bg-custom-primary-light rounded-lg transition-colors duration-200"
                             [title]="'UNIT_DETAILS_PANEL.MODIFY' | translate">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -950,7 +951,7 @@
                       </svg>
                     </button>
 
-                    <button (click)="onDeletePayment(payment)"
+                    <button *ngIf="!(payment.transaction || payment)?.paymentTransactionRef" (click)="onDeletePayment(payment)"
                             class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors duration-200"
                             [title]="'COMMON.DELETE' | translate">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1233,13 +1234,3 @@
   </div>
 </div>
 
-<!-- Modal d'ajout de paiement (en dehors du panneau) -->
-<app-add-payment-modal
-  [isOpen]="showAddPaymentModal"
-  [room]="unitData?.room || null"
-  [tenant]="unitData?.tenant || null"
-  [location]="unitData?.location || null"
-  [propertyId]="propertyId"
-  (close)="closeAddPaymentModal()"
-  (paymentAdded)="onPaymentAdded($event)">
-</app-add-payment-modal>

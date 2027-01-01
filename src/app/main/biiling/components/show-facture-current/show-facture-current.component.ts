@@ -7,6 +7,7 @@ import { takeUntil } from 'rxjs/operators';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { sort } from 'src/@youpez';
 import { SouscriptionState, SouscriptionModel, SouscriptionPeriodModel, SouscriptionPeriodState, SouscriptionPeriodService, SouscriptionPeriodAction, RoomModel, RoomType, RoomAction, LocataireState, PropertyState } from 'src/app/shared/store';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { UtilsString } from 'src/app/shared/utils';
 import { PaymentSessionService } from 'src/app/shared/services/payment-session.service';
 import { UserProfileState } from 'src/app/shared/store/user-profile';
@@ -151,7 +152,7 @@ export class ShowFactureCurrentComponent implements OnInit, OnDestroy {
           className: 'items-center'
         }),
         new TableItem({
-          data: `${this.getDefaultCurrency()  } ${  unit.unitPrice.toLocaleString()}`,
+          data: `${this.getDefaultCurrency()  } ${  unit.unitPrice.toLocaleString(appLocale())}`,
           className: 'items-center'
         }),
         new TableItem({
@@ -163,7 +164,7 @@ export class ShowFactureCurrentComponent implements OnInit, OnDestroy {
           className: `items-center ${  unit.isEligible ? 'text-green-600' : 'text-red-600'}`
         }),
         new TableItem({
-          data: `${this.getDefaultCurrency()  } ${  unit.revenue.toLocaleString()}`,
+          data: `${this.getDefaultCurrency()  } ${  unit.revenue.toLocaleString(appLocale())}`,
           className: `items-center font-bold ${  unit.revenue > 0 ? 'text-green-600' : 'text-gray-500'}`
         }),
         new TableItem({
@@ -226,7 +227,10 @@ export class ShowFactureCurrentComponent implements OnInit, OnDestroy {
       },
       error: (error) => {
         foundRoom.isLoading.next(false);
-        // Remettre l'ancien état en cas d'erreur
+        // Le composant a déjà basculé à l'écran : on redonne d'abord la valeur
+        // affichée, puis l'ancienne, pour que l'interrupteur revienne vraiment.
+        foundRoom.value.next(event);
+        this.cdr.detectChanges();
         foundRoom.value.next(!event);
         this.cdr.detectChanges();
       }
@@ -302,7 +306,7 @@ export class ShowFactureCurrentComponent implements OnInit, OnDestroy {
     ];
 
     // Préparer les données directement
-    const preparedData = this.prepareData(unitsData);
+    const preparedData = this.prepareData(unitsData.slice(0, 10));
 
     this.fullModelData = [...unitsData];
     newModel.data = preparedData;
@@ -314,8 +318,8 @@ export class ShowFactureCurrentComponent implements OnInit, OnDestroy {
   formatPeriodDates(): string {
     if (!this.currentPeriod) return this.translate.instant('BILLING.INVOICE.PERIOD_UNDEFINED');
 
-    const start = new Date(this.currentPeriod.startedAt).toLocaleDateString('fr-FR');
-    const end = new Date(this.currentPeriod.endedAt).toLocaleDateString('fr-FR');
+    const start = new Date(this.currentPeriod.startedAt).toLocaleDateString(appLocale());
+    const end = new Date(this.currentPeriod.endedAt).toLocaleDateString(appLocale());
     return `${start} - ${end}`;
   }
 
@@ -365,11 +369,6 @@ export class ShowFactureCurrentComponent implements OnInit, OnDestroy {
     return this.currentPeriod?.unitsDetails?.length || 0;
   }
 
-  getTotalTaxes(): number {
-    const serviceFees = this.getTotalServiceFees();
-    return serviceFees * 0.18;
-  }
-
   payCurrentPeriod(): void {
     if (!this.currentPeriod) return;
     if (this.currentPeriod.state === 'payed' || this.currentPeriod.state === 'should_not_payed') return;
@@ -384,7 +383,7 @@ export class ShowFactureCurrentComponent implements OnInit, OnDestroy {
       amount: this.currentPeriod.calculatedAmount,
       amountEditable: false,
       currency: 'XAF',
-      description: `Abonnement Ndewa360° — ${this.currentPeriod.billingRef}`,
+      description: this.translate.instant('BILLING.HISTORY.NDEWA360_SUBSCRIPTION_2', { p0: this.currentPeriod.billingRef }),
       reference: this.currentPeriod._id,
       userId: profile?._id,
       userEmail: profile?.email,

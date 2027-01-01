@@ -201,7 +201,7 @@ export class PremiumAccessModalComponent implements OnInit, OnDestroy {
 
   goToPayment(): void {
     if (!this.ownerId) {
-      this.error = 'Propriétaire non identifié. Veuillez réessayer.';
+      this.error = this.translate.instant('SEARCH_PREMIUM.OWNER_NOT_IDENTIFIED_PLEASE_TRY_AGAIN');
       return;
     }
 
@@ -231,7 +231,7 @@ export class PremiumAccessModalComponent implements OnInit, OnDestroy {
       amount: this.premiumPrice,
       amountEditable: false,
       currency: 'XAF',
-      description: 'Accès contacts propriétaire — 24 heures',
+      description: this.translate.instant('SEARCH_PREMIUM.OWNER_CONTACT_ACCESS_24_HOURS'),
       userId: this.effectiveUserId,
       userEmail: email,
       metadata: {
@@ -283,8 +283,8 @@ export class PremiumAccessModalComponent implements OnInit, OnDestroy {
     const info = this.ownerInfo;
     if (!info?.access) return '';
     const h = info.access.remainingHours;
-    if (h <= 0) return 'Accès expiré';
-    if (h < 2) return 'Moins d\'1 heure restante';
+    if (h <= 0) return this.translate.instant('SEARCH_PREMIUM.ACCESS_EXPIRED');
+    if (h < 2) return this.translate.instant('SEARCH_PREMIUM.LESS_THAN_1_HOUR_LEFT');
     if (h < 24) return `${h} heures restantes`;
     return '1 jour restant';
   }

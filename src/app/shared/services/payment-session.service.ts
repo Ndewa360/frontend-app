@@ -1,3 +1,5 @@
+import { TranslateService } from '@ngx-translate/core';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -31,7 +33,7 @@ export class PaymentSessionService {
 
   private readonly api = `${environment.apiUrl}/payment-sessions`;
 
-  constructor(
+  constructor(private translate: TranslateService, 
     private http: HttpClient,
     private router: Router
   ) {}
@@ -94,7 +96,7 @@ export class PaymentSessionService {
       amount: 1000,
       amountEditable: false,
       currency: 'XAF',
-      description: 'Accès Premium — Informations propriétaires (24 heures)',
+      description: this.translate.instant('PAYMENT_SESSION.PREMIUM_ACCESS'),
       userId,
       userEmail,
       metadata: { ownerId, lang },
@@ -135,7 +137,7 @@ export class PaymentSessionService {
       amount,
       amountEditable: false,
       currency: 'XAF',
-      description: `Dépôt wallet Ndewa360° — ${amount.toLocaleString('fr-FR')} FCFA`,
+      description: this.translate.instant('PAYMENT_SESSION.WALLET_DEPOSIT', { amount: amount.toLocaleString(appLocale()) }),
       userId,
       userEmail,
       metadata: { lang },
@@ -156,7 +158,7 @@ export class PaymentSessionService {
       amount,
       amountEditable: false,
       currency: 'XAF',
-      description: 'Souscription Ndewa360°',
+      description: this.translate.instant('PAYMENT_SESSION.SUBSCRIPTION'),
       reference: periodId,
       userId,
       metadata: { periodId, lang },

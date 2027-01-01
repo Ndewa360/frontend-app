@@ -5,7 +5,6 @@ import { Observable } from 'rxjs';
 import { take } from 'rxjs/operators';
 import { UserProfileState, UserProfileModel } from 'src/app/shared/store';
 import { LanguageUrlService } from 'src/app/shared/services/language-url.service';
-import { LanguagePreservationService } from 'src/app/shared/services/language-preservation.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonModule } from 'carbon-components-angular/button';
 
@@ -22,8 +21,7 @@ export class Error404Component implements OnInit {
 
   constructor(
     private router: Router,
-    private languageUrlService: LanguageUrlService,
-    private languagePreservation: LanguagePreservationService
+    private languageUrlService: LanguageUrlService
   ) { }
 
   ngOnInit(): void {
@@ -44,8 +42,8 @@ export class Error404Component implements OnInit {
         // Utilisateur connecté : rediriger vers l'accueil des propriétés
         this.router.navigate([`/${currentLang}/app/properties/home`]);
       } else {
-        // Utilisateur non connecté : rediriger vers l'authentification
-        this.languagePreservation.redirectToLogin();
+        // Visiteur : page d'accueil publique
+        this.router.navigate([`/${currentLang}/home`]);
       }
     });
   }

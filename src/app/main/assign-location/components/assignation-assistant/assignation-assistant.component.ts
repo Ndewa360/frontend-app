@@ -1,3 +1,4 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Component, OnInit, OnDestroy, Input, Output, EventEmitter } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Subject, Observable } from 'rxjs';
@@ -98,39 +99,39 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
   etapes = [
     { 
       id: EtapeAssistant.SELECTION_TYPE, 
-      label: 'Type d\'assignation', 
+      label: this.translate.instant('ASSIGNMENT_PAGE.ASSIGNMENT_TYPE'), 
       icon: 'user-follow',
-      description: 'Choisissez le type de locataire'
+      description: this.translate.instant('ASSIGNMENT_PAGE.CHOOSE_THE_TENANT_TYPE')
     },
     { 
       id: EtapeAssistant.SELECTION_LOCATAIRE, 
-      label: 'Locataire', 
+      label: this.translate.instant('ASSIGNMENT_PAGE.TENANT'), 
       icon: 'user',
-      description: 'Sélectionnez le locataire'
+      description: this.translate.instant('ASSIGNMENT_PAGE.SELECT_THE_TENANT')
     },
     { 
       id: EtapeAssistant.SELECTION_CHAMBRE, 
-      label: 'Chambre', 
+      label: this.translate.instant('ASSIGNMENT_PAGE.UNIT'), 
       icon: 'home',
-      description: 'Choisissez la chambre'
+      description: this.translate.instant('ASSIGNMENT_PAGE.CHOOSE_THE_UNIT')
     },
     { 
       id: EtapeAssistant.CONFIGURATION_FINANCIERE, 
       label: 'Configuration', 
       icon: 'currency-dollar',
-      description: 'Configurez les aspects financiers'
+      description: this.translate.instant('ASSIGNMENT_PAGE.SET_UP_THE_FINANCIAL_DETAILS')
     },
     { 
       id: EtapeAssistant.PREVIEW_ECRITURES, 
-      label: 'Aperçu', 
+      label: this.translate.instant('ASSIGNMENT_PAGE.PREVIEW'), 
       icon: 'document',
-      description: 'Vérifiez les écritures comptables'
+      description: this.translate.instant('ASSIGNMENT_PAGE.CHECK_THE_ACCOUNTING_ENTRIES')
     },
     { 
       id: EtapeAssistant.CONFIRMATION, 
       label: 'Confirmation', 
       icon: 'checkmark',
-      description: 'Confirmez l\'assignation'
+      description: this.translate.instant('ASSIGNMENT_PAGE.CONFIRM_THE_ASSIGNMENT')
     }
   ];
 
@@ -807,7 +808,7 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
 
       // Vérifications supplémentaires
       if (!config.configurationFinanciere) {
-        throw new Error('Configuration financière manquante');
+        throw new Error(this.translate.instant('ASSIGNMENT_PAGE.MISSING_FINANCIAL_CONFIGURATION'));
       }
 
       this.ecrituresPrevisionnelles = this.assistantService.genererEcrituresComptables(config, chambre);
@@ -927,17 +928,17 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
     
     switch (type) {
     case TypeLocataire.NOUVEAU:
-      return 'Nouveau locataire';
+      return this.translate.instant('ASSIGNMENT_PAGE.NEW_TENANT');
     case TypeLocataire.EXISTANT:
       if (dateEntreeConnue) {
-        return 'Locataire existant (calcul classique)';
+        return this.translate.instant('ASSIGNMENT_PAGE.EXISTING_TENANT_STANDARD_CALCULATION');
       } else {
-        return 'Locataire existant (calcul intelligent)';
+        return this.translate.instant('ASSIGNMENT_PAGE.EXISTING_TENANT_SMART_CALCULATION');
       }
     case TypeLocataire.MIGRATION:
-      return 'Migration de locataire';
+      return this.translate.instant('ASSIGNMENT_PAGE.TENANT_MIGRATION');
     default:
-      return 'Non défini';
+      return this.translate.instant('ASSIGNMENT_PAGE.NOT_DEFINED');
     }
   }
 
@@ -962,10 +963,10 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
 
     if (!dateEntree) {
       return {
-        statut: 'Non défini',
+        statut: this.translate.instant('ASSIGNMENT_PAGE.NOT_DEFINED'),
         classe: 'indefini',
         icone: 'fa-question-circle',
-        description: 'Date d\'entrée non définie'
+        description: this.translate.instant('ASSIGNMENT_PAGE.MOVE_IN_DATE_NOT_SET')
       };
     }
 
@@ -977,17 +978,17 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
 
       if (solde >= 0) {
         return {
-          statut: 'À jour',
+          statut: this.translate.instant('ASSIGNMENT_PAGE.UP_TO_DATE'),
           classe: 'a-jour',
           icone: 'fa-check-circle',
-          description: moisRetard > 0 ? `En avance de ${moisRetard} mois` : 'Paiements à jour'
+          description: moisRetard > 0 ? this.translate.instant('ASSIGNMENT_PAGE.MONTH_S_IN_ADVANCE', { p0: moisRetard }) : this.translate.instant('ASSIGNMENT_PAGE.PAYMENTS_UP_TO_DATE')
         };
       } else {
         return {
-          statut: 'En retard',
+          statut: this.translate.instant('ASSIGNMENT_PAGE.LATE'),
           classe: 'en-retard',
           icone: 'fa-exclamation-triangle',
-          description: `En retard de ${Math.abs(moisRetard)} mois`
+          description: this.translate.instant('ASSIGNMENT_PAGE.MONTH_S_LATE', { p0: Math.abs(moisRetard) })
         };
       }
     }
@@ -997,17 +998,17 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
     if (dateEntreeObj > aujourdhui) {
       if (solde > 0) {
         return {
-          statut: 'Pré-payé',
+          statut: this.translate.instant('ASSIGNMENT_PAGE.PREPAID'),
           classe: 'prepaye',
           icone: 'fa-check-double',
-          description: 'Locataire en avance de paiement'
+          description: this.translate.instant('ASSIGNMENT_PAGE.TENANT_HAS_PAID_IN_ADVANCE')
         };
       } else {
         return {
-          statut: 'En attente',
+          statut: this.translate.instant('ASSIGNMENT_PAGE.PENDING'),
           classe: 'attente',
           icone: 'fa-clock',
-          description: `Entrée prévue le ${  dateEntreeObj.toLocaleDateString('fr-FR')  } — aucun versement`
+          description: this.translate.instant('ASSIGNMENT_PAGE.MOVE_IN_PLANNED_ON_NO_PAYMENT', { p0:   dateEntreeObj.toLocaleDateString(appLocale())   })
         };
       }
     }
@@ -1015,17 +1016,17 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
     // Si la date d'entrée est passée
     if (solde >= 0) {
       return {
-        statut: 'À jour',
+        statut: this.translate.instant('ASSIGNMENT_PAGE.UP_TO_DATE'),
         classe: 'a-jour',
         icone: 'fa-check-circle',
-        description: 'Paiements à jour'
+        description: this.translate.instant('ASSIGNMENT_PAGE.PAYMENTS_UP_TO_DATE')
       };
     } else {
       return {
-        statut: 'En retard',
+        statut: this.translate.instant('ASSIGNMENT_PAGE.LATE'),
         classe: 'en-retard',
         icone: 'fa-exclamation-triangle',
-        description: 'Paiements en retard'
+        description: this.translate.instant('ASSIGNMENT_PAGE.LATE_PAYMENTS')
       };
     }
   }
@@ -1077,9 +1078,9 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
     if (typeLocataire === TypeLocataire.NOUVEAU) {
       const moisCouverts = this.getMoisCouverts();
       if (moisCouverts > 0) {
-        return `${moisCouverts} mois couverts par l'avance`;
+        return this.translate.instant('ASSIGNMENT_PAGE.MONTH_S_COVERED_BY_THE_ADVANCE', { p0: moisCouverts });
       }
-      return 'Aucune avance';
+      return this.translate.instant('ASSIGNMENT_PAGE.NO_ADVANCE');
     }
 
     if (typeLocataire === TypeLocataire.EXISTANT) {
@@ -1091,17 +1092,17 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
         // Date saisie par l'utilisateur : calcul classique depuis cette date
         const dateEntree = this.configFinanciereForm.get('dateEntree')?.value;
         if (dateEntree && prixMensuel > 0) {
-          const dateLabel = new Date(dateEntree).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+          const dateLabel = new Date(dateEntree).toLocaleDateString(appLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
           if (soldeActuel < 0) {
             const moisRetard = Math.ceil(Math.abs(soldeActuel) / prixMensuel);
-            return `En retard de ${moisRetard} mois — date d'entree : ${dateLabel}`;
+            return this.translate.instant('ASSIGNMENT_PAGE.MONTH_S_LATE_MOVE_IN_DATE', { p0: moisRetard, p1: dateLabel });
           } else if (soldeActuel > 0) {
             const moisAvance = Math.floor(soldeActuel / prixMensuel);
-            return `En avance de ${moisAvance} mois — date d'entree : ${dateLabel}`;
+            return this.translate.instant('ASSIGNMENT_PAGE.MONTH_S_IN_ADVANCE_MOVE_IN', { p0: moisAvance, p1: dateLabel });
           }
           return `A jour — date d'entree : ${dateLabel}`;
         }
-        return 'Date d\'entree saisie — en attente de validation';
+        return this.translate.instant('ASSIGNMENT_PAGE.MOVE_IN_DATE_ENTERED_AWAITING_VALIDATION');
       } else {
         // Date inconnue : calcul depuis le solde uniquement
         return this.getDescriptionSoldeActuel();
@@ -1120,7 +1121,7 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
     const soldeActuel = this.configFinanciereForm.get('soldeActuel')?.value || 0;
     const prixMensuel = this.selectedRoom.price;
     
-    if (prixMensuel === 0) return 'Prix de la chambre non defini';
+    if (prixMensuel === 0) return this.translate.instant('ASSIGNMENT_PAGE.UNIT_PRICE_NOT_SET');
 
     if (soldeActuel === 0) {
       return 'A jour — aucun arriere ni avance';
@@ -1128,13 +1129,13 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
       const moisArriere = Math.ceil(Math.abs(soldeActuel) / prixMensuel);
       // Même date que celle enregistrée (le mois d'entrée compte dès le 1er jour).
       const dateEstimee = AssignationAssistantService.dateEntreeEstimee(soldeActuel, prixMensuel);
-      const dateLabel = dateEstimee.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-      return `En retard de ${moisArriere} mois (${Math.abs(soldeActuel).toLocaleString()} FCFA) — date d'entree estimée : ${dateLabel}`;
+      const dateLabel = dateEstimee.toLocaleDateString(appLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
+      return this.translate.instant('ASSIGNMENT_PAGE.MONTH_S_LATE_FCFA_ESTIMATED_MOVE', { p0: moisArriere, p1: Math.abs(soldeActuel).toLocaleString(), p2: dateLabel });
     } else {
       const moisAvance = Math.floor(soldeActuel / prixMensuel);
       // Le paiement créé = 1 mois dû (aujourd'hui = date d'entrée) + avance
       const paiementCree = prixMensuel + soldeActuel;
-      return `En avance de ${moisAvance} mois (${soldeActuel.toLocaleString()} FCFA) — paiement initial créé : ${paiementCree.toLocaleString()} FCFA`;
+      return this.translate.instant('ASSIGNMENT_PAGE.MONTH_S_IN_ADVANCE_FCFA_INITIAL', { p0: moisAvance, p1: soldeActuel.toLocaleString(), p2: paiementCree.toLocaleString() });
     }
   }
 
@@ -1144,7 +1145,7 @@ export class AssignationAssistantComponent implements OnInit, OnDestroy {
   private getMonthName(dateRef: Date, moisDecalage: number): string {
     const date = new Date(dateRef);
     date.setMonth(date.getMonth() + moisDecalage);
-    return date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    return date.toLocaleDateString(appLocale(), { month: 'long', year: 'numeric' });
   }
 
   // Méthodes utilitaires

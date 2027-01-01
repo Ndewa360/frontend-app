@@ -146,7 +146,8 @@ export class LocataireState{
                 ctx.patchState({
                     loadingLocataire: false
                 })
-                return of(null);
+                // Transmise : sinon la fenêtre se ferme comme après un succès.
+                return throwError(() => error);
                 
             })
         )
@@ -233,7 +234,8 @@ export class LocataireState{
                 ctx.patchState({
                     loadingLocataire: false
                 })
-                return of(null);
+                // Transmise : sinon la fenêtre se ferme comme après un succès.
+                return throwError(() => error);
             })
         )
     }
@@ -296,7 +298,8 @@ export class LocataireState{
                 ctx.patchState({
                     loadingLocataire: false
                 });
-                return of(null);
+                // Transmise : sinon la fenêtre se ferme comme après un succès.
+                return throwError(() => error);
             })
         );
     }

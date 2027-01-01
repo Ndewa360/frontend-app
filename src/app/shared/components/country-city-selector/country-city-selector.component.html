@@ -6,7 +6,7 @@
       <!-- Sélecteur de pays -->
       <div class="selector-wrapper country-wrapper">
         <label class="selector-label" *ngIf="layout === 'vertical'">
-          Pays
+          {{ 'SELECTORS.COUNTRY' | translate }}
           <span class="required-indicator" *ngIf="countryRequired">*</span>
         </label>
         <app-country-selector
@@ -27,7 +27,7 @@
       <!-- Sélecteur de ville -->
       <div class="selector-wrapper city-wrapper">
         <label class="selector-label" *ngIf="layout === 'vertical'">
-          Ville
+          {{ 'SELECTORS.CITY' | translate }}
           <span class="required-indicator" *ngIf="cityRequired">*</span>
         </label>
         <app-city-selector

@@ -126,7 +126,8 @@ export class LocationState{
                 ctx.patchState({
                     loadingLocation: false
                 })
-                return of(null);
+                // Transmise : sinon la fenêtre se ferme comme après un succès.
+                return throwError(() => error);
             })
         )
     }
@@ -239,7 +240,8 @@ export class LocationState{
                 ctx.patchState({
                     loadingLocation: false
                 });
-                return of(null);
+                // Transmise : sinon la fenêtre se ferme comme après un succès.
+                return throwError(() => error);
             })
         );
     }
@@ -276,15 +278,21 @@ export class LocationState{
     }
 
     @Action(LocationAction.RemoveAssignationLocation)
-    removeAssignationLocation(ctx:StateContext<LocationStateModel>,{locationId,description,terminationDate}:LocationAction.RemoveAssignationLocation)
+    removeAssignationLocation(ctx:StateContext<LocationStateModel>,{locationId,termination}:LocationAction.RemoveAssignationLocation)
     {
         const state = ctx.getState();
         ctx.patchState({
             loadingLocation:true
         })
-        return this._locationsService.removeAssignationLocation(locationId, description, terminationDate).pipe(
+        return this._locationsService.removeAssignationLocation(locationId, termination).pipe(
             tap(
                 result => {
+                    // Fin à venir : le bail continue, l'unité reste occupée.
+                    if (!result.data?.endedAt) {
+                        this.replaceLease(ctx, result.data);
+                        refreshPropertyScreen(ctx, result.data?.property);
+                        return;
+                    }
                     const data = [...state.locations]
                     let index = data.findIndex((u)=>u._id==locationId);
                     if(index>-1) data.splice(index,1)
@@ -293,7 +301,7 @@ export class LocationState{
                         locations:data
                     })
                     // Message de succès affiché par la fenêtre de résiliation.
-                    ctx.dispatch(new RoomAction.UpdateLocalRoomInfos(refId(result.data.room),{isActiveForSouscription:false,isFree:true,locataire:null}))
+                    ctx.dispatch(new RoomAction.UpdateLocalRoomInfos(refId(result.data.room),{isFree:true,locataire:null}))
                     ctx.dispatch(new LocataireAction.UpdateLocataireRoom(refId(result.data.locataire),null))
                     // Statut du bail, de l'unité et historique rechargés aussitôt.
                     refreshPropertyScreen(ctx, result.data.property);
@@ -308,6 +316,28 @@ export class LocationState{
         )
     }
 
+
+    @Action(LocationAction.CancelScheduledEnd)
+    cancelScheduledEnd(ctx:StateContext<LocationStateModel>,{locationId}:LocationAction.CancelScheduledEnd)
+    {
+        return this._locationsService.cancelScheduledEnd(locationId).pipe(
+            tap((result) => {
+                this.replaceLease(ctx, result.data);
+                refreshPropertyScreen(ctx, result.data?.property);
+            })
+        );
+    }
+
+    /** Met à jour les champs d'un bail déjà chargé (ses liens gardent leur forme actuelle). */
+    private replaceLease(ctx:StateContext<LocationStateModel>, lease:LocationModel): void
+    {
+        const { scheduledEndAt, removeReason, terminationNotes, finalInspectionDate, handoverDate } = lease ?? {};
+        ctx.patchState({
+            loadingLocation:false,
+            locations:ctx.getState().locations.map((l) => l._id === lease?._id
+                ? { ...l, scheduledEndAt: scheduledEndAt ?? null, removeReason, terminationNotes, finalInspectionDate, handoverDate } : l)
+        });
+    }
 
     @Action(LocationAction.FetchLocationsByPropertyId)
     fetchLocationsByPropertyId(ctx:StateContext<LocationStateModel>,{propertyId}:LocationAction.FetchLocationsByPropertyId)

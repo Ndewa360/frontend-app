@@ -22,6 +22,8 @@ export interface PropertyModel {
     occupiedRooms?: number;   // retourné directement par l'API
     freeRooms?: number;       // retourné directement par l'API
     occupancyRate?: number;   // retourné directement par l'API
+    /** Unités occupées dont le loyer est en retard (calculé par l'API). */
+    overduePayments?: number;
     monthlyRevenue?: number;  // revenus du mois courant retournés par l'API
 
     // Nouvelles propriétés pour une gestion immobilière complète

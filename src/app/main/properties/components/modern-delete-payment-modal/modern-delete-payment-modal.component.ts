@@ -1,3 +1,4 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { Component, Inject, OnInit, OnDestroy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Store, Actions, ofActionSuccessful, ofActionErrored } from '@ngxs/store';
@@ -163,11 +164,11 @@ export class ModernDeletePaymentModalComponent implements OnInit, OnDestroy {
 
   // Getters pour l'affichage
   getTenantName(): string {
-    return this.data.history?.locataire?.fullName || 'Locataire inconnu';
+    return this.data.history?.locataire?.fullName || this.translate.instant('PROPERTY_PANELS.UNKNOWN_TENANT');
   }
 
   getRoomCode(): string {
-    return this.data.history?.room?.code || 'Unité inconnue';
+    return this.data.history?.room?.code || this.translate.instant('PROPERTY_PANELS.UNKNOWN_UNIT');
   }
 
   getPaymentAmount(): string {
@@ -175,10 +176,10 @@ export class ModernDeletePaymentModalComponent implements OnInit, OnDestroy {
   }
 
   getPaymentDate(): string {
-    if (!this.data.transaction?.datePayment) return 'Date inconnue';
+    if (!this.data.transaction?.datePayment) return this.translate.instant('PROPERTY_PANELS.UNKNOWN_DATE');
     
     const date = new Date(this.data.transaction.datePayment);
-    return date.toLocaleDateString('fr-FR', {
+    return date.toLocaleDateString(appLocale(), {
       day: '2-digit',
       month: 'long',
       year: 'numeric'
@@ -200,29 +201,29 @@ export class ModernDeletePaymentModalComponent implements OnInit, OnDestroy {
   getPaymentType(): string {
     switch (this.data.transaction?.paymentLocationType) {
     case LocationPaymentType.LOCATION:
-      return 'Loyer mensuel';
+      return this.translate.instant('PROPERTY_PANELS.MONTHLY_RENT');
     case LocationPaymentType.CAUTION:
-      return 'Caution';
+      return this.translate.instant('PROPERTY_PANELS.DEPOSIT');
     default:
-      return 'Autre';
+      return this.translate.instant('PROPERTY_PANELS.OTHER');
     }
   }
 
   getPaymentMethod(): string {
     // Note: paymentMethod n'existe pas dans LocationPaymentModel, utilisons une valeur par défaut
-    return 'Non spécifié';
+    return this.translate.instant('PROPERTY_PANELS.NOT_SPECIFIED');
   }
 
   getBillingRef(): string {
-    return this.data.transaction?.billingRef || 'Aucune référence';
+    return this.data.transaction?.billingRef || this.translate.instant('PROPERTY_PANELS.NO_REFERENCE');
   }
 
   getReason(): string {
-    return this.data.transaction?.reason || 'Aucun motif spécifié';
+    return this.data.transaction?.reason || this.translate.instant('PROPERTY_PANELS.NO_REASON_GIVEN');
   }
 
   formatPrice(price: number): string {
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0

@@ -285,17 +285,6 @@ export class ContractTemplateService {
     );
   }
 
-  /**
-   * Réindexer les templates utilisateur depuis Google Cloud Storage
-   */
-  reindexUserTemplates(): Observable<{ indexed: number; updated: number; errors: string[] }> {
-    return this.http.post<{ indexed: number; updated: number; errors: string[] }>(`${this.apiUrl}/reindex`, {}).pipe(
-      catchError(error => {
-        throw error;
-      })
-    );
-  }
-
   private addPermissions(template: ContractTemplateModel): ContractTemplateWithPermissions {
     // Logique pour déterminer les permissions selon le type et le propriétaire
     const permissions = {

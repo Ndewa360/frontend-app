@@ -8,7 +8,6 @@ import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { PropertyModel, PropertyState, RoomState } from 'src/app/shared/store';
 import { AddPropertyComponent } from '../add-property/add-property.component';
 import { UpdatePropertyComponent } from '../update-property/update-property.component';
-import { PropertyAlert } from '../components/property-overview-card/property-overview-card.component';
 import { ModernTenantModalComponent } from '../components/modern-tenant-modal/modern-tenant-modal.component';
 import { DeletePropertyModalComponent } from '../components/delete-property-modal/delete-property-modal.component';
 import { PropertyNavigationService } from '../services/property-navigation.service';
@@ -25,7 +24,6 @@ interface PropertyCardMetrics {
   occupiedRooms: number;
   freeRooms: number;
   monthlyRevenue: number;
-  revenueGrowth: number;
   overduePayments: number;
 }
 
@@ -125,8 +123,7 @@ export class ListPropertyComponent implements OnInit, OnDestroy {
         occupiedRooms:   occupied ?? 0,
         freeRooms:       free    ?? 0,
         monthlyRevenue:  monthly,
-        revenueGrowth:   0,
-        overduePayments: 0
+        overduePayments: property.overduePayments ?? 0
       });
 
       totalRooms    += total;
@@ -139,9 +136,6 @@ export class ListPropertyComponent implements OnInit, OnDestroy {
     this.totalMonthlyRevenue = totalMonthly;
   }
 
-  private calcMonthlyRevenue(_payments: any[]): number { return 0; }
-  private calcRevenueGrowth(_payments: any[]): number { return 0; }
-  private calcOverduePayments(_payments: any[]): number { return 0; }
 
   // ── Accesseurs pour le template (lecture depuis le Map pré-calculé) ──────
 
@@ -165,43 +159,12 @@ export class ListPropertyComponent implements OnInit, OnDestroy {
     return this.propertyMetrics.get(propertyId)?.overduePayments ?? 0;
   }
 
-  getRevenueGrowth(propertyId: string): number {
-    return this.propertyMetrics.get(propertyId)?.revenueGrowth ?? 0;
-  }
-
   // ── Métriques globales (déjà pré-calculées) ──────────────────────────────
 
   getTotalProperties(): number { return this.totalProperties; }
   getTotalUnits(): number { return this.totalUnits; }
   getOccupancyRate(): number { return this.globalOccupancyRate; }
   getTotalMonthlyRevenue(): number { return this.totalMonthlyRevenue; }
-
-  // ── Alertes ──────────────────────────────────────────────────────────────
-
-  getPropertyAlerts(propertyId: string): PropertyAlert[] {
-    const lang = this.languageUrlService.getCurrentLanguage();
-    const alerts: PropertyAlert[] = [];
-
-    const overdueCount = this.getOverduePayments(propertyId);
-    if (overdueCount > 0) {
-      alerts.push({
-        type: overdueCount > 2 ? 'critical' : 'warning',
-        message: `${overdueCount} ${this.translate.instant('properties.card.paymentOverdue')}`,
-        actionRoute: `/${lang}/app/properties/details/${propertyId}`
-      });
-    }
-
-    const freeRooms = this.getFreeRooms(propertyId);
-    if (freeRooms > 0) {
-      alerts.push({
-        type: 'info',
-        message: `${freeRooms} ${this.translate.instant('properties.card.roomsFree')}`,
-        actionRoute: `/${lang}/app/properties/details/${propertyId}`
-      });
-    }
-
-    return alerts;
-  }
 
   // ── Navigation ───────────────────────────────────────────────────────────
 
@@ -223,10 +186,6 @@ export class ListPropertyComponent implements OnInit, OnDestroy {
   onViewFinances(property: PropertyModel): void {
     const lang = this.languageUrlService.getCurrentLanguage();
     this.router.navigate([`/${lang}/app/properties/details`, property._id], { fragment: 'finances' });
-  }
-
-  onAlertClick(alert: PropertyAlert): void {
-    if (alert.actionRoute) this.router.navigateByUrl(alert.actionRoute);
   }
 
   // ── Actions sur les propriétés ───────────────────────────────────────────

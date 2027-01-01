@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, forwardRef } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormBuilder, FormGroup, Validator, NG_VALIDATORS, AbstractControl, ValidationErrors, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
@@ -41,7 +42,7 @@ export interface CountryCityValue {
     }
   ],
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, NgIf, CountrySelectorComponent, CitySelectorComponent, NgFor]
+  imports: [FormsModule, ReactiveFormsModule, NgIf, CountrySelectorComponent, CitySelectorComponent, NgFor, TranslatePipe]
 })
 export class CountryCitySelectorComponent implements OnInit, OnDestroy, ControlValueAccessor, Validator {
   private destroy$ = new Subject<void>();
@@ -49,8 +50,8 @@ export class CountryCitySelectorComponent implements OnInit, OnDestroy, ControlV
   private onTouched = () => {};
 
   // Inputs
-  @Input() countryPlaceholder: string = 'Sélectionner un pays';
-  @Input() cityPlaceholder: string = 'Sélectionner une ville';
+  @Input() countryPlaceholder: string = this.translate.instant('SELECTORS.SELECT_A_COUNTRY');
+  @Input() cityPlaceholder: string = this.translate.instant('SELECTORS.SELECT_A_CITY');
   @Input() disabled: boolean = false;
   @Input() countryRequired: boolean = true;
   @Input() cityRequired: boolean = true;
@@ -82,7 +83,7 @@ export class CountryCitySelectorComponent implements OnInit, OnDestroy, ControlV
   selectedCity: CityModel | null = null;
   isCityDisabled = true;
 
-  constructor(private formBuilder: FormBuilder) {
+  constructor(private translate: TranslateService, private formBuilder: FormBuilder) {
     this.selectorForm = this.formBuilder.group({
       country: [null],
       city: [null]
@@ -253,10 +254,10 @@ export class CountryCitySelectorComponent implements OnInit, OnDestroy, ControlV
   getValidationErrors(): string[] {
     const errors: string[] = [];
     if (this.countryRequired && !this.selectedCountry) {
-      errors.push('Le pays est obligatoire');
+      errors.push(this.translate.instant('SELECTORS.COUNTRY_IS_REQUIRED'));
     }
     if (this.cityRequired && !this.selectedCity) {
-      errors.push('La ville est obligatoire');
+      errors.push(this.translate.instant('SELECTORS.CITY_IS_REQUIRED'));
     }
     return errors;
   }
@@ -304,11 +305,11 @@ export class CountryCitySelectorComponent implements OnInit, OnDestroy, ControlV
       const errors: ValidationErrors = {};
 
       if (this.countryRequired) {
-        errors['countryRequired'] = { message: 'Le pays est obligatoire' };
+        errors['countryRequired'] = { message: this.translate.instant('SELECTORS.COUNTRY_IS_REQUIRED') };
       }
 
       if (this.cityRequired) {
-        errors['cityRequired'] = { message: 'La ville est obligatoire' };
+        errors['cityRequired'] = { message: this.translate.instant('SELECTORS.CITY_IS_REQUIRED') };
       }
 
       return Object.keys(errors).length > 0 ? errors : null;
@@ -319,11 +320,11 @@ export class CountryCitySelectorComponent implements OnInit, OnDestroy, ControlV
     const errors: ValidationErrors = {};
 
     if (this.countryRequired && !value.country) {
-      errors['countryRequired'] = { message: 'Le pays est obligatoire' };
+      errors['countryRequired'] = { message: this.translate.instant('SELECTORS.COUNTRY_IS_REQUIRED') };
     }
 
     if (this.cityRequired && !value.city) {
-      errors['cityRequired'] = { message: 'La ville est obligatoire' };
+      errors['cityRequired'] = { message: this.translate.instant('SELECTORS.CITY_IS_REQUIRED') };
     }
 
     return Object.keys(errors).length > 0 ? errors : null;

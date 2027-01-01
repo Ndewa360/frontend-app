@@ -412,8 +412,9 @@ export class AddPropertyComponent implements OnInit, OnDestroy {
     // Utiliser le propriétaire existant
     this.formGroup.patchValue({
       ownerFullName: this.existingOwner.name,
-      ownerEmail: this.existingOwner.email,
-      ownerPhoneNumber: this.existingOwner.phoneNumber
+      // Seule la coordonnée saisie est renvoyée par le serveur : l'autre reste telle quelle.
+      ...(this.existingOwner.email ? { ownerEmail: this.existingOwner.email } : {}),
+      ...(this.existingOwner.phoneNumber ? { ownerPhoneNumber: this.existingOwner.phoneNumber } : {})
     });
     
     this.showOwnerConfirmModal = false;

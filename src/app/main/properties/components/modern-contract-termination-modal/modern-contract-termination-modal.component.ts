@@ -1,3 +1,4 @@
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
 import { currentRent } from 'src/app/shared/utils/lease-rent';
 import { trackByFn } from '../../../../shared/utils/track-by.util';
 import { Component, Inject, OnInit, OnDestroy } from '@angular/core';
@@ -16,6 +17,7 @@ import {
   RoomModel
 } from 'src/app/shared/store';
 import { NgIf, NgFor } from '@angular/common';
+import { FormUtils } from 'src/app/shared/utils';
 import { toLocalIsoDate } from 'src/app/shared/utils/local-date';
 
 export interface ContractTerminationModalData {
@@ -150,7 +152,7 @@ export class ModernContractTerminationModalComponent implements OnInit, OnDestro
       takeUntil(this.destroy$)
     ).subscribe(() => {
       this.isLoading = false;
-      this.toastr.success(this.translate.instant('NOTIFICATIONS.CONTRACT_TERMINATED_SUCCESS'), 'Ndewa360°');
+      this.toastr.success(this.translate.instant(this.isScheduled() ? 'CONTRACT_TERMINATION.SCHEDULED.SAVED' : 'NOTIFICATIONS.CONTRACT_TERMINATED_SUCCESS'), 'Ndewa360°');
       this.dialogRef.close(true);
     });
 
@@ -159,8 +161,8 @@ export class ModernContractTerminationModalComponent implements OnInit, OnDestro
       ofActionErrored(LocationAction.RemoveAssignationLocation),
       takeUntil(this.destroy$)
     ).subscribe(() => {
+      // Message du serveur déjà affiché ; la saisie reste en place.
       this.isLoading = false;
-      this.toastr.error(this.translate.instant('NOTIFICATIONS.CONTRACT_TERMINATION_ERROR'), 'Ndewa360°');
     });
   }
 
@@ -174,23 +176,24 @@ export class ModernContractTerminationModalComponent implements OnInit, OnDestro
     
     const formData = this.formGroup.value;
     
-    // Préparer les données de résiliation
-    const terminationData = {
-      terminationDate: formData.terminationDate,
-      terminationReason: formData.terminationReason === 'OTHER' ? formData.customReason : this.getReasonLabel(formData.terminationReason),
-      notes: formData.notes,
-      refundDeposit: formData.refundDeposit,
-      refundAmount: formData.refundAmount,
-      finalInspectionDate: formData.finalInspectionDate,
-      handoverDate: formData.handoverDate
-    };
+    const refund = !this.isScheduled() && formData.refundDeposit ? Number(formData.refundAmount) || 0 : 0;
 
-    // Dispatch l'action de résiliation avec la date du formulaire
-    this.store.dispatch(new LocationAction.RemoveAssignationLocation(
-      this.data.location._id,
-      terminationData.terminationReason || 'Résiliation de contrat',
-      terminationData.terminationDate
-    ));
+    this.store.dispatch(new LocationAction.RemoveAssignationLocation(this.data.location._id, FormUtils.removeNullAttribut({
+      terminationDate: formData.terminationDate,
+      removeReason: formData.terminationReason === 'OTHER' ? formData.customReason : this.getReasonLabel(formData.terminationReason),
+      terminationNotes: formData.notes,
+      finalInspectionDate: formData.finalInspectionDate,
+      handoverDate: formData.handoverDate,
+      // Seulement si une somme est rendue : elle est contrôlée avec la caution reçue.
+      refundAmount: refund > 0 ? refund : null
+    })));
+  }
+
+  /** Date de fin après aujourd'hui : le bail continue jusque-là. */
+  isScheduled(): boolean {
+    const end = this.formGroup.get('terminationDate')?.value;
+    const start = this.data.location?.startedAt ? toLocalIsoDate(new Date(this.data.location.startedAt)) : '';
+    return !!end && end > toLocalIsoDate() && end >= start;
   }
 
   onCancel(): void {
@@ -206,11 +209,11 @@ export class ModernContractTerminationModalComponent implements OnInit, OnDestro
 
   // Getters pour l'affichage
   getTenantName(): string {
-    return this.data.tenant?.fullName || 'Locataire inconnu';
+    return this.data.tenant?.fullName || this.translate.instant('CONTRACT_TERMINATION.UNKNOWN');
   }
 
   getRoomCode(): string {
-    return this.data.room?.code || 'Unité inconnue';
+    return this.data.room?.code || this.translate.instant('CONTRACT_TERMINATION.UNKNOWN');
   }
 
   isFutureLocation(): boolean {
@@ -219,36 +222,37 @@ export class ModernContractTerminationModalComponent implements OnInit, OnDestro
   }
 
   getContractStartDate(): string {
-    if (!this.data.location?.startedAt) return 'Date inconnue';
-    return new Date(this.data.location.startedAt).toLocaleDateString('fr-FR', {
+    if (!this.data.location?.startedAt) return this.translate.instant('CONTRACT_TERMINATION.UNKNOWN');
+    return new Date(this.data.location.startedAt).toLocaleDateString(this.translate.currentLang === 'en' ? 'en-GB' : 'fr-FR', {
       day: '2-digit', month: 'long', year: 'numeric'
     });
   }
 
   getContractDuration(): string {
-    if (!this.data.location?.startedAt) return 'Durée inconnue';
-    if (this.isFutureLocation()) return 'Contrat non démarré';
+    if (!this.data.location?.startedAt) return this.translate.instant('CONTRACT_TERMINATION.UNKNOWN');
+    if (this.isFutureLocation()) return this.translate.instant('CONTRACT_TERMINATION.NOT_STARTED');
 
     const diffDays = Math.ceil((new Date().getTime() - new Date(this.data.location.startedAt).getTime()) / (1000 * 60 * 60 * 24));
-    if (diffDays < 30) return `${diffDays} jour(s)`;
-    if (diffDays < 365) return `${Math.floor(diffDays / 30)} mois`;
+    if (diffDays < 30) return this.translate.instant('CONTRACT_TERMINATION.DAYS', { n: diffDays });
+    if (diffDays < 365) return this.translate.instant('CONTRACT_TERMINATION.MONTHS', { n: Math.floor(diffDays / 30) });
     const years = Math.floor(diffDays / 365);
     const months = Math.floor((diffDays % 365) / 30);
-    return `${years} an(s)${months > 0 ? ` et ${months} mois` : ''}`;
+    const text = this.translate.instant('CONTRACT_TERMINATION.YEARS', { n: years });
+    return months > 0 ? `${text}, ${this.translate.instant('CONTRACT_TERMINATION.MONTHS', { n: months })}` : text;
   }
 
   getMonthlyRent(): string {
     const rent = currentRent(this.data.location, this.data.room);
-    return rent ? this.formatPrice(rent) : 'Montant inconnu';
+    return rent ? this.formatPrice(rent) : this.translate.instant('CONTRACT_TERMINATION.UNKNOWN');
   }
 
   getDepositAmount(): string {
-    if (!this.data.room?.cautionPrice) return 'Aucune caution';
+    if (!this.data.room?.cautionPrice) return this.translate.instant('CONTRACT_TERMINATION.NO_DEPOSIT');
     return this.formatPrice(this.data.room.cautionPrice);
   }
 
   formatPrice(price: number): string {
-    return new Intl.NumberFormat('fr-CM', {
+    return new Intl.NumberFormat(appLocale(), {
       style: 'currency',
       currency: 'XAF',
       minimumFractionDigits: 0
@@ -290,8 +294,8 @@ export class ModernContractTerminationModalComponent implements OnInit, OnDestro
 
   getSubmitText(): string {
     if (this.isLoading) {
-      return 'Résiliation en cours...';
+      return this.translate.instant('CONTRACT_TERMINATION.IN_PROGRESS');
     }
-    return 'Résilier le Contrat';
+    return this.translate.instant(this.isScheduled() ? 'CONTRACT_TERMINATION.SCHEDULED.SUBMIT' : 'CONTRACT_TERMINATION.TITLE');
   }
 }

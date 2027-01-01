@@ -165,7 +165,7 @@
             <div class="form-group">
               <label class="app-label-01">{{ 'CONTRACT_TEMPLATES.EDITOR.TYPE' | translate }}</label>
               <ibm-combo-box
-                placeholder="Sélectionner"
+                [placeholder]="'CONTRACT_EDITOR.SELECT' | translate"
                 [items]="templateTypeOptions"
                 (selected)="onTypeChange($event)"
                 size="md">
@@ -176,7 +176,7 @@
             <div class="form-group">
               <label class="app-label-01">{{ 'CONTRACT_TEMPLATES.EDITOR.STATUS' | translate }}</label>
               <ibm-combo-box
-                placeholder="Sélectionner"
+                [placeholder]="'CONTRACT_EDITOR.SELECT' | translate"
                 [items]="statusOptions"
                 (selected)="onStatusChange($event)"
                 size="md">
@@ -242,12 +242,12 @@
           <div class="preview-info">
             <h3 class="preview-title">
               <i class="fas fa-eye"></i>
-              Aperçu du contrat
+              {{ 'CONTRACT_EDITOR.CONTRACT_PREVIEW' | translate }}
             </h3>
             <div class="preview-meta">
               <span class="document-stats">
                 <i class="fas fa-file-alt"></i>
-                {{ getWordCount() }} mots • {{ getCharacterCount() }} caractères
+                {{ 'CONTRACT_EDITOR.WORDS_CHARACTERS' | translate : { p0: getWordCount(), p1: getCharacterCount() } }}
               </span>
             </div>
           </div>

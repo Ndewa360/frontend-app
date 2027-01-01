@@ -1,0 +1,35 @@
+<div class="flex flex-col bg-white" style="max-height: 90vh;">
+  <div class="flex items-center justify-between gap-4 px-6 py-4 border-b border-gray-200">
+    <h2 class="text-lg font-bold text-gray-900">{{ 'PROPERTY_PANELS.PAYMENT_DETAILS' | translate }}</h2>
+    <button type="button" (click)="close()" class="p-2 rounded-lg text-gray-500 hover:bg-gray-100"
+            [attr.aria-label]="'PROPERTY_PANELS.CLOSE' | translate">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+      </svg>
+    </button>
+  </div>
+
+  <div class="flex-1 overflow-y-auto px-6 py-4">
+    <p class="text-2xl font-bold text-gray-900 mb-4">{{ amount }}</p>
+    <dl>
+      <div *ngFor="let line of lines"
+           class="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 border-b border-gray-100 text-sm">
+        <dt class="text-gray-500">{{ 'PROPERTY_PANELS.' + line.label | translate }}</dt>
+        <dd class="font-medium text-gray-900 min-w-0" style="overflow-wrap: anywhere;">
+          {{ line.valueKey ? (line.valueKey | translate) : line.value }}
+        </dd>
+      </div>
+    </dl>
+  </div>
+
+  <div class="flex flex-wrap justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
+    <button type="button" (click)="close()"
+            class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-100">
+      {{ 'PROPERTY_PANELS.CLOSE' | translate }}
+    </button>
+    <button type="button" (click)="openReceipt()"
+            class="px-4 py-2 rounded-lg text-sm font-medium text-white" style="background: #cc8c0a;">
+      {{ 'PROPERTY_PANELS.VIEW_THE_RECEIPT' | translate }}
+    </button>
+  </div>
+</div>

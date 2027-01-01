@@ -4,7 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
-import { PropertyManagerState, PropertyManagerAction, PropertyManagerAssignment, PERMISSION_LABELS, ManagerPermission } from 'src/app/shared/store/property-manager';
+import { PropertyManagerState, PropertyManagerAction, PropertyManagerAssignment, ManagerPermission } from 'src/app/shared/store/property-manager';
 import { AssignManagerModalComponent } from '../assign-manager-modal/assign-manager-modal.component';
 import { RevokeConfirmModalComponent } from '../revoke-confirm-modal/revoke-confirm-modal.component';
 import { EditPermissionsModalComponent } from '../edit-permissions-modal/edit-permissions-modal.component';
@@ -30,8 +30,6 @@ export class ManagersListComponent implements OnInit, OnDestroy {
   managers$: Observable<PropertyManagerAssignment[]>;
   loading$: Observable<boolean>;
   private destroy$ = new Subject<void>();
-
-  permissionLabels = PERMISSION_LABELS;
 
   constructor(
     private store: Store,
@@ -109,7 +107,7 @@ export class ManagersListComponent implements OnInit, OnDestroy {
   }
 
   getPermissionLabel(perm: ManagerPermission): string {
-    return this.permissionLabels[perm] || perm;
+    return this.translate.instant('PROPERTY_MANAGERS.PERMISSIONS.' + perm);
   }
 
   getActiveManagers(managers: PropertyManagerAssignment[]): PropertyManagerAssignment[] {

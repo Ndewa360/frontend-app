@@ -1,10 +1,11 @@
 import { Injectable } from '@angular/core';
-import { saveAppLanguage } from './app-locale';
+import { currentAppLanguage, saveAppLanguage } from './app-locale';
 import { TranslateService } from '@ngx-translate/core';
 import { Observable, BehaviorSubject, lastValueFrom } from 'rxjs';
 import { LocalizationService } from './localization.service';
 import { Store, Select } from '@ngxs/store';
 import { UserProfileAction } from '../../store/user-profile/user-profile.actions';
+import { AuthTokenState } from '../../store/auth-token/auth-token.state';
 import { UserProfileState } from '../../store/user-profile/user-profile.state';
 import { LanguagePreservationService } from '../language-preservation.service';
 
@@ -15,7 +16,7 @@ import { take } from 'rxjs/operators';
 })
 export class TranslationService {
 
-  private readonly currentLanguage$ = new BehaviorSubject<string>('fr');
+  private readonly currentLanguage$ = new BehaviorSubject<string>(currentAppLanguage());
   private readonly supportedLanguages = [
     { code: 'fr', name: 'Français', flag: '🇫🇷', nativeName: 'Français' },
     { code: 'en', name: 'English', flag: '🇺🇸', nativeName: 'English' }
@@ -23,6 +24,7 @@ export class TranslationService {
 
   @Select(UserProfileState.selectStateUserProfile) userProfile$: Observable<any>;
   private userProfile: any;
+  private languageSaved = false;
 
   constructor(
     private translateService: TranslateService,
@@ -47,19 +49,18 @@ export class TranslationService {
     const initialLanguage = await this.determineInitialLanguage();
     if (!this.translateService.defaultLang) this.translateService.setDefaultLang(initialLanguage);
 
-    // Écouter les changements de profil utilisateur
-    this.userProfile$.subscribe(profile => {
-      if (profile?.preferredLanguage && profile.preferredLanguage !== this.currentLanguage$.value) {
-        this.changeLanguage(profile.preferredLanguage);
-      }
-      this.userProfile = profile;
+    // La langue affichée suit toujours celle de l'adresse (/fr, /en).
+    this.translateService.onLangChange.subscribe(({ lang }) => {
+      if (lang !== this.currentLanguage$.value) this.currentLanguage$.next(lang);
     });
 
-    // Écouter les changements de localisation
-    this.localizationService.getLocalizationState().subscribe(state => {
-      if (state.currentLanguage !== this.currentLanguage$.value) {
-        this.changeLanguage(state.currentLanguage);
-      }
+    // La langue du profil ne sert que si l'adresse n'en porte aucune : elle
+    // remplaçait celle de l'adresse (page /fr affichée en anglais).
+    this.userProfile$.subscribe(profile => {
+      this.userProfile = profile;
+      if (!profile?._id) return;
+      if (!profile.preferredLanguage) this.saveLanguagePreference(this.getLanguageFromUrl() || this.currentLanguage$.value);
+      else if (!this.getLanguageFromUrl()) this.changeLanguage(profile.preferredLanguage);
     });
 
     // Initialiser avec la langue déterminée
@@ -149,7 +150,7 @@ export class TranslationService {
       return;
     }
     // Évite la boucle : si la langue est déjà active, ne rien faire
-    if (this.currentLanguage$.value === languageCode) {
+    if (this.translateService.currentLang === languageCode) {
       return;
     }
 
@@ -159,7 +160,6 @@ export class TranslationService {
       this.translateService.use(languageCode).subscribe({
         next: () => {
           this.saveLanguageToLocalStorage(languageCode);
-          this.saveLanguagePreference(languageCode);
         },
         error: () => {
         }
@@ -207,18 +207,6 @@ export class TranslationService {
    */
   getSupportedLanguages(): string[] {
     return this.translateService.getLangs();
-  }
-
-  /**
-   * Sauvegarde les préférences de langue de l'utilisateur
-   */
-  saveUserLanguagePreference(languageCode: string): void {
-    // Mettre à jour le service de localisation
-    this.localizationService.changeLanguage(languageCode);
-    
-    // Sauvegarder en base de données via le store
-    // Note: Ceci nécessitera une action pour mettre à jour les préférences utilisateur
-    this.store.dispatch(new UserProfileAction.UpdateUserLanguagePreference(languageCode));
   }
 
   /**
@@ -311,24 +299,22 @@ export class TranslationService {
   }
 
   /**
-   * Sauvegarde la préférence de langue dans le profil utilisateur (seulement si connecté)
+   * Première connexion : retient dans le profil (sans message) la langue
+   * utilisée, qui est aussi celle des e-mails. Ensuite, seul le choix fait
+   * dans le profil la modifie.
    */
-  private async saveLanguagePreference(languageCode: string): Promise<void> {
-    try {
-      // Ne dispatcher que si la langue diffère de celle déjà enregistrée dans le profil
-      if (
-        this.userProfile &&
-        this.userProfile._id &&
-        languageCode &&
-        this.isLanguageSupported(languageCode) &&
-        this.userProfile.preferredLanguage !== languageCode
-      ) {
-        this.store.dispatch(new UserProfileAction.UpdateUserProfile({
-          preferredLanguage: languageCode
-        }, this.userProfile._id));
+  private saveLanguagePreference(languageCode: string): void {
+    if (this.languageSaved || !this.isLanguageSupported(languageCode)) return;
+    this.languageSaved = true;
+    // À la connexion, le profil arrive juste avant le jeton de session ; à
+    // l'inscription, il n'y a pas encore de session : la prochaine connexion s'en charge.
+    setTimeout(() => {
+      if (this.store.selectSnapshot(AuthTokenState.selectStateToken)?.accessToken) {
+        this.store.dispatch(new UserProfileAction.InitUserLanguage(languageCode));
+      } else {
+        this.languageSaved = false;
       }
-    } catch (error) {
-    }
+    });
   }
 
   /**

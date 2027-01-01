@@ -1,4 +1,5 @@
-import { TranslateService } from '@ngx-translate/core';
+import { appLocale } from 'src/app/shared/services/localization/app-locale';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
@@ -21,8 +22,7 @@ const MIN_AMOUNT = 500;
   imports: [
     FormsModule,
     ReactiveFormsModule,
-    NgIf
-  ]
+    NgIf, TranslatePipe]
 })
 export class DepositModalComponent implements OnInit, OnDestroy {
   form: FormGroup;
@@ -67,7 +67,7 @@ export class DepositModalComponent implements OnInit, OnDestroy {
       amount,
       amountEditable: false,
       currency: 'XAF',
-      description: `Dépôt wallet Ndewa360° — ${amount.toLocaleString('fr-FR')} FCFA`,
+      description: this.translate.instant('WALLET_PAGE.NDEWA360_WALLET_DEPOSIT_FCFA', { p0: amount.toLocaleString(appLocale()) }),
       userId: profile?._id || '',
       userEmail: profile?.email || '',
       metadata: { lang },
@@ -92,6 +92,6 @@ export class DepositModalComponent implements OnInit, OnDestroy {
   }
 
   formatCurrency(n: number): string {
-    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XAF', minimumFractionDigits: 0 }).format(n || 0);
+    return new Intl.NumberFormat(appLocale(), { style: 'currency', currency: 'XAF', minimumFractionDigits: 0 }).format(n || 0);
   }
 }

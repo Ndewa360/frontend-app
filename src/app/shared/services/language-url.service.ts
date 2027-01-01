@@ -50,7 +50,8 @@ export class LanguageUrlService {
           const currentPath = this.router.url;
           if (!currentPath.startsWith('/en') && !currentPath.startsWith('/fr')) {
             const preferredLang = this.getPreferredLanguage();
-            this.router.navigate([`/${preferredLang}${currentPath}`]);
+            // navigateByUrl garde les paramètres (`returnUrl` des liens d'e-mails).
+            this.router.navigateByUrl(`/${preferredLang}${currentPath}`, { replaceUrl: true });
           }
         }
       });
@@ -75,8 +76,8 @@ export class LanguageUrlService {
   changeLanguage(newLang: string): void {
     if (this.supportedLanguages.includes(newLang) && newLang !== this.currentLanguage) {
       const currentUrl = this.router.url;
-      const urlWithoutLang = currentUrl.replace(`/${this.currentLanguage}`, '');
-      this.router.navigate([`/${newLang}${urlWithoutLang}`]);
+      const urlWithoutLang = currentUrl.replace(/^\/(fr|en)(?=[/?#]|$)/, '');
+      this.router.navigateByUrl(`/${newLang}${urlWithoutLang}`);
     }
   }
 

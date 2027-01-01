@@ -362,6 +362,8 @@
               </div>
             </div>
 
+            <app-scheduled-lease-end [lease]="openLease" [canCancel]="true"></app-scheduled-lease-end>
+
             <!-- Actions pour chambre occupée -->
             <div class="mt-6 pt-6 border-t border-carbon-subtle">
               <div class="flex flex-wrap gap-3">
@@ -453,8 +455,8 @@
                 </svg>
               </div>
               <div>
-                <h3 class="text-lg font-semibold text-carbon-primary">Historique des chambres</h3>
-                <p class="text-sm text-carbon-secondary">Chambres occupées auparavant</p>
+                <h3 class="text-lg font-semibold text-carbon-primary">{{ 'PROPERTY_PANELS.ROOM_HISTORY' | translate }}</h3>
+                <p class="text-sm text-carbon-secondary">{{ 'PROPERTY_PANELS.PREVIOUSLY_OCCUPIED_UNITS' | translate }}</p>
               </div>
             </div>
             <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
@@ -469,8 +471,8 @@
                 <p *ngIf="getLeaseReason(history)" class="text-xs text-carbon-tertiary mt-1">{{ getLeaseReason(history) }}</p>
               </div>
               <div class="flex items-center gap-3 shrink-0">
-                <span class="text-xs text-carbon-secondary">{{ history.transactions?.length || 0 }} paiement(s)</span>
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">Terminé</span>
+                <span class="text-xs text-carbon-secondary">{{ 'PROPERTY_PANELS.PAYMENT_S' | translate : { p0: (history.transactions?.length || 0) } }}</span>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">{{ 'PROPERTY_PANELS.ENDED' | translate }}</span>
               </div>
             </div>
           </div>
@@ -579,23 +581,6 @@
           </div>
         </div>
 
-        <!-- Debug info (à supprimer en production) -->
-        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4" *ngIf="false">
-          <h4 class="text-sm font-semibold text-yellow-800 mb-2">Debug Info:</h4>
-          <p class="text-xs text-yellow-700">Locataire ID: {{ tenant?._id }}</p>
-          <p class="text-xs text-yellow-700">Property ID: {{ propertyId }}</p>
-          <p class="text-xs text-yellow-700">Nombre de paiements trouvés: {{ tenantPayments.length }}</p>
-          <p class="text-xs text-yellow-700">Groupes de paiements: {{ getPaymentsByRoom().length }}</p>
-          <div class="mt-2" *ngIf="tenantPayments.length > 0">
-            <p class="text-xs text-yellow-700 font-semibold">Détails des paiements:</p>
-            <div class="max-h-32 overflow-y-auto">
-              <div *ngFor="let payment of tenantPayments" class="text-xs text-yellow-600">
-                • {{ formatPrice(payment.locationPaymentPrice) }} - {{ formatDate(payment.datePayment) }} - {{ payment.paymentLocationType }}
-              </div>
-            </div>
-          </div>
-        </div>
-
         <!-- Liste des paiements groupés par chambre -->
         <div *ngIf="getPaymentsByRoom().length > 0; else noPayments" class="space-y-4">
           <div *ngFor="let roomGroup of getPaymentsByRoom(); trackBy: trackByRoomId"
@@ -629,7 +614,7 @@
             <div class="p-8">
               <div class="space-y-3">
                 <div *ngFor="let payment of roomGroup.payments; trackBy: trackByPaymentId"
-                     class="flex items-center justify-between p-4 bg-carbon-layer-01 rounded-lg border border-carbon-subtle hover:shadow-md transition-all duration-200">
+                     class="flex flex-wrap items-center justify-between gap-3 p-4 bg-carbon-layer-01 rounded-lg border border-carbon-subtle hover:shadow-md transition-all duration-200">
 
                   <div class="flex items-center space-x-4">
                     <div class="p-2 rounded-lg"
@@ -658,17 +643,17 @@
                         {{ formatDate(payment.datePayment) }}
                         <span *ngIf="payment.reason" class="ml-2">• {{ payment.reason }}</span>
                       </div>
-                      <div class="text-xs text-carbon-tertiary">
-                        <span class="font-mono bg-gray-100 px-2 py-1 rounded">ID: {{ payment._id?.substring(0, 8) }}...</span>
-                        <span class="ml-2 font-mono px-2 py-1 rounded"
+                      <div class="flex flex-wrap items-center gap-2 mt-2 text-xs text-carbon-tertiary">
+                        <span class="inline-block font-mono bg-gray-100 px-2 py-1 rounded">{{ 'PROPERTY_PANELS.ID_2' | translate : { p0: (payment._id?.substring(0, 8)) } }}</span>
+                        <span class="inline-block font-mono px-2 py-1 rounded" style="overflow-wrap: anywhere;"
                               [class.bg-blue-50]="!isDuplicateRef(payment)"
                               [class.text-blue-700]="!isDuplicateRef(payment)"
                               [class.bg-red-50]="isDuplicateRef(payment)"
                               [class.text-red-700]="isDuplicateRef(payment)">
-                          Réf: {{ getPaymentDisplayRef(payment) }}
-                          <span *ngIf="isDuplicateRef(payment)" class="ml-1" title="Référence dupliquée">⚠️</span>
+                          {{ 'PROPERTY_PANELS.REF' | translate : { p0: getPaymentDisplayRef(payment) } }}
+                          <span *ngIf="isDuplicateRef(payment)" class="ml-1" [title]="'PROPERTY_PANELS.DUPLICATE_REFERENCE' | translate">⚠️</span>
                         </span>
-                        <span *ngIf="payment.createdAt" class="ml-2 text-gray-500">Créé: {{ formatDate(payment.createdAt) }}</span>
+                        <span *ngIf="payment.createdAt" class="text-gray-500">{{ 'PROPERTY_PANELS.CREATED' | translate : { p0: formatDate(payment.createdAt) } }}</span>
                       </div>
                     </div>
                   </div>
@@ -678,13 +663,14 @@
                     <!-- Bouton Reçu -->
                     <button (click)="onViewReceipt(payment)"
                             class="p-2 text-yellow-600 hover:bg-yellow-50 rounded-lg transition-colors duration-200"
-                            title="Voir le reçu">
+                            [title]="'PROPERTY_PANELS.VIEW_THE_RECEIPT' | translate">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                       </svg>
                     </button>
 
                     <button class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors duration-200"
+                            (click)="onViewPayment(payment)"
                             [title]="'TENANT_DETAILS.PAYMENTS.VIEW_DETAILS' | translate">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
@@ -692,7 +678,7 @@
                       </svg>
                     </button>
 
-                    <button (click)="onEditPayment(payment)"
+                    <button *ngIf="!$any(payment)?.paymentTransactionRef" (click)="onEditPayment(payment)"
                             class="p-2 text-custom-primary hover:bg-custom-primary-light rounded-lg transition-colors duration-200"
                             [title]="'TENANT_DETAILS.PAYMENTS.EDIT' | translate">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -700,7 +686,7 @@
                       </svg>
                     </button>
 
-                    <button (click)="onDeletePayment(payment)"
+                    <button *ngIf="!$any(payment)?.paymentTransactionRef" (click)="onDeletePayment(payment)"
                             class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors duration-200"
                             [title]="'TENANT_DETAILS.PAYMENTS.DELETE' | translate">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

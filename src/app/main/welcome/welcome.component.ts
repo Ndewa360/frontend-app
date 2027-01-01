@@ -32,11 +32,11 @@ export class WelcomeComponent implements OnInit {
   @Select(UserProfileState.selectStateUserProfile) userProfile$:Observable<UserProfileModel>;
   
   guides = [
-    { key: 'INTRODUCTION', durationKey: 'INTRODUCTION' },
-    { key: 'ADVANCED_TOPICS', durationKey: 'ADVANCED_TOPICS' },
-    { key: 'FINANCIAL_MANAGEMENT', durationKey: 'FINANCIAL_MANAGEMENT' },
-    { key: 'LISTING_MANAGEMENT', durationKey: 'LISTING_MANAGEMENT' },
-    { key: 'ADMINISTRATION', durationKey: 'ADMINISTRATION' }
+    { key: 'INTRODUCTION' },
+    { key: 'ADVANCED_TOPICS' },
+    { key: 'FINANCIAL_MANAGEMENT' },
+    { key: 'LISTING_MANAGEMENT' },
+    { key: 'ADMINISTRATION' }
   ];
 
   /** Langue courante, pour des liens explicites (sans redirection intermédiaire). */

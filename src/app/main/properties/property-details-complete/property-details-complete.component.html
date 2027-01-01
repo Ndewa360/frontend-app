@@ -36,9 +36,9 @@
               </ng-template>
             </div>
             <div class="header-actions flex items-center space-x-3">
-              <button *ngIf="propertyId" class="inline-flex items-center px-4 py-2 bg-white border-2 border-gray-200 text-gray-700 font-medium rounded-lg shadow-sm hover:bg-gray-50 hover:border-gray-300 transition-all duration-300" (click)="downloadPropertySituation()" [disabled]="exportingSituation" title="Télécharger l'état des locataires (PDF)">
+              <button *ngIf="propertyId" class="inline-flex items-center px-4 py-2 bg-white border-2 border-gray-200 text-gray-700 font-medium rounded-lg shadow-sm hover:bg-gray-50 hover:border-gray-300 transition-all duration-300" (click)="downloadPropertySituation()" [disabled]="exportingSituation" [title]="'PROPERTY_PANELS.DOWNLOAD_THE_TENANT_STATEMENT_PDF' | translate">
                 <i class="fas mr-2" [ngClass]="exportingSituation ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
-                <span>{{ exportingSituation ? 'Génération…' : 'État PDF' }}</span>
+                <span>{{ exportingSituation ? ('PROPERTY_PANELS.GENERATING_3' | translate) : ('PROPERTY_PANELS.PDF_STATEMENT' | translate) }}</span>
               </button>
               <button class="gallery-btn inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-medium rounded-lg shadow-md hover:shadow-lg transform hover:scale-105 transition-all duration-300 ease-in-out" (click)="onOpenPropertyGallery()">
                 <i class="fas fa-images mr-2 text-lg"></i>
@@ -70,7 +70,7 @@
 
         <!-- Actions droite : galerie (icône) + modifier (icône) -->
         <div class="flex items-center gap-1 flex-shrink-0">
-          <button *ngIf="propertyId" class="btn-icon-compact" (click)="downloadPropertySituation()" [disabled]="exportingSituation" title="Télécharger l'état des locataires (PDF)" aria-label="Télécharger l'état des locataires">
+          <button *ngIf="propertyId" class="btn-icon-compact" (click)="downloadPropertySituation()" [disabled]="exportingSituation" [title]="'PROPERTY_PANELS.DOWNLOAD_THE_TENANT_STATEMENT_PDF' | translate" [attr.aria-label]="'PROPERTY_PANELS.DOWNLOAD_THE_TENANT_STATEMENT' | translate">
             <i class="fas" [ngClass]="exportingSituation ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
           </button>
           <button class="btn-icon-compact btn-gallery-compact" (click)="onOpenPropertyGallery()" title="{{ 'PROPERTY_DETAILS.ACTIONS.MEDIA_GALLERY' | translate }}">
@@ -98,7 +98,7 @@
         <span class="banner-text">{{ 'PROPERTY_MANAGERS.MANAGER_BANNER' | translate }}</span>
         <div class="banner-perms">
           <span class="perm-tag" *ngFor="let perm of propertyAccessService.getPermissionsForProperty(propertyId)">
-            {{ perm }}
+            {{ 'PROPERTY_MANAGERS.PERMISSIONS.' + perm | translate }}
           </span>
         </div>
       </div>

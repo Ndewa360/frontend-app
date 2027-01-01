@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, forwardRef } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormControl, Validator, NG_VALIDATORS, AbstractControl, ValidationErrors, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Observable, Subject, BehaviorSubject, combineLatest } from 'rxjs';
@@ -35,7 +36,7 @@ import { NgIf, NgFor, AsyncPipe } from '@angular/common';
     }
   ],
   standalone: true,
-  imports: [NgIf, FormsModule, ReactiveFormsModule, NgFor, AsyncPipe]
+  imports: [NgIf, FormsModule, ReactiveFormsModule, NgFor, AsyncPipe, TranslatePipe]
 })
 export class CountrySelectorComponent implements OnInit, OnDestroy, ControlValueAccessor, Validator {
   private destroy$ = new Subject<void>();
@@ -43,7 +44,7 @@ export class CountrySelectorComponent implements OnInit, OnDestroy, ControlValue
   private onTouched = () => {};
 
   // Inputs
-  @Input() placeholder: string = 'Sélectionner un pays';
+  @Input() placeholder: string = this.translate.instant('SELECTORS.SELECT_A_COUNTRY');
   @Input() disabled: boolean = false;
   @Input() required: boolean = false;
   @Input() showFlag: boolean = true;
@@ -67,7 +68,7 @@ export class CountrySelectorComponent implements OnInit, OnDestroy, ControlValue
   isOpen = false;
   isInitialized = false;
 
-  constructor(private store: Store) {}
+  constructor(private translate: TranslateService, private store: Store) {}
 
   ngOnInit(): void {
     this.initializeComponent();
@@ -312,7 +313,7 @@ export class CountrySelectorComponent implements OnInit, OnDestroy, ControlValue
   // Validator implementation
   validate(control: AbstractControl): ValidationErrors | null {
     if (this.required && !control.value) {
-      return { 'countryRequired': { message: 'Le pays est obligatoire' } };
+      return { 'countryRequired': { message: this.translate.instant('SELECTORS.COUNTRY_IS_REQUIRED') } };
     }
     return null;
   }

@@ -1,3 +1,4 @@
+import { TranslateService } from '@ngx-translate/core';
 import { Injectable } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { Observable, combineLatest } from 'rxjs';
@@ -21,7 +22,7 @@ export interface ComponentLoadingConfig {
 })
 export class LoadingStateService {
 
-  constructor(private store: Store) {}
+  constructor(private translate: TranslateService, private store: Store) {}
 
   /**
    * Observe l'état de chargement global de l'application
@@ -38,9 +39,9 @@ export class LoadingStateService {
                          countriesLoading === 'LOADING';
         
         let loadingMessage = '';
-        if (userLoading === 'LOADING') loadingMessage = 'Chargement du profil...';
-        else if (propertiesLoading === 'LOADING') loadingMessage = 'Chargement des propriétés...';
-        else if (countriesLoading === 'LOADING') loadingMessage = 'Chargement des données de localisation...';
+        if (userLoading === 'LOADING') loadingMessage = this.translate.instant('LOADER.MESSAGES.LOADING_PROFILE');
+        else if (propertiesLoading === 'LOADING') loadingMessage = this.translate.instant('LOADER.MESSAGES.LOADING_PROPERTIES');
+        else if (countriesLoading === 'LOADING') loadingMessage = this.translate.instant('LOADER.MESSAGES.LOADING_LOCATION_DATA');
 
         return {
           isLoading,
@@ -68,11 +69,11 @@ export class LoadingStateService {
         let loadingMessage = '';
         let progress = 0;
         
-        if (roomsLoading === 'LOADING') loadingMessage = 'Chargement des unités...';
-        else if (locatairesLoading === 'LOADING') loadingMessage = 'Chargement des locataires...';
-        else if (locationsLoading === 'LOADING') loadingMessage = 'Chargement des locations...';
-        else if (paymentsLoading === 'LOADING') loadingMessage = 'Chargement des paiements...';
-        else if (historyLoading === 'LOADING') loadingMessage = 'Chargement de l\'historique...';
+        if (roomsLoading === 'LOADING') loadingMessage = this.translate.instant('LOADER.MESSAGES.LOADING_UNITS');
+        else if (locatairesLoading === 'LOADING') loadingMessage = this.translate.instant('LOADER.MESSAGES.LOADING_TENANTS');
+        else if (locationsLoading === 'LOADING') loadingMessage = this.translate.instant('LOADER.MESSAGES.LOADING_LEASES');
+        else if (paymentsLoading === 'LOADING') loadingMessage = this.translate.instant('LOADER.MESSAGES.LOADING_PAYMENTS');
+        else if (historyLoading === 'LOADING') loadingMessage = this.translate.instant('LOADER.MESSAGES.LOADING_HISTORY');
 
         // Calcul du progrès
         const loadedCount = loadingStates.filter(state => state === 'LOADED').length;
@@ -103,7 +104,7 @@ export class LoadingStateService {
 
         return {
           isLoading,
-          loadingMessage: isLoading ? config.loadingMessage || 'Chargement en cours...' : undefined,
+          loadingMessage: isLoading ? config.loadingMessage || this.translate.instant('LOADER.MESSAGES.LOADING') : undefined,
           progress
         };
       })

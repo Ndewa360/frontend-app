@@ -38,15 +38,15 @@
             <span class="pm__price-value">{{ premiumPrice | number }}</span>
             <span class="pm__price-currency">FCFA</span>
           </div>
-          <div class="pm__price-label">Accès aux contacts de ce propriétaire — 24 heures</div>
+          <div class="pm__price-label">{{ 'SEARCH_PREMIUM.ACCESS_TO_THIS_OWNER_CONTACT_DETAILS' | translate }}</div>
         </div>
 
         <!-- Avantages -->
         <ul class="pm__benefits">
-          <li><i class="fa fa-check"></i> Téléphone direct du propriétaire</li>
-          <li><i class="fa fa-check"></i> Contact WhatsApp</li>
-          <li><i class="fa fa-check"></i> Email et adresse</li>
-          <li><i class="fa fa-check"></i> Valable 24 heures pour ce propriétaire</li>
+          <li><i class="fa fa-check"></i> {{ 'SEARCH_PREMIUM.OWNER_DIRECT_PHONE_NUMBER' | translate }}</li>
+          <li><i class="fa fa-check"></i> {{ 'SEARCH_PREMIUM.WHATSAPP_CONTACT' | translate }}</li>
+          <li><i class="fa fa-check"></i> {{ 'SEARCH_PREMIUM.EMAIL_AND_ADDRESS' | translate }}</li>
+          <li><i class="fa fa-check"></i> {{ 'SEARCH_PREMIUM.VALID_FOR_24_HOURS_FOR_THIS' | translate }}</li>
         </ul>
 
         <!-- Méthodes de paiement disponibles -->
@@ -74,7 +74,7 @@
         <!-- Badge accès actif -->
         <div class="pm__access-badge">
           <i class="fa fa-check-circle"></i>
-          <span>Accès actif — {{ getRemainingHoursText() }}</span>
+          <span>{{ 'SEARCH_PREMIUM.ACCESS_ACTIVE' | translate : { p0: getRemainingHoursText() } }}</span>
         </div>
 
         <!-- Chargement infos -->
