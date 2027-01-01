@@ -1299,9 +1299,13 @@
           "TITLE": "KundAi (suivi d'usage)",
           "TEXT": "Facultatif. Sans clé, aucun suivi n'est envoyé."
         },
+        "mobile": {
+          "TITLE": "Application mobile",
+          "TEXT": "Oblige à mettre à jour une version trop ancienne. À remplir seulement quand la nouvelle version est disponible pour tous sur le store : les téléphones plus anciens sont bloqués jusqu'à leur mise à jour."
+        },
         "other": {
           "TITLE": "Autres services",
-          "TEXT": "Import de villes, statistiques, éditeur de contrats et application Android."
+          "TEXT": "Import de villes, statistiques, éditeur de contrats."
         },
         "nufisend": {
           "TITLE": "Connexion à NufiSend",
@@ -1457,6 +1461,7 @@
         "EMAIL": "Adresse e-mail invalide.",
         "PHONE": "Numéro invalide. Exemple : +237 6XX XX XX XX.",
         "URL": "Adresse invalide. Elle commence par https://.",
+        "VERSION": "Numéro de version attendu. Exemple : 2.1.0.",
         "HOST": "Nom de serveur invalide. Exemple : smtp.exemple.com, sans https://.",
         "INTEGER": "Saisissez un nombre entier.",
         "RANGE": "Valeur hors des limites autorisées.",
@@ -1737,6 +1742,22 @@
         "TINYMCE_LICENSE_KEY": {
           "LABEL": "Licence TinyMCE",
           "HELP": "« gpl » pour la version libre."
+        },
+        "APP_MIN_VERSION_ANDROID": {
+          "LABEL": "Version minimale Android",
+          "HELP": "Exemple : 2.1.0. Vide : aucune version n'est bloquée."
+        },
+        "APP_STORE_URL_ANDROID": {
+          "LABEL": "Page Google Play",
+          "HELP": "Ouverte par le bouton « Mettre à jour » sur Android."
+        },
+        "APP_MIN_VERSION_IOS": {
+          "LABEL": "Version minimale iPhone",
+          "HELP": "Exemple : 2.1.0. Vide : aucune version n'est bloquée."
+        },
+        "APP_STORE_URL_IOS": {
+          "LABEL": "Page App Store",
+          "HELP": "Ouverte par le bouton « Mettre à jour » sur iPhone."
         },
         "APK_URL": {
           "LABEL": "Lien de l'application Android",

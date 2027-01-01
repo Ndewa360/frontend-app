@@ -1299,9 +1299,13 @@
           "TITLE": "KundAi (usage tracking)",
           "TEXT": "Optional. Without a key, no tracking is sent."
         },
+        "mobile": {
+          "TITLE": "Mobile app",
+          "TEXT": "Forces an outdated version to update. Fill in only once the new version is available to everyone on the store: older phones are blocked until they update."
+        },
         "other": {
           "TITLE": "Other services",
-          "TEXT": "City import, analytics, contract editor and Android app."
+          "TEXT": "City import, analytics, contract editor."
         },
         "nufisend": {
           "TITLE": "NufiSend connection",
@@ -1457,6 +1461,7 @@
         "EMAIL": "Invalid email address.",
         "PHONE": "Invalid number. Example: +237 6XX XX XX XX.",
         "URL": "Invalid address. It starts with https://.",
+        "VERSION": "A version number is expected. Example: 2.1.0.",
         "HOST": "Invalid server name. Example: smtp.example.com, without https://.",
         "INTEGER": "Enter a whole number.",
         "RANGE": "Value outside the allowed limits.",
@@ -1737,6 +1742,22 @@
         "TINYMCE_LICENSE_KEY": {
           "LABEL": "TinyMCE licence",
           "HELP": "“gpl” for the free version."
+        },
+        "APP_MIN_VERSION_ANDROID": {
+          "LABEL": "Minimum Android version",
+          "HELP": "Example: 2.1.0. Empty: no version is blocked."
+        },
+        "APP_STORE_URL_ANDROID": {
+          "LABEL": "Google Play page",
+          "HELP": "Opened by the “Update” button on Android."
+        },
+        "APP_MIN_VERSION_IOS": {
+          "LABEL": "Minimum iPhone version",
+          "HELP": "Example: 2.1.0. Empty: no version is blocked."
+        },
+        "APP_STORE_URL_IOS": {
+          "LABEL": "App Store page",
+          "HELP": "Opened by the “Update” button on iPhone."
         },
         "APK_URL": {
           "LABEL": "Android app link",
